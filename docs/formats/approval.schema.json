@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["change", "approver", "date", "content", "tasks", "base_specs"],
+  "properties": {
+    "change": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "approver": { "type": "string", "pattern": "\\S" },
+    "date": { "type": "string", "format": "date" },
+    "content": {
+      "type": "object",
+      "required": [".openspec.yaml", "proposal.md", "prototype.md", "design.md"],
+      "propertyNames": {
+        "pattern": "^(\\.openspec\\.yaml|proposal\\.md|prototype\\.md|design\\.md|(specs|prototype)/(?!(.*/)?\\.\\.?(/|$)).+)$"
+      },
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "tasks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "base_specs": {
+      "type": "object",
+      "propertyNames": { "pattern": "^openspec/specs/(?!(.*/)?\\.\\.?(/|$)).+/spec\\.md$" },
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  }
+}

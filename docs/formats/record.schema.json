@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["what", "result"],
+        "properties": { "what": { "type": "string", "pattern": "\\S" }, "result": { "type": "string", "pattern": "\\S" } }
+      }
+    },
+    "manual": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["scenario", "what", "result"],
+        "properties": {
+          "scenario": { "type": "string", "pattern": "\\S" },
+          "what": { "type": "string", "pattern": "\\S" },
+          "result": { "type": "string", "pattern": "\\S" }
+        }
+      }
+    },
+    "nothing_to_run": { "type": "string", "pattern": "\\S" },
+    "learning": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "\\S" } },
+    "findings": { "type": "array", "items": { "type": "object" } }
+  }
+}

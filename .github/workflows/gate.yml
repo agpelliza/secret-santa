@@ -1,0 +1,86 @@
+# Judges pull requests with main's copy of the gate. pull_request_target makes GitHub use
+# main's copy of this file too. The pull request is only data here: never run, install or
+# source anything from pr/, and print nothing from it before stop-commands: the runner obeys
+# text it recognizes. That is why checkout fetches but does not check out the pull request.
+# A test compares this whole file with an expected copy.
+name: gate
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Refuse forks
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]; then
+            echo "Pull requests from forks are not supported."
+            exit 1
+          fi
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - name: Fetch every branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.21.0
+          package-manager-cache: false
+      - name: Install OpenSpec
+        run: |
+          if [ -f trusted/package-lock.json ]; then
+            cd trusted
+            npm ci --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Judge
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -d trusted/.git ] || [ ! -d pr/.git ]; then
+            echo "The folders are not as expected."
+            exit 1
+          fi
+          base=$(git -C pr rev-parse refs/remotes/origin/main)
+          if [ "$(git -C trusted rev-parse HEAD)" != "$base" ]; then
+            echo "Main moved during the run. Run it again, or merge main into the branch and push."
+            exit 1
+          fi
+          GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null git -C pr checkout -q --detach "$HEAD_SHA"
+          if [ -e pr/node_modules ] || [ -L pr/node_modules ]; then
+            echo "The pull request contains node_modules, which is not allowed."
+            exit 1
+          fi
+          echo "Judging $(git -C pr rev-parse HEAD) against main at $base"
+          export PATH="$PWD/trusted/node_modules/.bin:$PATH"
+          gate="$PWD/trusted/checks/harness.mjs"
+          cd pr
+          for owner in tsc eslint-stylish eslint-compact; do
+            echo "::remove-matcher owner=$owner::"
+          done
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
+          status=0
+          node "$gate" check 2>&1 || status=$?
+          echo "::$token::"
+          exit "$status"

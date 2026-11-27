@@ -1,0 +1,15 @@
+# approval.yaml: written only by the maintainer, with harness approve.
+# Paths in content are relative to the change. Digests are SHA-256 of committed bytes.
+change: add-export
+approver: Maintainer
+date: "2026-11-24"
+content:                     # metadata, artifacts, and every file in specs/ and prototype/
+  .openspec.yaml: "0000000000000000000000000000000000000000000000000000000000000000"
+  proposal.md: "0000000000000000000000000000000000000000000000000000000000000000"
+  prototype.md: "0000000000000000000000000000000000000000000000000000000000000000"
+  design.md: "0000000000000000000000000000000000000000000000000000000000000000"
+  specs/example/spec.md: "0000000000000000000000000000000000000000000000000000000000000000"
+tasks:                       # approved tasks; more may be added later
+  - 1.1 Export every row
+base_specs:                  # main specs the change touches, as they were on main
+  openspec/specs/example/spec.md: "0000000000000000000000000000000000000000000000000000000000000000"

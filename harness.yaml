@@ -1,0 +1,19 @@
+harness: 0.1.0
+visibility: public
+stack:
+  - typescript
+  - nextjs
+  - react
+  - supabase
+  - resend
+  - vitest
+  - playwright
+local: native
+data: personal
+cost:
+  mode: free
+  allowed_services:
+    - github
+    - supabase
+    - resend
+    - vercel

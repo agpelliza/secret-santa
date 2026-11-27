@@ -1,0 +1,11 @@
+# records/<branch>.yaml, for example records/fix/total.yaml
+evidence:                    # or nothing_to_run: <reason>
+  - what: Exported 500 rows from the running app
+    result: The file opens with every row
+manual:                      # scenarios the approved design lists as manual checks
+  - scenario: export/rows#printed
+    what: Printed the exported file
+    result: Every row is legible
+learning:                    # full lane; say so if there was no friction
+  - The spec missed the empty list case
+findings: []                 # see finding.example.yaml

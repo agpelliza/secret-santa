@@ -1,0 +1,25 @@
+{
+  "harness": "0.1.0",
+  "files": {
+    ".github/workflows/gate.yml": "fb8d523ecaa30ab33112e1af02d1e601a140b0dd7ae050516bd4839512037169",
+    "CLAUDE.md": "4b53ab39cdb90b2e11c951c661a831071d3ea402d9139d21166a55363439e011",
+    "checks/LICENSES.txt": "017785aba7210de84ddc48a0a3157307eccd4883e269ce959345a9a46bc6faff",
+    "checks/harness.mjs": "c1eeb3e20a3e2630bfa57b9fcf94ecc8b4f63b5b4be1cdcf934b36903ab33c94",
+    "docs/formats/approval.example.yaml": "e57a35b3cb678194d8789dd3c0d1c5eb7c6a2237aea01c6c6a9b674a0198be23",
+    "docs/formats/approval.schema.json": "7cde7d13c496870f599d50d8007fa673b8076f22d65edd700a69d2499fc6ea30",
+    "docs/formats/finding.example.yaml": "cfb093796008fb3beae776eac1ff758612cb930c4d88d7553b27cfb6bfb33b0c",
+    "docs/formats/finding.schema.json": "011960267c6f38663bc1cf7ca1ce15d27acf8e4fb11cacea98eec7f8a366af2f",
+    "docs/formats/harness.example.yaml": "d6256d73519582b36be9fb3cc9fe1e1df8e17ce68e8e0348b594cbde64dcbd40",
+    "docs/formats/harness.schema.json": "70c5b9b6fc9f79124f24aabaac2a648ee39abc120a43137d5fa51f992ae5dba7",
+    "docs/formats/record.example.yaml": "d50d61c96f79252cbaa50d47bf45d3343cce635bcf17a09abed5b8a9a7d5a260",
+    "docs/formats/record.schema.json": "2d9abdd8cac6f2dbb3ab4ae744b74f8e89c5e13f7aa318a778b108d13a6531bb",
+    "docs/process.md": "e5b92994a24ec891c4cf0a006d8d68ee8421988a76a201b91c2d3bb2026b49e3",
+    "openspec/schemas/harness/LICENSE": "c3c7235bea1214ab62df643473975c2e8b8848f528901a976693f7d069713e64",
+    "openspec/schemas/harness/schema.yaml": "b860665cd321a4bd3528e0391b3f3970402b0afdb713d4c6bcbd9fcce59fdb1d",
+    "openspec/schemas/harness/templates/design.md": "f9dce55db185217b1c1f17a6b84a2f23639e6a0534d959d6ed5085ac31450a36",
+    "openspec/schemas/harness/templates/proposal.md": "dc9a35b7fc3a06f9d4cd322945a195cff891e743bc80861c91e205b389e707d9",
+    "openspec/schemas/harness/templates/prototype.md": "2afe575579b2f6381e0aabc275a317981447ef9827036ce7ef809b7c0a11ff36",
+    "openspec/schemas/harness/templates/spec.md": "1f370642f106589d901c0568e81b5f7741e9289da48df41b70dd21ad99592a0c",
+    "openspec/schemas/harness/templates/tasks.md": "13eb3702143e20824c9a9742319e2a603bd3cb0782a8bdd16cab584153002ae7"
+  }
+}

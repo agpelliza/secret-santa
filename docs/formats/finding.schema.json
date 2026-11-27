@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reviewer", "category", "severity", "location", "summary", "evidence", "fix", "status"],
+  "properties": {
+    "reviewer": { "enum": ["spec", "correctness-tests", "simplicity-performance", "security"] },
+    "category": { "enum": ["spec", "correctness", "security", "limit", "performance", "simplicity"] },
+    "severity": { "enum": ["blocking", "suggestion"] },
+    "location": { "type": "string", "pattern": "\\S" },
+    "summary": { "type": "string", "pattern": "\\S" },
+    "evidence": { "type": "string", "pattern": "\\S" },
+    "fix": { "type": "string", "pattern": "\\S" },
+    "measurement": {
+      "oneOf": [
+        { "const": "unverified" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["command", "before", "after"],
+          "properties": { "command": { "type": "string" }, "before": { "type": "string" }, "after": { "type": "string" } }
+        }
+      ]
+    },
+    "status": { "enum": ["open", "fixed", "rejected"] },
+    "reason": { "type": "string", "pattern": "\\S" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "enum": ["correctness", "security", "limit"] } } },
+      "then": { "properties": { "severity": { "const": "blocking" } } }
+    },
+    {
+      "if": { "properties": { "category": { "enum": ["performance", "simplicity"] } } },
+      "then": { "properties": { "severity": { "const": "suggestion" } } }
+    },
+    { "if": { "properties": { "category": { "const": "performance" } } }, "then": { "required": ["measurement"] } },
+    { "if": { "properties": { "status": { "const": "rejected" } } }, "then": { "required": ["reason"] } }
+  ]
+}

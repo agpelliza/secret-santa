@@ -1,0 +1,12 @@
+reviewer: simplicity-performance
+category: performance        # exceeding a limit is category: limit, which blocks
+severity: suggestion
+location: src/report.py:42
+summary: One query per row
+evidence: 500 rows issue 501 queries in the query log
+fix: Load the related rows in one query
+measurement:                 # or: unverified
+  command: pytest tests/bench_report.py
+  before: 1.8 s
+  after: 0.1 s
+status: open                 # open | fixed | rejected (needs reason)

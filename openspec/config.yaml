@@ -1,0 +1,5 @@
+schema: harness
+context: A web app where an organizer creates a Secret Santa group and invites
+  people; participants add wishlists and exclusions, and the app draws pairs
+  that respect them, so each person sees only their own recipient and that
+  person's wishlist.

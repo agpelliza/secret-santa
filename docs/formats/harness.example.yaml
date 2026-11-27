@@ -1,0 +1,30 @@
+harness: 0.1.0
+visibility: private          # public | private
+stack: [python]
+local: native                # native | compose
+data: none                   # none | personal | sensitive
+cost:
+  mode: free                 # free | budget (needs monthly_limit_usd)
+  allowed_services: [github]
+limits:                      # these are the defaults
+  cyclomatic: 10
+  cognitive: 15
+  retries: 3
+tests:                       # for harness test
+  setup: uv sync --locked    # optional
+  run: uv run pytest --junitxml=report.xml
+  report: report.xml         # a JUnit XML file, or a folder of them
+  paths: [tests]             # files, folders, or endings such as "*_test.go"
+  timeout_minutes: 15        # per run, setup included; 15 is the default
+not_enforced:                # no suitable tool for this stack
+  - rule: cognitive
+    reason: No tool chosen for this language yet
+waivers:
+  - rule: kept-tests         # or red-proof: the scope is a branch
+    scope: chore/drop-legacy
+    reason: The legacy importer and its tests go away
+    expires: "2027-01-15"
+  - rule: cyclomatic
+    scope: src/parser.py
+    reason: Grammar dispatch reads better as one function
+    expires: "2027-03-01"
