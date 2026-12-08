@@ -1,0 +1,151 @@
+# UX overview
+
+Status: **draft**. This is the high-level shape of the app: what's in it, how
+people move around, and how it should feel. Screen details come later, at the
+spec level. Builds on the [product brief](brief.md). Items marked *Proposed*
+await the maintainer's decision; see [Open questions](#open-questions).
+
+## Experience rules
+
+1. **There's always a next step.** Every game screen shows the game's phase and
+   the one thing this person should do now, such as "Completá tu lista de deseos".
+2. **One main action per screen.** Secondary actions sit behind a menu or a
+   second button.
+3. **The secret is designed in.** Your recipient is hidden until you choose to
+   reveal it, and you can hide it again. This matters on a shared or borrowed
+   phone. The organizer's screens never have a space where a pair could appear.
+4. **The same game for everyone.** Someone with a personal link and someone with
+   an account see the same screens. The only differences are the parts a link
+   can't technically offer.
+5. **It speaks Argentine Spanish.** The copy uses *vos* ("Tenés", "Mirá",
+   "Sumate"), short sentences and no jargon. English is a full translation, not
+   a fallback.
+6. **Phone first.** Everything works with one thumb on a small screen. A large
+   screen gets the same structure with more room, not a different app.
+
+## Entry points
+
+| Entry | Who | Lands on |
+|---|---|---|
+| Public home page | Anyone | What it is, and "Crear un juego". Also the sign-in. |
+| Personal link | A participant | Their game, directly. The first time, they confirm their name and pick a language. |
+| Invite email | A participant | The same as the personal link, plus an offer to make an account. |
+| Sign in (email, then code) | Anyone with an account | My games |
+| Installed app (PWA) | Anyone who installed it | My games, or their game if they only use a link |
+
+The app offers installation after the person has done something useful, such
+as joining or seeing their recipient, not on first visit (*Proposed*).
+
+## Map
+
+```
+Public
+├── Home: what it is, create a game, sign in
+├── Sign in: email → code
+└── Personal link: device check → the game
+
+Signed in
+├── My games: active and past, grouped by role
+├── Create a game: a short guided setup
+├── Profile: name, email, language, delete account
+└── Admin: platform tools, desktop-friendly, defined later
+
+A game (the same place for every role; content depends on role and phase)
+├── Home: phase, next step, key dates, budget
+├── People: who's in, who's ready (organizers manage people and links here)
+├── Wishlists: mine, then everyone else's
+├── My recipient: hidden until revealed (after the draw)
+├── Clues: sent and received (after the draw)
+└── Settings: organizers only. Name, dates, budget, retention, co-organizers,
+    draw, dropouts
+```
+
+### Navigation
+
+- **Inside a game:** a bottom tab bar on phones, and a side bar on large screens.
+  It has four tabs: Inicio, Personas, Deseos and Pistas. The recipient lives on
+  Inicio after the draw, so it's one tap away. Organizers reach Settings from the
+  game header.
+- **Between games:** a back arrow to My games. People who only use links have no
+  My games; their link is their app.
+- **Guardians:** a switch in the game header ("Jugando como: Ana | Tomás") changes
+  whose wishlist, recipient and clues are shown.
+
+## Game phases
+
+The phase drives what everyone sees. The tabs stay the same; their content and
+the main action change.
+
+| Phase | Starts when | Organizers' main action | Participants' main action |
+|---|---|---|---|
+| Setup | The game is created | Add people and share invites | (Not invited yet) |
+| Open | The first invite goes out | Chase people who aren't ready, then run the draw | Join, write a wishlist, set exclusions |
+| Drawn | The draw runs | Handle dropouts, extend the date if needed | Reveal your recipient, read their wishlist, send clues |
+| Delivered | The delivery date passes | Nothing; the game can be reopened by extending the date | Nothing; optionally say "thanks" (*Proposed*) |
+| Archived | Shortly after delivery (*Proposed*) | Read only | Read only |
+| Deleted | The retention period ends | Gone from everyone's history | Gone |
+
+## Key flows
+
+These are outlines, not screens. The specs turn each one into scenarios.
+
+1. **Create a game (organizer).** Three steps: (1) name, delivery date and
+   budget; (2) add people, as names with an optional email, and mark any
+   dependents and their guardians; (3) send invites or copy each personal link.
+   Then the organizer lands on the game Home, in the Open phase.
+2. **Join by link (participant).** One tap from the link, confirm their name,
+   then go straight to "Completá tu lista de deseos". The app offers an account
+   once, without blocking.
+3. **Join by account.** Enter email, then enter the code, and the person is in
+   My games with the invite waiting.
+4. **The draw (organizer).** Home shows how many people are ready. "Sortear"
+   explains what will happen, checks the exclusions, and either draws or says
+   which exclusions make it impossible. Everyone is told.
+5. **The reveal (participant).** Home shows a wrapped card: "Tocá para ver a
+   quién le regalás". Tapping it shows the name and a link to their wishlist.
+   The card can be hidden again.
+6. **Dropouts (organizer).** Settings, then "Alguien no puede seguir". The app
+   follows the flow in the brief: replacements, then who has already bought a
+   gift, then a full or partial redraw.
+
+## Notifications
+
+Email carries the moments that matter: invites, sign-in codes, the draw, a
+change to your recipient, a new clue, and a reminder before the delivery date.
+Inside the app, Home always reflects the latest state, so nobody depends on an
+email. Phone push notifications are an open question (U3).
+
+## Look and feel
+
+- **Warm and festive, not tied to winter or religion.** In Argentina, December is
+  summer, so there's no snow-only imagery. The motifs are gifts, wrapping,
+  ribbons, confetti and surprise.
+- **Friendly and solid.** Large type, generous touch targets, rounded shapes and
+  a small palette with one strong accent colour. Illustrations are for moments
+  such as the draw and the reveal, not decoration on every screen.
+- **Calm by default, playful at the moments.** The draw and the reveal get a
+  small celebration, and a person can turn motion off. Everything else stays
+  quiet.
+- **Light and dark** follow the device setting (*Proposed*).
+- The palette, typography and components are defined in the technical design
+  and the first prototype, using existing components before adding new ones.
+
+## Accessibility
+
+Meet WCAG 2.2 AA:
+- Colour is never the only signal.
+- Touch targets are at least 44 × 44 px.
+- Everything works with a screen reader, keyboard and text zoom.
+- Motion respects the device's reduced-motion setting.
+- The reveal is announced to screen readers only when the person asks for it.
+
+## Open questions
+
+| # | Question | Recommendation |
+|---|---|---|
+| U1 | The product's name. In Argentina the game is called *amigo invisible*, not Secret Santa. | Use a Spanish-first name built around *amigo invisible*. The repository name can stay. |
+| U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Yes. The tabs stay the same, and Home shows their organizer tasks. |
+| U3 | Phone push notifications? On iPhone they only work once the app is installed. | Not in v1; email covers it. Revisit after real use. |
+| U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
+| U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |
+| U6 | What goes in a wishlist item? | A title, plus an optional link, note and price range. The specs decide. |
