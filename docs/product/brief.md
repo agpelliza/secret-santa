@@ -29,8 +29,8 @@ everyone can see everyone's wishlist.
 | Organizer | The person who sets up a game; usually also takes part | Set up the game, invite people, run the draw, handle dropouts, see their past games | Account |
 | Co-organizer | Someone the organizer adds to help run one game | Everything the organizer can, except delete the game | Account |
 | Participant | Friends, family, coworkers; any age; often on a phone, often not technical | Join, keep a wishlist and exclusions, see who they're buying for, see every wishlist in the game, send clues | Account or personal link |
-| Sponsor *(name open: D15)* | A participant who also plays for someone who can't play alone | Everything a participant can, for both people | Account or personal link |
-| Sponsoree *(name open: D15)* | Someone who can't play alone, such as a young child | Receive a gift; their sponsor plays for them | Nothing: their sponsor acts for them |
+| Guardian (*responsable*) | A participant who also plays for someone who can't play alone | Everything a participant can, for both people | Account or personal link |
+| Dependent (*a cargo*) | Someone who can't play alone, such as a young child | Receive a gift; their guardian plays for them | Nothing: their guardian acts for them |
 
 The organizer is also a participant unless they choose not to be (*Proposed*).
 Nobody in any role sees a pair that isn't theirs (see [Privacy](#privacy-and-trust)).
@@ -55,18 +55,18 @@ kept in their history.
 
 1. The organizer creates a game: a name, a gift delivery date and an optional
    budget. They can add co-organizers.
-2. The organizer adds participants and sponsorees, and gives each sponsoree a
-   sponsor.
+2. The organizer adds participants and dependents, and gives each dependent a
+   guardian.
 3. The organizer invites participants by email, or copies their personal links
    to share elsewhere.
-4. Participants join, then add a wishlist and their exclusions. Sponsors do the
-   same for their sponsorees.
+4. Participants join, then add a wishlist and their exclusions. Guardians do the
+   same for their dependents.
 5. The organizer sees who has joined and who is ready, without seeing anyone's
    pair.
 6. The organizer runs the draw. The app refuses a draw the exclusions make
    impossible, and says why.
-7. Each participant is told their recipient. Sponsors also see their
-   sponsoree's recipient. Everyone can read every wishlist in the game.
+7. Each participant is told their recipient. Guardians also see their
+   dependent's recipient. Everyone can read every wishlist in the game.
 8. Until the delivery date, participants can send clues. The organizer can move
    the delivery date later, and handle dropouts (see
    [Dropouts after the draw](#dropouts-after-the-draw)).
@@ -98,7 +98,7 @@ recipient. The specs should check whether the app offers that directly.
 ## Principles
 
 - **The secret is safe.** Nobody, whatever their role, can see a pair that isn't
-  theirs. The only exception is a sponsor, who sees their sponsoree's pair. This
+  theirs. The only exception is a guardian, who sees their dependent's pair. This
   holds in the interface, the emails and the data.
 - **Phone first.** It's designed for a phone and works on a desktop. It can be
   installed from the browser (a PWA), with no app store.
@@ -116,7 +116,7 @@ recipient. The specs should check whether the app offers that directly.
 - Accounts with email codes
 - Personal links
 - Games with a delivery date that can be extended
-- Organizers, co-organizers, participants, sponsors and sponsorees
+- Organizers, co-organizers, participants, guardians and dependents
 - Wishlists and exclusions
 - The draw, and revealing each person's recipient
 - Clues
@@ -136,8 +136,8 @@ recipient. The specs should check whether the app offers that directly.
 ## Privacy and trust
 
 - Collect the minimum: a display name, and an email address where one is used.
-  Sponsorees need only a name. No other personal data.
-- Pairs are visible only to the giver, and to the giver's sponsor if they have
+  Dependents need only a name. No other personal data.
+- Pairs are visible only to the giver, and to the giver's guardian if they have
   one. Organizers, co-organizers and admins can see that the draw ran, not who
   drew whom.
 - A personal link is as good as a password for its game. It works on the first
@@ -168,7 +168,7 @@ recipient. The specs should check whether the app offers that directly.
 |---|---|---|
 | D1 | How people sign in | Admins, organizers and co-organizers sign in with an email account. Participants choose between an account (email code) and a personal link shared by email or another channel. Both offer the same features unless a limitation is technically necessary. |
 | D2 | Can the organizer see the pairs? | Never. Nor can co-organizers or admins. |
-| D3 | People who can't play alone, or have no email | People with no email use a personal link. People who can't play alone get a sponsor, who plays for them, knows their recipient, and may use one email for both. A sponsor and their sponsoree are never drawn for each other. |
+| D3 | People who can't play alone, or have no email | People with no email use a personal link. People who can't play alone get a guardian, who plays for them, knows their recipient, and may use one email for both. A guardian and their dependent are never drawn for each other. |
 | D4 | Who can see a wishlist | Everyone in the game, so people get to know each other whoever drew whom. |
 | D5 | Dropouts after the draw | Replacements if there are any; otherwise a full or partial redraw, informed by who has already bought a gift. See [Dropouts after the draw](#dropouts-after-the-draw). |
 | D6 | Languages | Spanish (Argentina) by default, English as the alternative, chosen by each person. |
@@ -179,11 +179,11 @@ recipient. The specs should check whether the app offers that directly.
 | D12 | Retention details | The period counts from the delivery date. The organizer can change it per game, between one month and two years. Nothing about the game remains in anyone's history after deletion. |
 | D13 | Moving from a personal link to an account | Someone with a personal link can make an account with the email the game has for them, and keep the game. |
 | D14 | Target date for a first usable version | None. Follow every step properly. |
+| D15 | Names for the people in D3 | *Responsable* and *a cargo* in Spanish; "guardian" and "dependent" in English. The interface can say "Ana juega por Tomás" ("Ana plays for Tomás"). |
 
 ## Open decisions
 
 | # | Decision | Recommendation | Why it matters early |
 |---|---|---|---|
 | D8 | Sending email: buy a domain, or find a free way to send to anyone | Compare options and costs during technical design | Sign-in codes and invites need email to reach anyone, and a domain may be the project's only cost |
-| D15 | Names for "sponsor" and "sponsoree" | "Responsable" and "a cargo" (English: "guardian" and "dependent"), shown in the interface as "Ana juega por Tomás" ("Ana plays for Tomás") | These are new terms in the specs, the interface and both languages |
 | D16 | Which language emails use before a person has chosen one | The game's language, set by the organizer | Invites go out before people pick a language |
