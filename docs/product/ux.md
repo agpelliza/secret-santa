@@ -5,6 +5,11 @@ people move around, and how it should feel. Screen details come later, at the
 spec level. Builds on the [product brief](brief.md). Items marked *Proposed*
 await the maintainer's decision; see [Open questions](#open-questions).
 
+See it: [wireframes](wireframes.html) show the key screens side by side, and the
+[clickable prototype](prototype.html) lets you walk the flows as different people.
+Open either file in a browser. Both are throwaway: where they differ from this
+document, this document wins.
+
 ## Experience rules
 
 1. **There's always a next step.** Every game screen shows the game's phase and
@@ -149,3 +154,21 @@ Meet WCAG 2.2 AA:
 | U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
 | U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |
 | U6 | What goes in a wishlist item? | A title, plus an optional link, note and price range. The specs decide. |
+
+## Questions for the specs
+
+These came up while drawing the screens and building the prototype. The last
+column is what the prototype does today, so it can be tried; it isn't a decision.
+
+| # | Question | In the prototype |
+|---|---|---|
+| S1 | Does the draw need everyone to be ready? | No. It warns, and they can add wishes later. |
+| S2 | When exclusions make a draw impossible, what may the organizer learn about them? | Who can't be matched, not who excluded whom. The app asks that person to review their exclusions. |
+| S3 | How do people with no email hear about the draw, a clue or a change? | The organizer is asked to message them. After a dropout it names everyone with no email, affected or not, because naming only the affected would reveal a pair. |
+| S4 | In a partial redraw, may the organizer know who is affected by the dropout? | No. The app includes them without saying who, because it would reveal a pair. |
+| S5 | What happens to clues already sent when someone's recipient changes? | The old recipient keeps them; the new one starts with none. |
+| S6 | Can someone whose link has no email attached make an account with any email? | Yes. D13 only covers people whose email the game already has. |
+| S7 | What does asking for a new link send, and to whom? | An email and a notice on Home for the organizer, who sends the new link. |
+| S8 | Can a recipient reply to a clue? | No. |
+| S9 | What happens to a dependent whose guardian leaves? | Not handled: a guardian can't be dropped. |
+| S10 | What if the organizer leaves after the draw? | Not handled: the organizer can't be dropped. |

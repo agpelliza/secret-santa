@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clickable prototype: high-level UX</title>
+<!--
+  Throwaway prototype for feeling out the flows in ux.md. Not app code: no server, no storage,
+  nothing is sent. Everything lives in one state object and is lost on reload.
+-->
+<style>
+  :root {
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --warn: #7d5600; --warn-soft: #fbf0d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+  :focus-visible { outline: 3px solid #2b62d9; outline-offset: 2px; }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  [tabindex="-1"]:focus { outline: none; }
+
+  .layout { display: grid; grid-template-columns: 340px 1fr; min-height: 100vh; }
+
+  /* control panel */
+  .panel { background: #26282c; color: #eee; padding: 20px; height: 100vh; position: sticky; top: 0;
+           overflow-y: auto; font-size: 13px; }
+  .panel h1 { font-size: 17px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 22px 0 8px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { color: #eee; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border: 1px solid #555960; border-radius: 99px; padding: 6px 11px; min-height: 32px; }
+  .chips button[aria-pressed=true] { background: #fff; color: #111; border-color: #fff; font-weight: 700; }
+  .flows { display: grid; gap: 4px; }
+  .flows button { width: 100%; padding: 8px 10px; border-radius: 8px; min-height: 34px; }
+  .flows button:hover { background: #34373d; }
+  .flows button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .try { background: #34373d; border-radius: 10px; padding: 12px 12px 12px 30px; display: grid; gap: 6px; }
+  .sims { display: grid; gap: 6px; }
+  .sims button { border: 1px solid #555960; border-radius: 8px; padding: 8px 10px; }
+  .sims button:hover { background: #34373d; }
+
+  .stage { display: grid; place-items: center; padding: 20px; min-width: 0; }
+  .demo-toggle { display: none; }
+
+  /* phone */
+  .phone { width: 375px; height: min(760px, calc(100vh - 40px)); background: #fff; border: 9px solid #222;
+           border-radius: 38px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  #app { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .hdr { flex: none; border-bottom: 1px solid var(--soft); padding: 8px 10px; }
+  .hdr .line { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+  .hdr h2 { flex: 1; font-size: 17px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .ib:hover { background: var(--soft); }
+  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .body > * { flex-shrink: 0; }
+  .body > .push { margin-top: auto; }
+  .tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .tabs button { min-height: 58px; text-align: center; font-size: 12px; color: var(--muted); }
+  .tabs button::before { content: ""; display: block; width: 20px; height: 20px; margin: 0 auto 3px;
+          border-radius: 6px; border: 1.5px solid #999; }
+  .tabs button[aria-current] { color: var(--ink); font-weight: 700; }
+  .tabs button[aria-current]::before { background: var(--ink); border-color: var(--ink); }
+
+  .phase { font-size: 13px; background: var(--soft); border-radius: 8px; padding: 8px 12px; color: #444; }
+  .card { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; display: block; width: 100%; }
+  .card.next { border-color: var(--accent); background: var(--accent-soft); }
+  .card.warn { border-color: #d9b65a; background: var(--warn-soft); }
+  .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .big { font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .huge { font-size: 31px; font-weight: 800; line-height: 1.1; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .btn { display: block; width: 100%; min-height: 48px; text-align: center; border-radius: 12px; padding: 12px;
+         font-weight: 700; background: var(--accent); color: #fff; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: #a3211a; border: 1.5px solid #dba9a4; }
+  .link { color: var(--accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+  .link.mid { justify-content: center; width: 100%; }
+  .ph { background: repeating-linear-gradient(45deg, #eee 0 8px, #f7f7f7 8px 16px); border: 1.5px dashed var(--line);
+        border-radius: 14px; display: grid; place-items: center; color: var(--muted); font-size: 12px; height: 150px; }
+  .field { display: grid; gap: 5px; }
+  .field label, .field .lab { font-size: 13px; font-weight: 600; }
+  .field input, .field select { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 46px;
+        width: 100%; background: #fff; font-size: 16px; }
+  .code input { letter-spacing: .5em; font-size: 24px; text-align: center; font-weight: 700; }
+  .err { color: #a3211a; font-size: 13px; font-weight: 600; }
+  .li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--soft); width: 100%; min-height: 52px; }
+  .li:last-child { border-bottom: 0; }
+  .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: #ddd; flex: none; display: grid; place-items: center;
+        font-size: 13px; font-weight: 700; color: #444; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+          background: var(--soft); color: #444; white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.acc { background: var(--accent-soft); color: var(--accent); }
+  .bar { height: 8px; background: #fff; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .steps { display: flex; gap: 6px; }
+  .steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps i.on { background: var(--accent); }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--soft); cursor: pointer; }
+  .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--soft); border-radius: 10px; padding: 3px; }
+  .seg button { min-height: 40px; text-align: center; border-radius: 8px; color: var(--muted); font-size: 14px; }
+  .seg button[aria-pressed=true] { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bubble { background: var(--soft); border-radius: 16px 16px 16px 4px; padding: 10px 14px; max-width: 85%; align-self: flex-start; overflow-wrap: anywhere; }
+  .bubble.me { background: var(--accent-soft); border-radius: 16px 16px 4px 16px; align-self: flex-end; }
+  .compose { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .compose .btn { width: auto; padding: 0 16px; }
+
+  .gift { height: 230px; width: 100%; display: grid; place-items: center; border-radius: 18px; background: var(--accent);
+          position: relative; overflow: hidden; }
+  .gift::before, .gift::after { content: ""; position: absolute; background: rgba(255,255,255,.55); }
+  .gift::before { left: calc(50% - 10px); top: 0; bottom: 0; width: 20px; }
+  .gift::after { top: calc(50% - 10px); left: 0; right: 0; height: 20px; }
+  .gift span { position: relative; z-index: 1; background: #fff; font-weight: 700; padding: 10px 14px; border-radius: 10px; }
+  .reveal { text-align: center; padding: 24px 14px; position: relative; overflow: hidden; }
+  .reveal .av { width: 72px; height: 72px; font-size: 26px; margin: 12px auto; }
+
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 5; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; background: #fff; z-index: 6;
+           border-radius: 22px 22px 0 0; padding: 22px 18px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .toast { position: absolute; left: 10px; right: 10px; top: 10px; z-index: 8; pointer-events: none; background: #222; color: #fff;
+           border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast:empty { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet { animation: up .18s ease-out; }
+    .reveal.pop .av, .reveal.pop .huge { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+    .conf i { position: absolute; top: -12px; width: 8px; height: 12px; animation: fall 1.5s ease-in forwards; }
+    .shake { animation: shake .35s linear infinite; }
+    @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+    @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+    @keyframes fall { to { transform: translateY(330px) rotate(420deg); opacity: 0; } }
+    @keyframes shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+  }
+
+  /* on a real phone the app fills the screen and the controls slide over it */
+  @media (max-width: 760px) {
+    .layout { display: block; }
+    .demo-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between;
+                   padding: 0 16px; background: #26282c; color: #fff; font-size: 13px; }
+    .stage { display: block; padding: 0; }
+    .phone { width: 100%; height: calc(100dvh - 44px); border: 0; border-radius: 0; }
+    .panel { display: none; position: fixed; inset: 44px 0 0; height: auto; z-index: 20; }
+    .show-panel .panel { display: block; }
+  }
+</style>
+</head>
+<body>
+<button class="demo-toggle" data-a="panel" aria-controls="panel"><span id="who-label"></span><b>Demo controls</b></button>
+<div class="layout">
+  <aside class="panel" id="panel" aria-label="Demo controls"></aside>
+  <main class="stage">
+    <div class="phone" lang="es-AR">
+      <div id="app"></div>
+      <div id="over"></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const TODAY = "2026-12-11";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const day = (iso) => { const d = new Date(iso + "T12:00:00"); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const daysLeft = (iso) => Math.round((new Date(iso + "T12:00:00") - new Date(TODAY + "T12:00:00")) / 864e5);
+const money = (n) => "$ " + String(n).replace(/\B(?=(\d{3})+$)/g, ".");
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+const names = (ps) => { const n = ps.map((p) => esc(p.name)); return n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n.at(-1)}` : n[0] || ""; };
+const initial = (p) => esc([...p.name][0]?.toUpperCase());
+const KEEP = { 1: "1 mes", 6: "6 meses", 12: "1 año", 24: "2 años" };
+
+/* ---------- state ---------- */
+let S, drawTimer, toastTimer;
+let seq = 0;
+
+/* link: none (not sent) | sent | open (tied to this person's device) | taken (opened on another device first) */
+const mk = (id, name, o = {}) => ({ id, name, email: "", guardian: null, role: "", plays: true, in: true, account: false,
+  link: "none", asked: false, wishes: [], excl: [], bought: null, changed: false, askExcl: false, offer: true, install: true, ...o });
+const w = (title, detail = "") => ({ id: ++seq, title, detail });
+
+function cast() {
+  return [
+    mk("ana", "Ana", { email: "ana@ejemplo.com", role: "org", account: true, wishes: [w("Libro de cocina", "$ 10.000 a 15.000"), w("Una planta para el balcón"), w("Auriculares", "Negros, si hay")] }),
+    mk("tomas", "Tomás", { guardian: "ana", wishes: [w("Dinosaurio articulado"), w("Témperas")] }),
+    mk("juan", "Juan", { email: "juan@ejemplo.com", link: "sent" }),
+    mk("marta", "Abuela Marta", { link: "sent" }),
+    mk("pedro", "Pedro", { email: "pedro@ejemplo.com", role: "co", account: true, wishes: [w("Yerba rica"), w("Medias divertidas")], excl: ["lucia"] }),
+    mk("lucia", "Lucía", { email: "lucia@ejemplo.com", link: "open", wishes: [w("Velas"), w("Cuaderno rayado", "Tapa dura")] }),
+    mk("sofi", "Sofi", { email: "sofi@ejemplo.com", link: "open", wishes: [w("Juego de mesa", "Para 4 o más")] }),
+    mk("diego", "Diego", { email: "diego@ejemplo.com", link: "open", wishes: [w("Pelota de fútbol"), w("Gorra")] }),
+  ];
+}
+
+const person = (id) => S.people.find((p) => p.id === id);
+const me = () => person(S.viewer);
+const who = () => person(S.acting[S.viewer]) || me();
+const active = () => S.people.filter((p) => p.in);
+const players = () => active().filter((p) => p.plays);
+const deps = (p) => active().filter((d) => d.guardian === p.id);
+const joined = (p) => p.account || p.link === "open" || !!p.guardian;
+const ready = (p) => joined(p) && p.wishes.length > 0;
+const isOrg = () => !!me().role;
+const orgView = () => isOrg() && who() === me();
+const reach = (p) => (p.guardian ? person(p.guardian) : p);
+const organizer = () => S.people.find((p) => p.role === "org");
+
+const nav = () => (S.nav[S.viewer] ||= startNav());
+const cur = () => nav().at(-1);
+function startNav() {
+  const p = me();
+  if (p.account) return S.game && S.game.phase !== "setup" ? [{ n: "games" }, { n: "game", tab: "inicio" }] : [{ n: "games" }];
+  return p.link === "open" ? [{ n: "game", tab: "inicio" }] : [{ n: "inbox" }];
+}
+const go = (n, o = {}) => { nav().push({ n, ...o }); S.sheet = null; S.err = ""; };
+const back = () => { if (nav().length > 1) nav().pop(); S.sheet = null; S.err = ""; };
+const root = (...r) => { S.nav[S.viewer] = r; S.sheet = null; S.err = ""; };
+const gameRoot = (tab = "inicio") => root(...(me().account ? [{ n: "games" }] : []), { n: "game", tab });
+
+function toast(t) { $("#toast").textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => ($("#toast").textContent = ""), 4000); }
+const mail = (p, text, o = {}) => { (S.msgs[p.id] ||= []).unshift({ ch: "Email", text, ...o }); };
+const chat = (p, text, o = {}) => { (S.msgs[p.id] ||= []).unshift({ ch: "Chat de Ana", text, ...o }); };
+function tellAll(text, except) {
+  const seen = new Set();
+  for (const p of active()) { const r = reach(p); if (r.email && r.id !== except && !seen.has(r.id)) { seen.add(r.id); mail(r, text, { open: true }); } }
+}
+const noEmail = () => active().filter((p) => !p.guardian && !p.email);
+
+function sendLink(p, ch) {
+  p.ver = (p.ver || 0) + 1; p.link = "sent"; p.asked = false;
+  const t = `${organizer().name} te invitó a jugar al amigo invisible en «${S.game.name}». Este link es solo tuyo.`;
+  (ch === "chat" ? chat : mail)(p, t, { ver: p.ver });
+}
+
+/* ---------- the draw ---------- */
+const blocked = (a, b) => a.id === b.id || a.excl.includes(b.id) || b.excl.includes(a.id) || a.guardian === b.id || b.guardian === a.id;
+
+/* Pairs every giver with one receiver, or returns null when the rules make that impossible. */
+function match(givers, receivers) {
+  const takenBy = new Map();
+  const place = (g, tried) => {
+    for (const r of shuffle(receivers)) {
+      if (blocked(g, r) || tried.has(r.id)) continue;
+      tried.add(r.id);
+      if (!takenBy.has(r.id) || place(takenBy.get(r.id), tried)) { takenBy.set(r.id, g); return true; }
+    }
+    return false;
+  };
+  for (const g of shuffle(givers)) if (!place(g, new Set())) return null;
+  return Object.fromEntries([...takenBy].map(([r, g]) => [g.id, r]));
+}
+const giverOf = (id) => Object.keys(S.pairs).find((g) => S.pairs[g] === id);
+const stuck = () => players().filter((p) => players().every((o) => blocked(p, o)));
+
+function settle(next) {   /* apply new pairs; returns how many people now give to someone else */
+  let n = 0;
+  for (const [g, r] of Object.entries(next)) {
+    if (S.pairs[g] === r) continue;
+    const p = person(g); n++;
+    if (S.pairs[g]) { p.changed = true; p.bought = null; }
+    S.revealed[g] = false;
+    S.pairs[g] = r;
+    const to = reach(p);
+    if (S.drop && to.email) mail(to, `Hubo un cambio en «${S.game.name}». Entrá para ver a quién le ${p === to ? "regalás" : `regala ${p.name}`} ahora.`, { open: true });
+  }
+  return n;
+}
+function finishDrop(next) {
+  const d = person(S.drop.id);
+  d.in = false; delete S.pairs[d.id];
+  for (const p of S.people) p.excl = p.excl.filter((x) => x !== d.id);
+  const n = settle(next);
+  S.drop = null; S.ask = false;
+  gameRoot();
+  S.sheet = { n: "dropDone", count: n };
+}
+
+/* ---------- scenarios ---------- */
+const FLOWS = {
+  create: ["Create a game", "ana", ["Tap “Crear un juego” and sign in with any email and any 6 digits.", "Go through the three steps. Use “Add the example people” below to skip typing.", "Send the invites, then switch to Juan to see what he got."]],
+  join: ["Join by personal link", "juan", ["Open the link in Juan’s messages.", "Say yes, add a wish, pick an exclusion.", "Switch to Abuela Marta: no email, so her link came by chat.", "Switch to Ana and watch the count go up."]],
+  draw: ["Run the draw", "ana", ["Tap “Sortear”. Marta has no wishlist yet: notice what the app says.", "Reveal who Ana gives to, then hide it.", "Switch to anyone else and reveal theirs."]],
+  reveal: ["Reveal and send clues", "juan", ["Tap the gift.", "Open the wishlist, then send a clue.", "Switch to the person Juan gives to and look in Pistas."]],
+  guardian: ["Play for someone (a cargo)", "ana", ["Ana plays for Tomás. Use the Ana / Tomás switch at the top.", "Reveal each one’s recipient and edit Tomás’ wishlist."]],
+  drop: ["Someone drops out", "ana", ["Gear → “Alguien no puede seguir” → choose who leaves.", "Try it with a replacement.", "Restart the flow and try without one: ask who already bought, then redraw some or all.", "Switch to the others to see whose recipient changed."]],
+  taken: ["A link opened by someone else", "juan", ["Open Juan’s link: somebody opened it first.", "Ask Ana for a new one.", "Switch to Ana and send it, then come back to Juan."]],
+  stuck: ["An impossible draw", "ana", ["Tap “Sortear”: the exclusions don’t work out.", "Ask for them to be reviewed, then switch to Pedro.", "Remove some of Pedro’s exclusions and draw again as Ana."]],
+};
+
+function load(flow) {
+  clearTimeout(drawTimer); $("#toast").textContent = "";
+  S = { flow, viewer: FLOWS[flow][1], people: cast(), pairs: {}, clues: [], msgs: {}, nav: {}, acting: {}, revealed: {}, draft: {},
+        sheet: null, err: "", drop: null, ask: false, clueTab: "in", then: null,
+        game: { name: "Navidad en familia", date: "2026-12-24", budget: "20000", phase: "open", keep: 12 } };
+  const { people } = S;
+  if (flow === "create") {
+    S.game = null; S.people = [people[0]]; people[0].account = false; people[0].wishes = [];
+    S.nav.ana = [{ n: "landing" }];
+  } else {
+    for (const p of people) if (p.link === "sent") sendLink(p, p.email ? "mail" : "chat");
+  }
+  if (["draw", "stuck", "reveal", "guardian", "drop"].includes(flow)) {
+    person("juan").link = person("marta").link = "open";
+    person("juan").wishes = [w("Herramientas chicas"), w("Remera talle L")];
+    if (flow !== "draw") person("marta").wishes = [w("Crema de manos"), w("Novela policial"), w("Té en hebras")];
+  }
+  if (flow === "stuck") person("pedro").excl = people.filter((p) => p.id !== "pedro").map((p) => p.id);
+  if (flow === "taken") person("juan").link = "taken";
+  if (["reveal", "guardian", "drop"].includes(flow)) {
+    settle(match(players(), players())); S.game.phase = "drawn";
+    if (flow === "reveal") S.clues.push({ from: giverOf("juan"), to: "juan", text: "Es algo para usar este verano." });
+  }
+  render(true);
+}
+
+/* ---------- screens (Spanish, as the app would be) ---------- */
+const btn = (a, label, cls = "", v = "") => `<button class="btn ${cls}" data-a="${a}" data-v="${esc(v)}">${label}</button>`;
+const link = (a, label, v = "", cls = "") => `<button class="link ${cls}" data-a="${a}" data-v="${esc(v)}">${label}</button>`;
+const draft = (k, d = "") => (S.draft[k] ??= d);
+const input = (k, label, d = "", attrs = "") => `<div class="field"><label for="${k}">${label}</label><input id="${k}" data-d="${k}" value="${esc(draft(k, d))}" autocomplete="off" ${attrs}></div>`;
+const select = (k, label, opts, d) => `<div class="field"><label for="${k}">${label}</label><select id="${k}" data-d="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(draft(k, d)) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
+const check = (a, v, label, on, extra = "") => `<label class="check"><input type="checkbox" data-a="${a}" data-v="${esc(v)}" ${on ? "checked" : ""}><span class="grow">${label}</span>${extra}</label>`;
+const err = () => (S.err ? `<p class="err" role="alert">${S.err}</p>` : "");
+const av = (p) => `<span class="av" aria-hidden="true">${initial(p)}</span>`;
+const steps = (n) => `<div class="steps" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+
+const V = {
+  landing: () => ({ body: `
+    <b>Amigo invisible</b>
+    <div class="ph">Ilustración: regalos y papel picado</div>
+    <h2 class="huge" tabindex="-1">Organizá tu amigo invisible sin papelitos.</h2>
+    <p class="muted">Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.</p>
+    <div class="push"></div>
+    ${btn("startNew", "Crear un juego")}${btn("signin", "Ya tengo cuenta: ingresar", "ghost")}
+    <p class="muted" style="text-align:center">Sin tiendas de apps ni contraseñas</p>` }),
+
+  signin: () => ({ title: "Ingresar", body: `
+    <p class="big">¿Cuál es tu email?</p>
+    <p class="muted">Te mandamos un código para entrar. No hace falta contraseña.</p>
+    ${input("email", "Email", me().email, 'type="email" inputmode="email"')}${err()}
+    <div class="push"></div>${btn("sendCode", "Mandame el código")}` }),
+
+  code: () => ({ title: "Ingresar", body: `
+    <p class="big">Escribí el código que te mandamos</p>
+    <p class="muted">Lo mandamos a ${esc(S.draft.email)}. (Demo: sirven 6 números cualquiera.)</p>
+    <div class="code">${input("code", "Código de 6 números", "", 'inputmode="numeric" maxlength="6"')}</div>${err()}
+    ${link("resend", "Reenviar código")}
+    <div class="push"></div>${btn("checkCode", "Entrar")}` }),
+
+  inbox: () => {
+    const ms = S.msgs[S.viewer] || [];
+    return { title: `Mensajes de ${esc(me().name)}`, noBack: nav().length < 2, body: `
+      <p class="muted">Esto no es parte de la app: es lo que le llega a esta persona por email o chat.</p>
+      ${ms.map((m) => `<div class="card"><p class="kicker">${m.ch}</p><p style="margin:4px 0">${esc(m.text)}</p>
+        ${m.ver ? link("openLink", "Abrir mi link", m.ver) : m.open ? link("openGame", "Abrir el juego") : ""}</div>`).join("") || `<p>Todavía no hay mensajes.</p>`}` };
+  },
+
+  gate: () => {
+    const p = me(), { ver } = cur();
+    if (ver !== p.ver) return { title: "Link vencido", body: `<div class="ph">Ilustración: un candado</div>
+      <p class="big">Este link ya no funciona</p><p class="muted">${esc(organizer().name)} te mandó uno más nuevo. Buscalo en tus mensajes.</p>` };
+    if (p.link === "taken") return { title: "Tu invitación", body: `<div class="ph">Ilustración: un candado</div>
+      <p class="big">Este link ya se abrió en otro dispositivo</p>
+      <p class="muted">Para cuidar el secreto, cada link funciona en un solo dispositivo. Si no fuiste vos, pedí uno nuevo: este deja de funcionar.</p>
+      ${p.asked ? `<div class="card next"><b>Ya le avisamos a ${esc(organizer().name)}.</b><p class="muted">Cuando te mande el link nuevo, te llega por el mismo medio.</p></div>` : btn("askLink", `Pedirle un link nuevo a ${esc(organizer().name)}`)}
+      ${p.email ? link("signin", "Entrar con mi email", "", "mid") : ""}` };
+    return { title: "Tu invitación", body: `<div class="ph">Ilustración: un regalo con etiqueta</div>
+      <p class="big">Hola, ¿sos ${esc(p.name)}?</p>
+      <p class="muted">${esc(organizer().name)} te invitó a <b>${esc(S.game.name)}</b>. Este link es solo tuyo y queda guardado en este dispositivo.</p>
+      ${btn("claim", `Sí, soy ${esc(p.name)}`)}${btn("notMe", `No soy ${esc(p.name)}`, "ghost")}` };
+  },
+
+  games: () => {
+    const g = S.game, p = me();
+    const role = { org: "Organizás", co: "Coorganizás" }[p.role] || "Participás";
+    const state = g && { setup: "Sin terminar", open: `Abierto · ${players().filter(ready).length} de ${players().length} listos`, drawn: "Sorteado", delivered: "Entregado" }[g.phase];
+    return { title: "Mis juegos", noBack: true, right: `<button class="ib" data-a="go" data-v="profile" aria-label="Mi perfil">${av(p)}</button>`, body: `
+      <p class="kicker">Activos</p>
+      ${g && p.in ? `<button class="card" data-a="enter"><span style="display:flex;justify-content:space-between;gap:8px"><b>${esc(g.name || "Juego nuevo")}</b><span class="chip acc">${role}</span></span><span class="muted">${state} · Entrega ${day(g.date)}</span></button>` : `<p class="muted">Todavía no tenés juegos.</p>`}
+      <div class="push"></div>${g ? "" : btn("startNew", "Crear un juego")}` };
+  },
+
+  profile: () => ({ title: "Mi perfil", body: `
+    <div class="li"><span class="grow">Nombre</span><span class="muted">${esc(me().name)}</span></div>
+    <div class="li"><span class="grow">Email</span><span class="muted">${esc(me().email)}</span></div>
+    <div class="li"><span class="grow">Idioma</span><span class="muted">Español (Argentina)</span></div>
+    <p class="muted">En el prototipo el perfil es solo de muestra.</p>` }),
+
+  new1: () => ({ title: "Nuevo juego", note: "1 de 3", body: `${steps(1)}
+    ${input("gname", "Nombre del juego", S.game?.name || "Navidad en familia")}
+    ${input("gdate", "Fecha de entrega de regalos", S.game?.date || "2026-12-24", `type="date" min="${TODAY}"`)}
+    ${input("gbudget", "Presupuesto en pesos (opcional)", S.game?.budget ?? "20000", 'inputmode="numeric"')}
+    ${check("plays", "", "Yo también participo", me().plays)}${err()}
+    <div class="push"></div>${btn("new1", "Siguiente")}` }),
+
+  new2: () => ({ title: "¿Quiénes juegan?", note: "2 de 3", body: `${steps(2)}
+    <div>${active().map((p) => `<div class="li">${av(p)}<span class="grow"><b>${esc(p.name)}${p === me() ? " (vos)" : ""}</b><br><span class="muted">${p.guardian ? `A cargo de ${esc(person(p.guardian).name)}` : p === me() && !p.plays ? "Organizás, no jugás" : esc(p.email) || "Sin email: le mandás el link"}</span></span>
+      ${p === me() ? "" : `<button class="ib" data-a="remove" data-v="${p.id}" aria-label="Quitar a ${esc(p.name)}">✕</button>`}</div>`).join("")}</div>
+    <div>${link("sheet", "+ Agregar persona", "addPerson")}<br>${link("sheet", "+ Agregar a alguien a cargo", "addDep")}</div>
+    <p class="muted">El email es opcional. También podés mandar cada link por WhatsApp u otro medio.</p>${err()}
+    <div class="push"></div>${btn("new2", "Siguiente")}` }),
+
+  new3: () => {
+    const ps = active().filter((p) => p !== me() && !p.guardian), ds = active().filter((p) => p.guardian);
+    return { title: "Invitá a la gente", note: "3 de 3", body: `${steps(3)}
+      <div>${ps.map((p) => `<div class="li">${av(p)}<span class="grow"><b>${esc(p.name)}</b><br><span class="muted">${p.email ? esc(p.email) : "Mandale su link"}</span></span>
+        ${p.email ? `<span class="chip ok">Por email</span>` : p.link === "sent" ? `<span class="chip ok">Copiado</span>` : link("copyLink", "Copiar link", p.id)}</div>`).join("")}</div>
+      ${ds.length ? `<p class="muted">${names(ds)} no ${ds.length > 1 ? "necesitan" : "necesita"} invitación: otra persona juega en su lugar.</p>` : ""}
+      <div class="push"></div>${btn("publish", "Mandar invitaciones e ir al juego")}` };
+  },
+
+  game: () => {
+    const { tab } = cur(), p = me(), g = S.game;
+    if (!g) return { title: "Juego borrado", noBack: !p.account, body: `<p class="big">Este juego ya no existe</p><p class="muted">Quien lo organizaba lo borró, con todos sus datos.</p>` };
+    if (!p.in) return { title: esc(g.name), noBack: !p.account, body: `<p class="big">Ya no estás en este juego</p><p class="muted">Si creés que es un error, hablá con ${esc(organizer().name)}.</p>` };
+    const own = [...(p.plays ? [p] : []), ...deps(p)];
+    const seg = own.length > 1 || (deps(p).length && !p.plays) ? `<div class="seg" role="group" aria-label="Jugando como">${[p, ...deps(p)].map((x) => `<button data-a="act" data-v="${x.id}" aria-pressed="${x === who()}">${esc(x.name)}</button>`).join("")}</div>` : "";
+    return { title: esc(g.name), noBack: !p.account, extra: seg, tabs: tab,
+      right: isOrg() ? `<button class="ib" data-a="go" data-v="settings" aria-label="Ajustes del juego">⚙</button>` : "", body: TABS[tab]() };
+  },
+
+  list: () => {
+    const p = person(cur().id);
+    return { title: `Deseos de ${esc(p.name)}`, body: p.wishes.length ? p.wishes.map((x) => `<div class="card"><b>${esc(x.title)}</b>${x.detail ? `<p class="muted">${esc(x.detail)}</p>` : ""}</div>`).join("")
+      : `<p class="big">Todavía no hay deseos</p><p class="muted">Cuando ${esc(p.name)} agregue algo, lo vas a ver acá.</p>` };
+  },
+
+  excl: () => {
+    const p = who(), locked = S.game.phase !== "open";
+    const fixed = players().filter((o) => o !== p && (o.guardian === p.id || p.guardian === o.id));
+    return { title: "Exclusiones", body: `
+      <p class="big">¿Quién no ${p === me() ? "te" : `le`} debería tocar${p === me() ? "" : ` a ${esc(p.name)}`}?</p>
+      <p class="muted">${locked ? "El sorteo ya se hizo: ahora no se pueden cambiar." : "Por ejemplo, tu pareja. Vale para los dos lados: a esa persona tampoco le vas a tocar vos."}</p>
+      <div>${fixed.map((o) => `<div class="check"><span class="grow">${esc(o.name)}</span><span class="chip">Siempre</span></div>`).join("")}
+      ${players().filter((o) => o !== p && !fixed.includes(o)).map((o) => locked ? `<div class="check"><span class="grow">${esc(o.name)}</span>${p.excl.includes(o.id) ? `<span class="chip">Excluida</span>` : ""}</div>` : check("excl", o.id, esc(o.name), p.excl.includes(o.id))).join("")}</div>
+      <div class="push"></div>${btn("back", "Listo")}` };
+  },
+
+  settings: () => {
+    const g = S.game;
+    const row = (label, val, v) => `<button class="li" data-a="sheet" data-v="${v}"><span class="grow">${label}</span><span class="muted">${val} ›</span></button>`;
+    return { title: "Ajustes del juego", body: `<div>
+      ${row("Nombre", esc(g.name), "setName")}${row("Entrega", day(g.date), "setDate")}${row("Presupuesto", g.budget ? money(g.budget) : "Sin definir", "setBudget")}
+      ${row("Coorganizan", names(active().filter((p) => p.role === "co")) || "Nadie", "setCo")}${row("Borrar los datos", `${KEEP[g.keep]} después`, "setKeep")}</div>
+      <p class="kicker">Después del sorteo</p>
+      ${g.phase === "drawn" ? btn("dropStart", "Alguien no puede seguir", "ghost") : `<p class="muted">${g.phase === "open" ? "Si alguien se baja después del sorteo, lo resolvés desde acá. Antes del sorteo, quitalo desde Personas." : "La fecha de entrega ya pasó. Para reabrir el juego, cambiá la fecha."}</p>`}
+      <div class="push"></div>${me().role === "org" ? btn("sheet", "Borrar el juego", "danger", "delete") : ""}` };
+  },
+
+  drop1: () => ({ title: "Alguien no puede seguir", body: `
+    ${select("dropId", "¿Quién deja el juego?", [["", "Elegí una persona"], ...players().filter((p) => p !== me() && p.role !== "org" && !deps(p).length).map((p) => [p.id, p.name])], "")}${err()}
+    <p class="big" style="margin-top:8px">¿Tenés a alguien que ocupe su lugar?</p>
+    <p class="muted">Con un reemplazo cambia lo mínimo. Si no hay, te ayudamos a volver a sortear.</p>
+    <div class="push"></div>${btn("dropYes", "Sí, agregar reemplazo")}${btn("dropNo", "No hay reemplazo", "ghost")}` }),
+
+  dropRep: () => ({ title: "Reemplazo", body: `
+    <p class="big">¿Quién entra por ${esc(person(S.drop.id).name)}?</p>
+    ${input("rname", "Nombre")}${input("remail", "Email (opcional)", "", 'type="email"')}
+    <div class="field"><span class="lab">¿Hay alguien que no le debería tocar?</span><div>${players().filter((p) => p.id !== S.drop.id).map((p) => check("repExcl", p.id, esc(p.name), S.drop.excl.includes(p.id))).join("")}</div></div>${err()}
+    <div class="push"></div>${btn("repDo", "Confirmar reemplazo")}` }),
+
+  dropNo: () => {
+    const rest = players().filter((p) => p.id !== S.drop.id);
+    const count = (v) => rest.filter((p) => p.bought === v).length;
+    return { title: "Volver a sortear", body: `
+      <p class="big">Sin ${esc(person(S.drop.id).name)}, una persona se queda sin regalo y otra sin a quién regalarle.</p>
+      ${S.ask ? `<div class="card"><p class="kicker">¿Ya compraron el regalo?</p><p>Sí: <b>${count(true)}</b> · No: <b>${count(false)}</b> · Sin responder: <b>${count(null)}</b></p></div>`
+        : `<div class="card next"><b>Primero conviene saber quién ya compró</b><p class="muted">Les preguntamos a todos. Con las respuestas decidís a quiénes volver a sortear.</p></div>${btn("askBought", "Preguntarles a todos")}`}
+      <div class="push"></div>
+      ${btn("dropSome", "Sortear solo a algunos", S.ask ? "" : "ghost")}${btn("sheet", "Volver a sortear a todos", "ghost", "dropAll")}` };
+  },
+
+  dropPick: () => {
+    const rest = players().filter((p) => p.id !== S.drop.id);
+    return { title: "¿A quiénes sorteamos?", body: `
+      <p class="muted">Los demás siguen con la misma persona. La gente afectada por la baja entra siempre, sin que te digamos quién es.</p>
+      <div>${rest.map((p) => check("pick", p.id, esc(p.name), S.drop.pick.includes(p.id), `<span class="chip ${p.bought ? "warn" : p.bought === false ? "ok" : ""}">${p.bought ? "Ya compró" : p.bought === false ? "No compró" : "Sin responder"}</span>`)).join("")}</div>
+      <div class="push"></div>${btn("pickDo", "Comprobar y sortear")}` };
+  },
+};
+
+const phaseLine = () => { const g = S.game, n = daysLeft(g.date);
+  return `<p class="phase"><b>${{ open: "Abierto", drawn: "Sorteado", delivered: "Entregado" }[g.phase]}</b> · Entrega ${day(g.date)}${g.budget ? ` · ${money(g.budget)}` : ""}${g.phase === "drawn" ? ` · ${n > 0 ? `faltan ${many(n, "día", "días")}` : "es hoy"}` : ""}</p>`; };
+
+const TABS = {
+  inicio() {
+    const p = who(), self = p === me(), g = S.game, out = [phaseLine()];
+    if (orgView()) for (const a of active().filter((x) => x.asked)) out.push(`<div class="card warn"><b>${esc(a.name)} pidió un link nuevo</b><p class="muted">Alguien abrió el suyo en otro dispositivo.</p>${link("newLink", "Mandarle un link nuevo", a.id)}</div>`);
+    if (g.phase === "open") return out.concat(openHome(p, self)).join("");
+
+    if (p.changed) out.push(`<div class="card warn"><b>Hubo un cambio</b><p class="muted">Alguien dejó el juego. Ahora ${self ? "le regalás" : `${esc(p.name)} le regala`} a otra persona.</p></div>`);
+    if (S.ask && S.drop?.id !== p.id && p.plays && p.bought === null) out.push(`<div class="card next"><b>¿Ya compraste el regalo${self ? "" : ` de parte de ${esc(p.name)}`}?</b><p class="muted" style="margin:4px 0 10px">Alguien dejó el juego y quizás haya que volver a sortear.</p><div class="two">${btn("bought", "Sí, ya está", "ghost", 1)}${btn("bought", "Todavía no", "ghost", 0)}</div></div>`);
+    const r = person(S.pairs[p.id]);
+    if (!r) out.push(`<div class="card"><p class="big">El sorteo ya está hecho</p><p class="muted">Vos organizás y no jugás, así que no te tocó nadie.</p></div>`);
+    else if (!S.revealed[p.id]) out.push(`<button class="gift" data-a="reveal"><span>${self ? "Tocá para ver a quién le regalás" : `Tocá para ver a quién le regala ${esc(p.name)}`}</span></button><p class="muted" style="text-align:center">Cuidá que nadie esté mirando tu pantalla.</p>`);
+    else {
+      out.push(`<div class="card next reveal ${S.pop ? "pop" : ""}" role="status">${S.pop ? `<div class="conf" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${5 + i * 5}%;animation-delay:${(i * 7) % 10 / 20}s;background:${["#bf3f2a", "#e3a52b", "#2f7d4f", "#3b6fd1"][i % 4]}"></i>`).join("")}</div>` : ""}
+        <p class="kicker">${self ? "Le regalás a" : `${esc(p.name)} le regala a`}</p>${av(r)}<p class="huge">${esc(r.name)}</p></div>`);
+      out.push(btn("list", `Ver su lista · ${many(r.wishes.length, "deseo", "deseos")}`, "", r.id));
+      if (g.phase === "drawn") out.push(btn("tab", "Mandarle una pista", "ghost", "pistas"));
+      out.push(link("hide", "Ocultar", "", "mid"));
+      if (me().install) out.push(`<div class="card"><b>Tenelo a mano</b><p class="muted">Instalá la app en tu teléfono, sin pasar por la tienda.</p>${link("sheet", "Cómo se instala", "install")} &nbsp; ${link("noInstall", "Ahora no")}</div>`);
+    }
+    if (g.phase === "delivered") out.push(`<p class="muted">Ya pasó la fecha de entrega. El juego y sus datos se borran ${KEEP[g.keep]} después.</p>`);
+    return out.join("");
+  },
+
+  personas() {
+    const org = isOrg();
+    const status = (p) => p.asked ? ["warn", "Pide link"] : p.link === "none" && !joined(p) ? ["warn", "Link sin mandar"] : p.link === "sent" ? ["warn", "No abrió"] : !p.plays ? ["", "No juega"] : p.wishes.length ? ["ok", "Lista"] : ["warn", "Sin deseos"];
+    return `<p class="muted">${many(active().length, "persona", "personas")}${org ? ` · ${many(players().filter(ready).length, "lista", "listas")}` : ""}</p><div>${active().map((p) => {
+      const inner = `${av(p)}<span class="grow"><b>${esc(p.name)}</b> ${p.role ? `<span class="chip acc">${p.role === "org" ? "Organiza" : "Coorganiza"}</span>` : ""}${p.guardian ? `<br><span class="muted">A cargo de ${esc(person(p.guardian).name)}</span>` : ""}</span>${org ? `<span class="chip ${status(p)[0]}">${status(p)[1]}</span>` : ""}`;
+      return org && p.role !== "org" && p !== me() ? `<button class="li" data-a="menu" data-v="${p.id}">${inner}<span aria-hidden="true">⋯</span></button>` : `<div class="li">${inner}</div>`;
+    }).join("")}</div>${org && S.game.phase === "open" ? `<div>${link("sheet", "+ Agregar persona", "addPerson")}<br>${link("sheet", "+ Agregar a alguien a cargo", "addDep")}</div>` : ""}`;
+  },
+
+  deseos() {
+    const p = who(), self = p === me();
+    return `${p.plays ? `<p class="kicker">${self ? "Mi lista" : `La lista de ${esc(p.name)}`}</p>
+      ${p.wishes.map((x) => `<button class="card" data-a="wish" data-v="${x.id}"><b>${esc(x.title)}</b>${x.detail ? `<br><span class="muted">${esc(x.detail)}</span>` : ""}</button>`).join("") || `<p class="muted">Todavía no hay nada. Un par de ideas ya ayudan.</p>`}
+      ${btn("wish", "+ Agregar deseo", p.wishes.length ? "ghost" : "")}` : ""}
+      <p class="kicker" style="margin-top:8px">Las listas de los demás</p>
+      <div>${players().filter((o) => o !== p).map((o) => `<button class="li" data-a="list" data-v="${o.id}">${av(o)}<span class="grow">${esc(o.name)}</span><span class="muted">${o.wishes.length ? many(o.wishes.length, "deseo", "deseos") : "Todavía nada"} ›</span></button>`).join("")}</div>`;
+  },
+
+  pistas() {
+    const p = who(), r = person(S.pairs[p.id]);
+    if (S.game.phase === "open") return `<p class="big">Las pistas empiezan después del sorteo</p><p class="muted">Vas a poder mandarle mensajes anónimos a la persona que te toque, y recibir los de quien te regala.</p>`;
+    if (!r) return `<p class="big">No estás jugando</p><p class="muted">Las pistas son entre quienes participan del sorteo.</p>`;
+    const inn = S.clueTab === "in", shown = S.revealed[p.id];
+    const cs = S.clues.filter((c) => (inn ? c.to === p.id : c.from === p.id && c.to === r.id));
+    const seg = `<div class="seg" role="group" aria-label="Pistas"><button data-a="clueTab" data-v="in" aria-pressed="${inn}">Recibidas</button><button data-a="clueTab" data-v="out" aria-pressed="${!inn}">Enviadas</button></div>`;
+    if (!inn && !shown) return `${seg}<p class="big">Primero mirá a quién le regalás</p>${btn("tab", "Ir a Inicio", "", "inicio")}`;
+    return `${seg}<p class="muted">${inn ? "De quien te regala. No te decimos quién es." : `Para ${esc(r.name)}. No ve quién se las manda.`}</p>
+      ${cs.map((c) => `<p class="bubble ${inn ? "" : "me"}">${esc(c.text)}</p>`).join("") || `<p>${inn ? "Todavía no te llegó ninguna pista." : "Todavía no mandaste ninguna."}</p>`}
+      ${!inn && S.game.phase === "drawn" ? `<div class="push compose">${input("clue", "Tu pista", "", 'maxlength="200"')}${btn("sendClue", "Enviar")}</div>${err()}` : ""}`;
+  },
+};
+
+function openHome(p, self) {
+  const out = [], ps = players(), done = ps.filter(ready), miss = ps.filter((x) => !ready(x));
+  if (p.askExcl) out.push(`<div class="card warn"><b>Revisá tus exclusiones</b><p class="muted">Con las de ahora, el sorteo no se puede hacer.</p>${link("go", "Revisarlas", "excl")}</div>`);
+  if (orgView()) {
+    const why = (x) => `${esc(x.name)} (${x.link === "none" && !joined(x) ? "link sin mandar" : joined(x) ? "sin deseos" : "no abrió el link"})`;
+    out.push(`<div class="card next"><p class="kicker">Próximo paso</p><p class="big">${miss.length ? `${done.length} de ${ps.length} están listos` : "¡Están todos listos!"}</p><div class="bar"><i style="width:${ps.length ? (done.length / ps.length) * 100 : 0}%"></i></div>
+      <p class="muted">${miss.length ? `Faltan: ${miss.slice(0, 3).map(why).join(", ")}${miss.length > 3 ? ` y ${miss.length - 3} más` : ""}` : "Ya podés hacer el sorteo."}</p></div>`);
+    if (miss.length) out.push(btn("remind", "Recordarles"), btn("askDraw", "Sortear", "ghost")); else out.push(btn("askDraw", "Sortear"));
+    if (!p.plays) return out;
+    out.push(`<div class="card"><p class="kicker">Tu parte</p><p>${p.wishes.length ? `Tu lista tiene ${many(p.wishes.length, "deseo", "deseos")}.` : "Todavía no cargaste deseos."}</p>${link("tab", p.wishes.length ? "Ver mi lista" : "Agregar deseos", "deseos")} &nbsp; ${link("go", "Mis exclusiones", "excl")}</div>`);
+    return out;
+  }
+  if (!p.wishes.length) out.push(`<div class="card next"><p class="kicker">Próximo paso</p><p class="big">Completá ${self ? "tu lista" : `la lista de ${esc(p.name)}`}</p><p class="muted">Así, quien ${self ? "te" : "le"} regale sabe qué elegir.</p></div>${btn("wish", "Agregar un deseo")}`);
+  else out.push(`<div class="card next"><p class="kicker">${self ? "Ya estás" : "Todo listo"}</p><p class="big">${self ? "Falta que se haga el sorteo" : `La lista de ${esc(p.name)} está lista`}</p><p class="muted">Lo hace ${esc(organizer().name)}. ${me().email ? "Te avisamos por email." : "Volvé a abrir este link para ver si ya está."}</p></div>`);
+  out.push(`<div class="card"><p class="kicker">Opcional</p><b>¿Quién no ${self ? "te" : "le"} debería tocar?</b><p class="muted">${p.excl.length ? `Elegiste: ${names(p.excl.map(person))}` : "Por ejemplo, una pareja."}</p>${link("go", p.excl.length ? "Cambiar" : "Elegir personas", "excl")}</div>`);
+  if (self && !p.account && p.offer && p.wishes.length) out.push(`<div class="card"><b>¿Jugás seguido?</b><p class="muted">Con una cuenta ves todos tus juegos juntos y entrás desde cualquier dispositivo.</p>${link("signin", "Crear cuenta")} &nbsp; ${link("noOffer", "Ahora no")}</div>`);
+  return out;
+}
+
+/* ---------- bottom sheets ---------- */
+const close = (t = "Cerrar") => btn("close", t, "ghost");
+const SHEETS = {
+  addPerson: () => `<h3 class="big" tabindex="-1">Agregar persona</h3>${input("pname", "Nombre")}${input("pemail", "Email (opcional)", "", 'type="email"')}${err()}${btn("addPerson", "Agregar")}${close("Cancelar")}`,
+  addDep: () => `<h3 class="big" tabindex="-1">Agregar a alguien a cargo</h3><p class="muted">Para quien no puede jugar por su cuenta, como un nene chico. Otra persona juega en su lugar y ve a quién le regala.</p>${input("dname", "Nombre")}${select("dguard", "¿Quién juega en su lugar?", active().filter((p) => !p.guardian).map((p) => [p.id, p.name]), S.viewer)}${err()}${btn("addDep", "Agregar")}${close("Cancelar")}`,
+  wish: () => `<h3 class="big" tabindex="-1">${S.sheet.id ? "Editar deseo" : "Un deseo nuevo"}</h3>${input("wtitle", "¿Qué te gustaría?", S.sheet.title)}${input("wdetail", "Precio, link o detalle (opcional)", S.sheet.detail)}${err()}${btn("saveWish", "Guardar")}${S.sheet.id ? btn("delWish", "Borrar", "danger", S.sheet.id) : ""}${close("Cancelar")}`,
+  menu: () => { const p = person(S.sheet.id), open = S.game.phase === "open", others = !p.guardian && !p.account;
+    return `<h3 class="big" tabindex="-1">${esc(p.name)}</h3>${others && p.email ? btn("resend2", joined(p) ? "Mandar un link nuevo por email" : "Reenviar invitación por email", "ghost", p.id) : ""}${others ? btn("copyLink", joined(p) || p.asked ? "Copiar un link nuevo" : "Copiar link", "ghost", p.id) : ""}
+    ${others && joined(p) ? `<p class="muted">Un link nuevo desactiva el anterior.</p>` : ""}
+    ${!p.guardian ? (p.account ? btn("co", p.role === "co" ? "Quitar como coorganizador/a" : "Sumar como coorganizador/a", "ghost", p.id) : `<p class="muted">Para coorganizar, ${esc(p.name)} necesita una cuenta.</p>`) : ""}
+    ${open ? btn("remove", "Quitar del juego", "danger", p.id) : S.game.phase === "drawn" ? btn("dropStart", "No puede seguir", "danger", p.id) : ""}${err()}${close()}`; },
+  draw: () => { const ex = players().reduce((n, p) => n + p.excl.length, 0), miss = players().filter((p) => !ready(p));
+    return `<h3 class="big" tabindex="-1">¿Sorteamos?</h3>${miss.length ? `<div class="card warn"><b>${names(miss)} todavía no ${miss.length > 1 ? "están listos" : "terminó"}.</b><p class="muted">${miss.length > 1 ? "Entran" : "Entra"} igual en el sorteo y ${miss.length > 1 ? "pueden" : "puede"} agregar deseos después.</p></div>` : ""}
+    <p>Participan ${many(players().length, "persona", "personas")} y se respetan ${many(ex, "exclusión", "exclusiones")}.</p><p><b>Nadie, ni vos, va a ver quién le regala a quién.</b></p>${btn("doDraw", "Sortear")}${close("Todavía no")}`; },
+  drawing: () => `<h3 class="big" tabindex="-1" style="text-align:center">Sorteando…</h3><div class="gift shake" aria-hidden="true"></div>`,
+  drawn: () => { const n = noEmail(); return `<h3 class="big" tabindex="-1">¡Listo, ya está el sorteo!</h3><p>Les avisamos por email.</p>${n.length ? `<div class="card warn"><b>${names(n)} no ${n.length > 1 ? "tienen" : "tiene"} email.</b><p class="muted">${n.length > 1 ? "Avisales" : "Avisale"} vos que ya ${n.length > 1 ? "pueden" : "puede"} abrir su link.</p>${link("nudge", "Copiar mensaje")}</div>` : ""}${btn("close", "Ver el juego")}`; },
+  stuck: () => { const s = stuck(); return `<h3 class="big" tabindex="-1">Así no se puede sortear</h3><p>${s.length ? `Con las exclusiones de ahora, a <b>${names(s)}</b> no le puede tocar nadie.` : "Con las exclusiones de ahora no hay forma de que a todos les toque alguien."}</p><p class="muted">Les pedimos que las revisen, sin mostrarte qué eligió cada uno.</p>${btn("askExcl", s.length ? `Pedírselo a ${names(s)}` : "Pedírselo a todos")}${close()}`; },
+  dropAll: () => `<h3 class="big" tabindex="-1">¿Volver a sortear a todos?</h3><p>A casi todos les va a tocar otra persona, aunque ya hayan comprado el regalo.</p>${btn("redrawAll", "Sortear de nuevo")}${close("Cancelar")}`,
+  dropFail: () => `<h3 class="big" tabindex="-1">Con este grupo no alcanza</h3><p>Por las exclusiones, no hay una combinación posible. No cambiamos nada: sumá a alguien más y probá de nuevo.</p>${close("Elegir más personas")}`,
+  repFail: () => `<h3 class="big" tabindex="-1">Este reemplazo no se puede</h3><p>Sus exclusiones chocan con el sorteo que ya está hecho. No cambiamos nada.</p>${btn("dropNo", "Seguir sin reemplazo")}${close("Cambiar los datos")}`,
+  dropDone: () => { const n = noEmail(); return `<h3 class="big" tabindex="-1">Listo, el juego sigue</h3><p>${many(S.sheet.count, "persona tiene", "personas tienen")} a alguien nuevo a quien regalarle. Les avisamos por email.</p>${n.length ? `<div class="card warn"><b>${names(n)} no ${n.length > 1 ? "tienen" : "tiene"} email.</b><p class="muted">Puede que no haya cambiado nada, pero ${n.length > 1 ? "pediles" : "pedile"} que abra${n.length > 1 ? "n" : ""} su link.</p>${link("nudge", "Copiar mensaje")}</div>` : ""}${btn("close", "Ver el juego")}`; },
+  setName: () => `<h3 class="big" tabindex="-1">Nombre del juego</h3>${input("sname", "Nombre", S.game.name)}${err()}${btn("saveName", "Guardar")}${close("Cancelar")}`,
+  setDate: () => `<h3 class="big" tabindex="-1">Fecha de entrega</h3>${input("sdate", "Nueva fecha", S.game.date, `type="date" min="${TODAY}"`)}${err()}<p class="muted">Les avisamos a todos.</p>${btn("saveDate", "Guardar")}${close("Cancelar")}`,
+  setBudget: () => `<h3 class="big" tabindex="-1">Presupuesto</h3>${input("sbudget", "En pesos (opcional)", S.game.budget, 'inputmode="numeric"')}${err()}${btn("saveBudget", "Guardar")}${close("Cancelar")}`,
+  setKeep: () => `<h3 class="big" tabindex="-1">Borrar los datos</h3><p class="muted">El juego y todo lo que tiene se borran este tiempo después de la entrega.</p>${select("skeep", "¿Cuándo?", Object.entries(KEEP).map(([k, v]) => [k, `${v} después`]), S.game.keep)}${btn("saveKeep", "Guardar")}${close("Cancelar")}`,
+  setCo: () => { const c = active().filter((p) => p.account && p.role !== "org"); return `<h3 class="big" tabindex="-1">Coorganizan</h3><p class="muted">Pueden hacer lo mismo que vos, menos borrar el juego. Tampoco ven quién le regala a quién.</p><div>${c.map((p) => check("co", p.id, esc(p.name), p.role === "co")).join("") || "Nadie más tiene cuenta todavía."}</div>${close("Listo")}`; },
+  delete: () => `<h3 class="big" tabindex="-1">¿Borrar «${esc(S.game.name)}»?</h3><p>Se borra para todos, con las listas, las pistas y el sorteo. No se puede deshacer.</p>${btn("deleteGame", "Borrar para siempre", "danger")}${close("Cancelar")}`,
+  install: () => `<h3 class="big" tabindex="-1">Instalar la app</h3><p><b>iPhone:</b> tocá Compartir y después «Agregar a inicio».</p><p><b>Android:</b> abrí el menú del navegador y tocá «Instalar app».</p>${close("Entendido")}`,
+};
+
+/* ---------- actions ---------- */
+const val = (k) => (S.draft[k] ?? "").trim();
+const clear = (...ks) => ks.forEach((k) => delete S.draft[k]);
+const okEmail = (e) => /^\S+@\S+\.\S+$/.test(e);
+const open = (n, o = {}) => { S.sheet = { n, ...o }; S.err = ""; };
+const badEmail = (e, except) => e && !okEmail(e) ? "Revisá el email: parece incompleto." : e && S.people.some((p) => p.in && p !== except && p.email === e) ? "Ese email ya está en el juego." : "";
+const FORM_KEYS = ["pname", "pemail", "dname", "dguard", "wtitle", "wdetail", "sname", "sdate", "sbudget", "skeep"];
+
+const A = {
+  panel: () => document.body.classList.toggle("show-panel"),
+  flow: (v) => { document.body.classList.remove("show-panel"); load(v); return "done"; },
+  view: (v) => { document.body.classList.remove("show-panel"); S.viewer = v; S.sheet = null; S.err = ""; S.draft = {}; S.clueTab = "in"; },
+  inbox: () => { document.body.classList.remove("show-panel"); if (cur().n !== "inbox") go("inbox"); },
+  go: (v) => go(v), back, close: () => { S.sheet = null; S.err = ""; },
+  sheet: (v) => { clear(...FORM_KEYS); open(v); },
+  tab: (v) => { if (v === "pistas") S.clueTab = "out"; Object.assign(cur(), { tab: v }); },
+  mainTab: (v) => { cur().tab = v; },
+  act: (v) => { S.acting[S.viewer] = v; S.draft = {}; },
+
+  /* getting in */
+  startNew: () => { S.then = "new1"; clear("email", "code"); me().account ? go("new1") : go("signin"); },
+  signin: () => { S.then = null; clear("email", "code"); go("signin"); },
+  sendCode: () => {
+    const e = val("email"), p = me();
+    if (!okEmail(e)) return void (S.err = "Escribí un email completo, como ana@ejemplo.com.");
+    if (S.game && p.email && e !== p.email) return void (S.err = "Usá el mismo email con el que te invitaron.");
+    if (S.game && badEmail(e, p)) return void (S.err = badEmail(e, p));
+    clear("code"); go("code");
+  },
+  resend: () => toast("Te mandamos otro código"),
+  checkCode: () => {
+    if (!/^\d{6}$/.test(val("code"))) return void (S.err = "El código tiene 6 números.");
+    const p = me(), had = joined(p);
+    p.email = val("email"); p.account = true; p.asked = false; p.link = "open";
+    if (S.then === "new1") root({ n: "games" }, { n: "new1" });
+    else if (S.game && S.game.phase !== "setup") { gameRoot(); toast(had ? "Listo: este juego ya está en tu cuenta" : "¡Hola de nuevo!"); }
+    else root({ n: "games" });
+    S.then = null;
+  },
+  openLink: (v) => go("gate", { ver: +v }),
+  openGame: () => { if (!joined(me())) toast("Primero abrí tu link de invitación"); else gameRoot(); },
+  claim: () => { me().link = "open"; gameRoot(); },
+  notMe: () => { back(); toast("Avisale a quien te mandó el link: era para otra persona"); },
+  askLink: () => { const p = me(); p.asked = true; mail(organizer(), `${p.name} pidió un link nuevo: alguien abrió el suyo en otro dispositivo.`, { open: true }); },
+  newLink: (v) => { const p = person(v); sendLink(p, p.email ? "mail" : "chat"); toast(`Link nuevo para ${p.name}. El anterior ya no sirve`); },
+  resend2: (v) => { sendLink(person(v), "mail"); S.sheet = null; toast(`Invitación mandada a ${person(v).name}`); },
+  copyLink: (v) => { sendLink(person(v), "chat"); S.sheet = null; toast(`Link copiado (en la demo ya le llegó a ${person(v).name})`); },
+  noOffer: () => { me().offer = false; }, noInstall: () => { me().install = false; },
+
+  /* creating */
+  enter: () => { if (S.game.phase === "setup") go("new2"); else go("game", { tab: "inicio" }); },
+  plays: () => { me().plays = !me().plays; },
+  new1: () => {
+    const b = val("gbudget").replace(/\D/g, "");
+    if (!val("gname")) return void (S.err = "Ponele un nombre al juego.");
+    if (!(val("gdate") >= TODAY)) return void (S.err = "Elegí una fecha de hoy en adelante.");
+    S.game = { name: val("gname"), date: val("gdate"), budget: b, phase: "setup", keep: 12 }; go("new2");
+  },
+  new2: () => { if (players().length < 3) return void (S.err = "Hacen falta al menos 3 personas para jugar."); go("new3"); },
+  publish: () => {
+    for (const p of active()) if (p !== me() && !p.guardian && p.email) sendLink(p, "mail");
+    S.game.phase = "open"; gameRoot(); toast("Invitaciones mandadas");
+  },
+  addPerson: () => {
+    const n = val("pname"), e = val("pemail");
+    if (!n) return void (S.err = "Falta el nombre.");
+    if (badEmail(e)) return void (S.err = badEmail(e));
+    const p = mk("p" + ++seq, n, { email: e }); S.people.push(p);
+    if (S.game.phase === "open" && e) { sendLink(p, "mail"); toast(`Invitamos a ${n}`); }
+    S.sheet = null; clear("pname", "pemail");
+  },
+  addDep: () => { if (!val("dname")) return void (S.err = "Falta el nombre."); S.people.push(mk("p" + ++seq, val("dname"), { guardian: S.draft.dguard })); S.sheet = null; },
+  remove: (v) => {
+    const p = person(v);
+    if (deps(p).length) { S.err = `${esc(p.name)} tiene a cargo a ${names(deps(p))}. Quitá primero a esa persona.`; return; }
+    S.people = S.people.filter((x) => x !== p); for (const x of S.people) x.excl = x.excl.filter((i) => i !== v);
+    S.sheet = null; S.err = ""; toast(`${p.name} ya no está en el juego`);
+  },
+
+  /* before the draw */
+  remind: () => {
+    const miss = players().filter((p) => !ready(p) && reach(p) !== me()), off = miss.filter((p) => !reach(p).email);
+    for (const p of miss) if (reach(p).email) mail(reach(p), `${me().name} te recuerda que falta tu parte en «${S.game.name}».`, joined(p) ? { open: true } : { ver: p.ver });
+    toast(`${miss.length - off.length ? "Recordatorio mandado." : ""} ${off.length ? `Sin email: ${off.map((p) => p.name).join(", ")}. Escribile vos` : ""}`.trim() || "Solo falta tu parte");
+  },
+  menu: (v) => open("menu", { id: v }),
+  co: (v) => { const p = person(v); p.role = p.role === "co" ? "" : "co"; if (S.sheet?.n === "menu") S.sheet = null; },
+  wish: (v) => { clear(...FORM_KEYS); const x = who().wishes.find((i) => i.id === +v); open("wish", x ? { ...x, id: x.id } : { title: "", detail: "" }); },
+  saveWish: () => {
+    if (!val("wtitle")) return void (S.err = "Contanos qué te gustaría.");
+    const x = who().wishes.find((i) => i.id === S.sheet.id), d = { title: val("wtitle"), detail: val("wdetail") };
+    x ? Object.assign(x, d) : who().wishes.push(w(d.title, d.detail)); S.sheet = null;
+  },
+  delWish: (v) => { who().wishes = who().wishes.filter((x) => x.id !== +v); S.sheet = null; },
+  list: (v) => go("list", { id: v }),
+  excl: (v) => { const p = who(); p.excl = p.excl.includes(v) ? p.excl.filter((x) => x !== v) : [...p.excl, v]; p.askExcl = false; },
+  askExcl: () => { const s = stuck(); for (const p of s.length ? s : players()) { p.askExcl = true; if (reach(p).email) mail(reach(p), `El sorteo de «${S.game.name}» no cierra. ¿Podés revisar tus exclusiones?`, { open: true }); } S.sheet = null; toast("Listo, se lo pedimos"); },
+
+  /* the draw */
+  askDraw: () => { if (players().length < 3) return toast("Hacen falta al menos 3 personas"); open(match(players(), players()) ? "draw" : "stuck"); },
+  doDraw: () => {
+    open("drawing"); const state = S;
+    drawTimer = setTimeout(() => {
+      if (S !== state) return;
+      const m = match(players(), players());
+      if (m) { settle(m); S.game.phase = "drawn"; tellAll(`Ya se hizo el sorteo de «${S.game.name}». Entrá para ver a quién le regalás.`, S.viewer); }
+      if (S.sheet?.n === "drawing") open(m ? "drawn" : "stuck");
+      render();
+    }, 1300);
+  },
+  nudge: () => { for (const p of noEmail()) chat(p, "¡Hay novedades en el amigo invisible! Abrí tu link.", joined(p) ? { open: true } : { ver: p.ver }); toast("Mensaje copiado (en la demo ya les llegó)"); },
+  reveal: () => { S.revealed[who().id] = true; who().changed = false; S.pop = true; },
+  hide: () => { S.revealed[who().id] = false; },
+  clueTab: (v) => { S.clueTab = v; S.err = ""; },
+  sendClue: () => {
+    if (!val("clue")) return void (S.err = "Escribí algo primero.");
+    const p = who(), r = person(S.pairs[p.id]); S.clues.push({ from: p.id, to: r.id, text: val("clue") }); clear("clue"); S.err = "";
+    if (reach(r).email) mail(reach(r), `Te llegó una pista en «${S.game.name}».`, { open: true });
+    toast("Pista mandada");
+  },
+
+  /* settings */
+  saveName: () => { if (!val("sname")) return void (S.err = "Ponele un nombre."); S.game.name = val("sname"); S.sheet = null; },
+  saveDate: () => {
+    const d = val("sdate"); if (!(d >= TODAY)) return void (S.err = "Elegí una fecha de hoy en adelante.");
+    S.game.date = d; if (S.game.phase === "delivered") S.game.phase = "drawn";
+    tellAll(`Cambió la fecha de entrega de «${S.game.name}»: ahora es el ${day(d)}.`, S.viewer); S.sheet = null; toast("Fecha cambiada. Les avisamos a todos");
+  },
+  saveBudget: () => { S.game.budget = val("sbudget").replace(/\D/g, ""); S.sheet = null; },
+  saveKeep: () => { S.game.keep = +S.draft.skeep; S.sheet = null; },
+  deleteGame: () => { S.game = null; S.people = S.people.map((p) => ({ ...p, role: "", asked: false })); S.pairs = {}; S.nav = {}; S.drop = null; root({ n: "games" }); toast("Juego borrado"); },
+
+  /* dropouts */
+  dropStart: (v) => { S.drop = null; S.ask = false; for (const p of S.people) p.bought = null; S.draft.dropId = ""; go("drop1"); if (v && !deps(person(v)).length) S.draft.dropId = v; },
+  dropYes: () => { if (!pickDrop()) return; clear("rname", "remail"); go("dropRep"); },
+  dropNo: () => { if (cur().n === "dropRep") back(); else if (!pickDrop()) return; go("dropNo"); },
+  repExcl: (v) => { const d = S.drop; d.excl = d.excl.includes(v) ? d.excl.filter((x) => x !== v) : [...d.excl, v]; },
+  repDo: () => {
+    const n = val("rname"), e = val("remail"), d = S.drop;
+    if (!n) return void (S.err = "Falta el nombre.");
+    if (badEmail(e, person(d.id))) return void (S.err = badEmail(e, person(d.id)));
+    const p = mk("p" + ++seq, n, { email: e, excl: [...d.excl] }), g = person(giverOf(d.id)), r = person(S.pairs[d.id]);
+    if (blocked(g, p) || blocked(p, r)) return open("repFail");
+    S.people.push(p); sendLink(p, e ? "mail" : "chat");
+    finishDrop({ [g.id]: p.id, [p.id]: r.id });
+  },
+  askBought: () => { S.ask = true; tellAll(`Alguien dejó «${S.game.name}». ¿Ya compraste tu regalo?`, S.viewer); toast("Pregunta mandada"); },
+  bought: (v) => { who().bought = v === "1"; toast("Gracias, ya lo anotamos"); },
+  dropSome: () => { S.drop.pick = players().filter((p) => p.bought === false && p.id !== S.drop.id).map((p) => p.id); go("dropPick"); },
+  pick: (v) => { const d = S.drop; d.pick = d.pick.includes(v) ? d.pick.filter((x) => x !== v) : [...d.pick, v]; },
+  pickDo: () => redraw(new Set([...S.drop.pick, giverOf(S.drop.id)])),
+  redrawAll: () => redraw(new Set(players().map((p) => p.id))),
+
+  /* demo controls */
+  simCast: () => { const have = new Set(S.people.map((p) => p.name)); for (const p of cast()) if (!have.has(p.name) && p.id !== "ana") S.people.push({ ...p, link: "none", account: false, role: "", wishes: [], excl: [], guardian: p.guardian && "ana" }); if (cur().n === "new1") A.new1(); S.err = ""; },
+  simJoin: () => { for (const p of active()) if (p.id !== S.viewer) { if (!joined(p)) { if (!p.ver) sendLink(p, p.email ? "mail" : "chat"); p.link = "open"; p.asked = false; } if (p.plays && !p.wishes.length && p.guardian !== S.viewer) p.wishes.push(w("Algo rico"), w("Una sorpresa")); } },
+  simTake: (v) => { person(v).link = "taken"; },
+  simClue: () => { const p = who(); S.clues.push({ from: giverOf(p.id), to: p.id, text: shuffle(["No entra en un sobre.", "Tiene que ver con algo de tu lista.", "Lo vas a usar en enero.", "Es más chico que una caja de zapatos."])[0] }); cur().n === "game" ? (cur().tab = "pistas") : gameRoot("pistas"); S.clueTab = "in"; },
+  simBought: () => { for (const p of players()) if (p.id !== S.viewer && p.bought === null && p.id !== S.drop?.id) p.bought = Math.random() < 0.5; },
+  simEnd: () => { S.game.phase = "delivered"; S.drop = null; S.ask = false; S.sheet = null; if (["drop1", "dropRep", "dropNo", "dropPick"].includes(cur().n)) gameRoot(); },
+};
+
+function pickDrop() {
+  const id = S.draft.dropId;
+  if (!id) { S.err = "Elegí quién deja el juego."; return false; }
+  if (S.drop?.id !== id) S.drop = { id, excl: [], pick: [] };
+  return true;
+}
+function redraw(ids) {
+  const d = S.drop.id; ids.delete(d);
+  const givers = [...ids].map(person);
+  const receivers = [...givers.map((g) => S.pairs[g.id]), S.pairs[d]].filter((r) => r !== d).map(person);
+  const m = match(givers, receivers);
+  m ? finishDrop(m) : open("dropFail");
+}
+
+/* ---------- rendering ---------- */
+let lastKey = "";
+function render(fresh) {
+  if (!person(S.viewer)) S.viewer = "ana";
+  if (S.drop && !person(S.drop.id)?.in) S.drop = null;
+  if (!S.drop && ["dropRep", "dropNo", "dropPick"].includes(cur().n)) gameRoot();
+  if (!S.game && !["landing", "signin", "code", "games", "profile", "inbox", "new1", "game"].includes(cur().n)) S.nav[S.viewer] = startNav();
+
+  const r = cur(), v = V[r.n]();
+  const key = [S.flow, S.viewer, r.n, r.tab, r.id, who().id].join();
+  const oldBody = $("#app .body"), scroll = key === lastKey && oldBody ? oldBody.scrollTop : 0;
+  const active_ = document.activeElement, focus = active_?.dataset?.a ? [active_.dataset.a, active_.dataset.v] : active_?.id ? "#" + active_.id : null;
+
+  $("#app").innerHTML = `${v.title ? `<header class="hdr"><div class="line">${v.noBack ? "" : `<button class="ib" data-a="back" aria-label="Volver">‹</button>`}<h2 tabindex="-1">${v.title}</h2>${v.note ? `<span class="muted">${v.note}</span>` : ""}${v.right || ""}</div>${v.extra || ""}</header>` : ""}
+    <div class="body">${v.body}</div>
+    ${v.tabs ? `<nav class="tabs" aria-label="Secciones del juego">${[["inicio", "Inicio"], ["personas", "Personas"], ["deseos", "Deseos"], ["pistas", "Pistas"]].map(([k, l]) => `<button data-a="mainTab" data-v="${k}" ${k === v.tabs ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>` : ""}`;
+  $("#app").inert = !!S.sheet;
+  $("#over").innerHTML = S.sheet ? `<div class="scrim" data-a="${S.sheet.n === "drawing" ? "" : "close"}"></div><div class="sheet" role="dialog" aria-modal="true">${SHEETS[S.sheet.n]()}</div>` : "";
+  $("#app .body").scrollTop = scroll;
+  S.pop = false;
+  renderPanel();
+
+  if (fresh) { lastKey = key; return; }
+  if (S.sheet && !(typeof focus === "string" && $("#over " + focus))) ($("#over [data-d]") || $("#over h3"))?.focus({ preventScroll: true });
+  else if (key !== lastKey) $("#app h2")?.focus({ preventScroll: true });
+  else if (focus) (typeof focus === "string" ? $(focus) : document.querySelector(`[data-a="${focus[0]}"][data-v="${CSS.escape(focus[1] ?? "")}"]`))?.focus({ preventScroll: true });
+  lastKey = key;
+}
+
+function renderPanel() {
+  const g = S.game, f = FLOWS[S.flow], sims = [];
+  const waiting = active().find((p) => p.link === "sent" && p.id !== S.viewer) || active().find((p) => p.link === "sent");
+  if (g?.phase === "setup") sims.push(["simCast", "Add the example people"]);
+  if (g?.phase === "open") { sims.push(["simJoin", "Everyone else joins and fills their list"]); if (waiting) sims.push(["simTake", `Someone else opens ${esc(waiting.name)}’s link first`, waiting.id]); }
+  if (g?.phase === "drawn") {
+    if (S.ask) sims.push(["simBought", "Everyone else answers about their gift"]);
+    if (giverOf(who().id)) sims.push(["simClue", `A clue arrives for ${esc(who().name)}`]);
+    sims.push(["simEnd", "The delivery date passes"]);
+  }
+  const unread = (S.msgs[S.viewer] || []).length;
+  $("#who-label").textContent = `Viewing as ${me().name}`;
+  const top = $("#panel").scrollTop;
+  $("#panel").innerHTML = `<h1>Clickable prototype</h1><p>Rough on purpose: it’s for judging the flows, not the looks. Nothing is sent or saved.</p>
+    <h2>You’re looking at the phone of</h2>
+    <div class="chips">${S.people.filter((p) => !p.guardian).map((p) => `<button data-a="view" data-v="${p.id}" aria-pressed="${p.id === S.viewer}">${esc(p.name)}${p.role === "org" ? " (organizer)" : p.role === "co" ? " (co-org.)" : ""}</button>`).join("")}</div>
+    <div class="sims" style="margin-top:8px"><button data-a="inbox">Open ${esc(me().name)}’s messages (${unread})</button></div>
+    <h2>Try: ${f[0]}</h2><ol class="try">${f[2].map((t) => `<li>${t}</li>`).join("")}</ol>
+    ${sims.length ? `<h2>Make something happen</h2><div class="sims">${sims.map(([a, l, v = ""]) => `<button data-a="${a}" data-v="${esc(v)}">${l}</button>`).join("")}</div>` : ""}
+    <h2>Flows (each one starts over)</h2><div class="flows">${Object.entries(FLOWS).map(([k, [t]]) => `<button data-a="flow" data-v="${k}" aria-pressed="${k === S.flow}">${t}</button>`).join("")}</div>`;
+  $("#panel").scrollTop = top;
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-a]");
+  if (!el || !A[el.dataset.a]) return;
+  if (el.closest(".phone") && !el.matches("[data-a=close], .check input")) S.err = "";
+  if (A[el.dataset.a](el.dataset.v) !== "done") render();
+});
+document.addEventListener("input", (e) => { if (e.target.dataset.d) S.draft[e.target.dataset.d] = e.target.value; });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && S.sheet && S.sheet.n !== "drawing") { A.close(); render(); }
+  if (e.key === "Enter" && e.target.matches("input[data-d]")) (e.target.closest(".sheet") || $("#app")).querySelector(".btn:not(.ghost):not(.danger)")?.click();
+});
+load("create");
+</script>
+</body>
+</html>
