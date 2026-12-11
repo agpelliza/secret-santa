@@ -155,12 +155,39 @@ recipient. The specs should check whether the app offers that directly.
   review.
 - **Stack:** Next.js, Supabase, Resend and Vercel are allowed services. The
   technical design step confirms or revises the stack.
+- **Maintenance:** once v1 is ready, the app runs unattended. Dependencies stay
+  updated without the maintainer having to remember to check, and they hear from
+  the project only when something needs them. See
+  [Running unattended](#running-unattended).
+
+### Running unattended
+
+To settle in the technical design, and to check again before v1 is called done.
+These are starting points (*Proposed*), not decisions:
+
+- **Updates:** a bot opens grouped dependency updates after a short wait. A
+  scheduled agent handles what the bot can't: major versions, updates that break
+  tests, and security alerts. Fewer dependencies means less to maintain.
+- **Merging:** see D17.
+- **Monitoring:** alert the maintainer when something fails, including when the
+  automation itself stops. Cover the failures nobody would notice, such as the
+  scheduled data deletion and email delivery.
+- **Idle periods:** the app is used mostly in December. Check which free services
+  pause or switch off when a project is inactive.
+- **Yearly rehearsal:** run a whole game automatically each November, before the
+  season.
+- **Backups:** check what the free tier includes.
+- **Abuse:** limit how many sign-in and invite emails can be requested.
+- **Expiry:** track the domain, keys, tokens and end-of-support dates.
+- **Shutdown:** define how to close the app and delete everyone's data.
 
 ## Success looks like
 
 - A game of 10 goes from creation to completed draw in one evening.
 - Nobody asks the organizer "who do I have?" or "what does X want?".
 - Nobody can find out a pair that isn't theirs.
+- The app works in its second December without the maintainer having had to
+  remember it (*Proposed*).
 
 ## Decisions
 
@@ -187,3 +214,4 @@ recipient. The specs should check whether the app offers that directly.
 |---|---|---|---|
 | D8 | Sending email: buy a domain, or find a free way to send to anyone | Compare options and costs during technical design | Sign-in codes and invites need email to reach anyone, and a domain may be the project's only cost |
 | D16 | Which language emails use before a person has chosen one | The game's language, set by the organizer | Invites go out before people pick a language |
+| D17 | Can dependency updates merge without the maintainer? The [process](../process.md) says only the maintainer merges. | Yes for patch and minor updates, when the gate and tests pass; the maintainer merges the rest. This needs a change to the process. | Unattended merging is only as safe as the tests, so it sets how much the end-to-end tests must cover |
