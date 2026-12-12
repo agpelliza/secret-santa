@@ -13,7 +13,7 @@ document, this document wins.
 ## Experience rules
 
 1. **There's always a next step.** Every game screen shows the game's phase and
-   the one thing this person should do now, such as "Completá tu lista de deseos".
+   the one thing this person should do now, such as "Tocá para ver a quién le regalás".
 2. **One main action per screen.** Secondary actions sit behind a menu or a
    second button.
 3. **The secret is designed in.** Your recipient is hidden until you choose to
@@ -57,8 +57,9 @@ Signed in
 
 A game (the same place for every role; content depends on role and phase)
 ├── Home: phase, next step, key dates, budget
-├── People: who's in, who's ready (organizers manage people and links here)
-├── Wishlists: mine, then everyone else's
+├── People: who's in; tap someone to see their profile (organizers also manage
+│   people and links here)
+├── Profile: mine, a free-text "about me" plus optional wishes
 ├── My recipient: hidden until revealed (after the draw)
 ├── Clues: sent and received (after the draw)
 └── Settings: organizers only. Name, dates, budget, retention, co-organizers,
@@ -68,13 +69,13 @@ A game (the same place for every role; content depends on role and phase)
 ### Navigation
 
 - **Inside a game:** a bottom tab bar on phones, and a side bar on large screens.
-  It has four tabs: Inicio, Personas, Deseos and Pistas. The recipient lives on
+  It has four tabs: Inicio, Personas, Perfil and Pistas. The recipient lives on
   Inicio after the draw, so it's one tap away. Organizers reach Settings from the
   game header.
 - **Between games:** a back arrow to My games. People who only use links have no
   My games; their link is their app.
 - **Guardians:** a switch in the game header ("Jugando como: Ana | Tomás") changes
-  whose wishlist, recipient and clues are shown.
+  whose profile, recipient and clues are shown.
 
 ## Game phases
 
@@ -84,8 +85,8 @@ the main action change.
 | Phase | Starts when | Organizers' main action | Participants' main action |
 |---|---|---|---|
 | Setup | The game is created | Add people and share invites | (Not invited yet) |
-| Open | The first invite goes out | Chase people who aren't ready, then run the draw | Join, write a wishlist, set exclusions |
-| Drawn | The draw runs | Handle dropouts, extend the date if needed | Reveal your recipient, read their wishlist, send clues |
+| Open | The first invite goes out | Chase people who haven't joined, then run the draw | Join. Optionally write a profile, add wishes, set exclusions |
+| Drawn | The draw runs | Handle dropouts, extend the date if needed | Reveal your recipient, read their profile and wishes, send clues |
 | Delivered | The delivery date passes | Nothing; the game can be reopened by extending the date | Nothing; optionally say "thanks" (*Proposed*) |
 | Archived | Shortly after delivery (*Proposed*) | Read only | Read only |
 | Deleted | The retention period ends | Gone from everyone's history | Gone |
@@ -94,20 +95,22 @@ the main action change.
 
 These are outlines, not screens. The specs turn each one into scenarios.
 
-1. **Create a game (organizer).** Three steps: (1) name, delivery date and
-   budget; (2) add people, as names with an optional email, and mark any
+1. **Create a game (organizer).** Three steps: (1) name, delivery date and an
+   optional budget range; (2) add people, as names with an optional email,
+   one at a time or by pasting a list, and mark any
    dependents and their guardians; (3) send invites or copy each personal link.
    Then the organizer lands on the game Home, in the Open phase.
 2. **Join by link (participant).** One tap from the link, confirm their name,
-   then go straight to "Completá tu lista de deseos". The app offers an account
+   and they're in. Home suggests a short profile, which is optional. The app
+   offers an account
    once, without blocking.
 3. **Join by account.** Enter email, then enter the code, and the person is in
    My games with the invite waiting.
-4. **The draw (organizer).** Home shows how many people are ready. "Sortear"
+4. **The draw (organizer).** Home shows how many people have joined. "Sortear"
    explains what will happen, checks the exclusions, and either draws or says
    which exclusions make it impossible. Everyone is told.
 5. **The reveal (participant).** Home shows a wrapped card: "Tocá para ver a
-   quién le regalás". Tapping it shows the name and a link to their wishlist.
+   quién le regalás". Tapping it shows the name and a link to their profile and wishes.
    The card can be hidden again.
 6. **Dropouts (organizer).** Settings, then "Alguien no puede seguir". The app
    follows the flow in the brief: replacements, then who has already bought a
@@ -162,7 +165,7 @@ column is what the prototype does today, so it can be tried; it isn't a decision
 
 | # | Question | In the prototype |
 |---|---|---|
-| S1 | Does the draw need everyone to be ready? | No. It warns, and they can add wishes later. |
+| S1 | Does the draw need everyone to have joined? | No. It warns, and they see their recipient when they open their link. |
 | S2 | When exclusions make a draw impossible, what may the organizer learn about them? | Who can't be matched, not who excluded whom. The app asks that person to review their exclusions. |
 | S3 | How do people with no email hear about the draw, a clue or a change? | The organizer is asked to message them. After a dropout it names everyone with no email, affected or not, because naming only the affected would reveal a pair. |
 | S4 | In a partial redraw, may the organizer know who is affected by the dropout? | No. The app includes them without saying who, because it would reveal a pair. |
