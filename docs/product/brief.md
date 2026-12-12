@@ -16,10 +16,11 @@ can't draw from a hat at all.
 
 ## What the app does
 
-An organizer sets up a game and invites people. Participants join, write a
-wishlist, and say who they shouldn't be drawn with. The app draws pairs that
-respect those exclusions. Each person sees only their own recipient, and
-everyone can see everyone's wishlist.
+An organizer sets up a game and invites people. Participants join and, if they
+like, write a short profile about themselves, add wishes, and say who they
+shouldn't be drawn with. The app draws pairs that respect those exclusions. Each
+person sees only their own recipient, and everyone can see everyone's profile
+and wishes.
 
 ## Who uses it
 
@@ -28,7 +29,7 @@ everyone can see everyone's wishlist.
 | Admin | The maintainer, and anyone they appoint | Platform-wide actions, such as seeing analytics and general information, removing games and approving exceptions. Defined later. | Account |
 | Organizer | The person who sets up a game; usually also takes part | Set up the game, invite people, run the draw, handle dropouts, see their past games | Account |
 | Co-organizer | Someone the organizer adds to help run one game | Everything the organizer can, except delete the game | Account |
-| Participant | Friends, family, coworkers; any age; often on a phone, often not technical | Join, keep a wishlist and exclusions, see who they're buying for, see every wishlist in the game, send clues | Account or personal link |
+| Participant | Friends, family, coworkers; any age; often on a phone, often not technical | Join, keep a profile, wishes and exclusions (all optional), see who they're buying for, see everyone's profile and wishes, send clues | Account or personal link |
 | Guardian (*responsable*) | A participant who also plays for someone who can't play alone | Everything a participant can, for both people | Account or personal link |
 | Dependent (*a cargo*) | Someone who can't play alone, such as a young child | Receive a gift; their guardian plays for them | Nothing: their guardian acts for them |
 
@@ -54,19 +55,19 @@ kept in their history.
 ## Core journey (v1)
 
 1. The organizer creates a game: a name, a gift delivery date and an optional
-   budget. They can add co-organizers.
-2. The organizer adds participants and dependents, and gives each dependent a
-   guardian.
+   suggested budget range. They can add co-organizers.
+2. The organizer adds participants and dependents, one at a time or by pasting
+   a list, and gives each dependent a guardian.
 3. The organizer invites participants by email, or copies their personal links
    to share elsewhere.
-4. Participants join, then add a wishlist and their exclusions. Guardians do the
-   same for their dependents.
+4. Participants join. That is all they must do. They can also write a profile,
+   add wishes and set exclusions. Guardians do the same for their dependents.
 5. The organizer sees who has joined and who is ready, without seeing anyone's
    pair.
 6. The organizer runs the draw. The app refuses a draw the exclusions make
    impossible, and says why.
 7. Each participant is told their recipient. Guardians also see their
-   dependent's recipient. Everyone can read every wishlist in the game.
+   dependent's recipient. Everyone can read every profile and wish in the game.
 8. Until the delivery date, participants can send clues. The organizer can move
    the delivery date later, and handle dropouts (see
    [Dropouts after the draw](#dropouts-after-the-draw)).
@@ -117,7 +118,7 @@ recipient. The specs should check whether the app offers that directly.
 - Personal links
 - Games with a delivery date that can be extended
 - Organizers, co-organizers, participants, guardians and dependents
-- Wishlists and exclusions
+- Profiles, wishes and exclusions
 - The draw, and revealing each person's recipient
 - Clues
 - Handling dropouts after the draw
@@ -155,12 +156,39 @@ recipient. The specs should check whether the app offers that directly.
   review.
 - **Stack:** Next.js, Supabase, Resend and Vercel are allowed services. The
   technical design step confirms or revises the stack.
+- **Maintenance:** once v1 is ready, the app runs unattended. Dependencies stay
+  updated without the maintainer having to remember to check, and they hear from
+  the project only when something needs them. See
+  [Running unattended](#running-unattended).
+
+### Running unattended
+
+To settle in the technical design, and to check again before v1 is called done.
+These are starting points (*Proposed*), not decisions:
+
+- **Updates:** a bot opens grouped dependency updates after a short wait. A
+  scheduled agent handles what the bot can't: major versions, updates that break
+  tests, and security alerts. Fewer dependencies means less to maintain.
+- **Merging:** see D17.
+- **Monitoring:** alert the maintainer when something fails, including when the
+  automation itself stops. Cover the failures nobody would notice, such as the
+  scheduled data deletion and email delivery.
+- **Idle periods:** the app is used mostly in December. Check which free services
+  pause or switch off when a project is inactive.
+- **Yearly rehearsal:** run a whole game automatically each November, before the
+  season.
+- **Backups:** check what the free tier includes.
+- **Abuse:** limit how many sign-in and invite emails can be requested.
+- **Expiry:** track the domain, keys, tokens and end-of-support dates.
+- **Shutdown:** define how to close the app and delete everyone's data.
 
 ## Success looks like
 
 - A game of 10 goes from creation to completed draw in one evening.
 - Nobody asks the organizer "who do I have?" or "what does X want?".
 - Nobody can find out a pair that isn't theirs.
+- The app works in its second December without the maintainer having had to
+  remember it (*Proposed*).
 
 ## Decisions
 
@@ -169,7 +197,7 @@ recipient. The specs should check whether the app offers that directly.
 | D1 | How people sign in | Admins, organizers and co-organizers sign in with an email account. Participants choose between an account (email code) and a personal link shared by email or another channel. Both offer the same features unless a limitation is technically necessary. |
 | D2 | Can the organizer see the pairs? | Never. Nor can co-organizers or admins. |
 | D3 | People who can't play alone, or have no email | People with no email use a personal link. People who can't play alone get a guardian, who plays for them, knows their recipient, and may use one email for both. A guardian and their dependent are never drawn for each other. |
-| D4 | Who can see a wishlist | Everyone in the game, so people get to know each other whoever drew whom. |
+| D4 | Who can see a wishlist | Everyone in the game, so people get to know each other whoever drew whom. The same goes for profiles (D18). |
 | D5 | Dropouts after the draw | Replacements if there are any; otherwise a full or partial redraw, informed by who has already bought a gift. See [Dropouts after the draw](#dropouts-after-the-draw). |
 | D6 | Languages | Spanish (Argentina) by default, English as the alternative, chosen by each person. |
 | D7 | Game dates and data retention | Every game has a gift delivery date, which can be extended. A game and all its data are deleted after a retention period; the default is one year. |
@@ -180,6 +208,9 @@ recipient. The specs should check whether the app offers that directly.
 | D13 | Moving from a personal link to an account | Someone with a personal link can make an account with the email the game has for them, and keep the game. |
 | D14 | Target date for a first usable version | None. Follow every step properly. |
 | D15 | Names for the people in D3 | *Responsable* and *a cargo* in Spanish; "guardian" and "dependent" in English. The interface can say "Ana juega por Tomás" ("Ana plays for Tomás"). |
+| D18 | Profiles and wishes | Each participant can write a free-text profile about themselves, which is likely the most used way to help a giver. Wishes are optional extras, more likely used by people with an account who play often. Neither is needed to take part: joining is enough. |
+| D19 | Budget | The organizer can suggest a range (from and to), or leave either end open. |
+| D20 | Profiles across games | Only for accounts: an account's profile is the starting point in each new game, and can be edited there. Someone using a personal link has a profile per game, and the app never matches people across games by name. |
 
 ## Open decisions
 
@@ -187,3 +218,4 @@ recipient. The specs should check whether the app offers that directly.
 |---|---|---|---|
 | D8 | Sending email: buy a domain, or find a free way to send to anyone | Compare options and costs during technical design | Sign-in codes and invites need email to reach anyone, and a domain may be the project's only cost |
 | D16 | Which language emails use before a person has chosen one | The game's language, set by the organizer | Invites go out before people pick a language |
+| D17 | Can dependency updates merge without the maintainer? The [process](../process.md) says only the maintainer merges. | Yes for patch and minor updates, when the gate and tests pass; the maintainer merges the rest. This needs a change to the process. | Unattended merging is only as safe as the tests, so it sets how much the end-to-end tests must cover |

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes: high-level UX</title>
+<style>
+  :root {
+    --ink: #1f1f1f; --muted: #6b6b6b; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #d9503a; --accent-soft: #fbe6e2; --ok: #2f7d4f; --ok-soft: #e2f1e8;
+    --warn: #9a6a00; --warn-soft: #fbf0d6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #e9e8e4; color: var(--ink);
+         font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  h2 { margin: 48px 0 4px; font-size: 18px; }
+  .lede { max-width: 760px; color: #444; margin: 0 0 8px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #444; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px;
+         border-radius: 3px; margin-right: 6px; vertical-align: -2px; background: var(--k); }
+  .row { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 16px; align-items: flex-start; }
+  figure { margin: 0; width: 300px; }
+  figcaption { margin-top: 10px; font-size: 12px; color: #333; }
+  figcaption b { display: block; font-size: 13px; margin-bottom: 2px; }
+
+  /* phone */
+  .phone { width: 300px; height: 620px; background: #fff; border: 9px solid #222; border-radius: 34px;
+           overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .sb { height: 22px; flex: none; font-size: 10px; color: var(--muted); display: flex;
+        justify-content: space-between; padding: 4px 18px 0; }
+  .hdr { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px;
+         border-bottom: 1px solid var(--soft); }
+  .hdr .t { flex: 1; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ico { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line);
+         flex: none; display: grid; place-items: center; font-size: 12px; color: var(--muted); }
+  .body { flex: 1; overflow: hidden; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line);
+          padding: 8px 4px 14px; font-size: 10px; text-align: center; color: var(--muted); }
+  .tabs div::before { content: ""; display: block; width: 20px; height: 20px; margin: 0 auto 3px;
+          border-radius: 6px; border: 1.5px solid var(--line); }
+  .tabs .on { color: var(--ink); font-weight: 700; }
+  .tabs .on::before { background: var(--ink); border-color: var(--ink); }
+
+  /* parts */
+  .phase { font-size: 11px; background: var(--soft); border-radius: 8px; padding: 6px 10px; color: #444; }
+  .phase b { color: var(--ink); }
+  .card { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; }
+  .card.next { border-color: var(--accent); background: var(--accent-soft); }
+  .kicker { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  .big { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .huge { font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .small { font-size: 12px; }
+  .btn { display: block; text-align: center; border-radius: 12px; padding: 12px; font-weight: 700;
+         background: var(--accent); color: #fff; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.off { background: #e4e4e4; color: #999; }
+  .btn.danger { background: #fff; color: #b3261e; border: 1.5px solid #e3b3ae; }
+  .link { color: var(--accent); font-weight: 600; font-size: 13px; }
+  .ph { background: repeating-linear-gradient(45deg, #eee 0 8px, #f7f7f7 8px 16px);
+        border: 1.5px dashed var(--line); border-radius: 12px; display: grid; place-items: center;
+        color: var(--muted); font-size: 11px; text-align: center; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; font-weight: 600; }
+  .input { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px; color: var(--muted); font-size: 13px; }
+  .list { display: flex; flex-direction: column; }
+  .li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--soft); }
+  .li:last-child { border-bottom: 0; }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: #ddd; flex: none; display: grid;
+        place-items: center; font-size: 11px; font-weight: 700; color: #555; }
+  .grow { flex: 1; min-width: 0; }
+  .chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+          background: var(--soft); color: #555; white-space: nowrap; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.acc { background: var(--accent-soft); color: var(--accent); }
+  .bar { height: 8px; background: #fff; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .steps { display: flex; gap: 6px; }
+  .steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps i.on { background: var(--accent); }
+  .toggle { display: flex; justify-content: space-between; align-items: center; }
+  .sw { width: 36px; height: 20px; border-radius: 99px; background: var(--accent); position: relative; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--soft); border-radius: 10px; padding: 3px; font-size: 12px; text-align: center; }
+  .seg div { padding: 6px; border-radius: 8px; color: var(--muted); }
+  .seg .on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .codes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .codes div { border: 1.5px solid var(--line); border-radius: 8px; height: 42px; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .bubble { background: var(--soft); border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 13px; }
+  .bubble.me { background: var(--accent-soft); border-radius: 14px 14px 4px 14px; align-self: flex-end; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0;
+           box-shadow: 0 -6px 24px rgba(0,0,0,.18); padding: 16px 16px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 4px; }
+  .spacer { flex: 1; }
+  .gift { height: 210px; display: grid; place-items: center; text-align: center; border-radius: 16px;
+          background: var(--accent); color: #fff; position: relative; overflow: hidden; }
+  .gift::before, .gift::after { content: ""; position: absolute; background: rgba(255,255,255,.55); }
+  .gift::before { left: 50%; top: 0; bottom: 0; width: 18px; transform: translateX(-50%); }
+  .gift::after { top: 50%; left: 0; right: 0; height: 18px; transform: translateY(-50%); }
+  .gift span { position: relative; z-index: 1; background: #fff; color: var(--ink); font-weight: 700;
+               padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+
+  /* desktop */
+  figure.wide { width: min(860px, 100%); }
+  .desk { width: 100%; height: 480px; border: 9px solid #222; border-radius: 14px; background: #fff;
+          display: grid; grid-template-columns: 200px 1fr; overflow: hidden; }
+  .side { background: var(--soft); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .side div { padding: 8px 10px; border-radius: 8px; color: #444; }
+  .side .on { background: #fff; font-weight: 700; color: var(--ink); }
+  .main { padding: 20px 28px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-content: start; }
+</style>
+</head>
+<body>
+
+<h1>Wireframes: high-level UX</h1>
+<p class="lede">Low-fidelity screens for the <a href="ux.md">UX overview</a>. They show structure, content
+and flow, not final visuals. The on-screen copy is draft Spanish (Argentina). "Amigo invisible" is a
+placeholder name until U1 is decided. Names, dates and amounts are made up.</p>
+<p class="lede"><b>Since updated in the <a href="prototype.html">prototype</a>:</b> wishes are optional and joining is
+enough to be ready; people have a free-text profile, and the Deseos tab became Perfil; the budget is a range;
+the organizer can paste a list of people. Where they differ, the prototype and <a href="ux.md">ux.md</a> win.</p>
+<div class="legend">
+  <span style="--k: var(--accent)">Main action, or the "next step"</span>
+  <span style="--k: #ddd">Placeholder (image, avatar, icon)</span>
+  <span style="--k: var(--ok-soft)">Done or ready</span>
+  <span style="--k: var(--warn-soft)">Needs attention</span>
+</div>
+
+<!-- ============================================================ -->
+<h2>1. Getting in</h2>
+<div class="row">
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span>ES · EN</span></div>
+  <div class="body">
+    <div class="small" style="font-weight:800">Amigo invisible</div>
+    <div class="ph" style="height:200px">Illustration: wrapped gifts, confetti</div>
+    <div class="huge">Organizá tu amigo invisible sin papelitos.</div>
+    <div class="muted">Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.</div>
+    <div class="spacer"></div>
+    <div class="btn">Crear un juego</div>
+    <div class="btn ghost">Ya tengo cuenta · Ingresar</div>
+    <div class="muted" style="text-align:center">Sin apps ni contraseñas</div>
+  </div>
+</div>
+<figcaption><b>Public home</b>One message, one main action. The language switch is always
+visible before sign-in.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Ingresar</div></div>
+  <div class="body">
+    <div class="big">Escribí el código que te mandamos</div>
+    <div class="muted">Lo mandamos a ana@ejemplo.com. Vence en 10 minutos.</div>
+    <div class="codes"><div>4</div><div>8</div><div>1</div><div></div><div></div><div></div></div>
+    <div class="link">Reenviar código</div>
+    <div class="link">Usar otro email</div>
+    <div class="spacer"></div>
+    <div class="toggle small"><span>Recordar este dispositivo</span><div class="sw"></div></div>
+  </div>
+</div>
+<figcaption><b>Sign in, code step</b>The step before it asks only for an email. Codes work in the
+browser and in the installed app (D1). The expiry time is an example.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="body">
+    <div class="ph" style="height:120px">Illustration: a gift with a tag</div>
+    <div class="big">Hola, ¿sos Juan?</div>
+    <div class="muted">Ana te invitó a <b>Navidad en familia</b>. Este link es solo tuyo: queda
+      guardado en este dispositivo.</div>
+    <div class="btn">Sí, soy Juan</div>
+    <div class="btn ghost">No soy Juan</div>
+    <div class="spacer"></div>
+    <div class="field"><label>Idioma</label><div class="input">Español (Argentina) ▾</div></div>
+  </div>
+</div>
+<figcaption><b>Personal link, first open</b>One tap and Juan is in. The link is then tied to this
+device (D10).</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="body">
+    <div class="ph" style="height:120px">Illustration: a lock</div>
+    <div class="big">Este link ya se abrió en otro dispositivo</div>
+    <div class="muted">Para cuidar el secreto, cada link funciona en un solo dispositivo. Si no
+      fuiste vos, pedile a Ana un link nuevo: el viejo deja de funcionar.</div>
+    <div class="btn">Pedirle un link nuevo a Ana</div>
+    <div class="link" style="text-align:center">Ingresar con mi email</div>
+  </div>
+</div>
+<figcaption><b>Personal link, already opened</b>This makes a peek visible, not impossible.
+What the request button sends is a spec question.</figcaption>
+</figure>
+
+</div>
+
+<!-- ============================================================ -->
+<h2>2. My games and creating a game</h2>
+<div class="row">
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="t">Mis juegos</div><div class="av">A</div></div>
+  <div class="body">
+    <div class="kicker">Activos</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><b>Navidad en familia</b><span class="chip acc">Organizás</span></div>
+      <div class="muted">Abierto · 8 de 12 listos · Entrega 24 dic</div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><b>Oficina 2026</b><span class="chip">Participás</span></div>
+      <div class="muted">Sorteado · Ya sabés a quién le regalás</div>
+    </div>
+    <div class="kicker" style="margin-top:6px">Pasados</div>
+    <div class="card"><b>Navidad 2025</b><div class="muted">Entregado · Se borra el 24 dic 2026</div></div>
+    <div class="spacer"></div>
+    <div class="btn">+ Crear un juego</div>
+  </div>
+</div>
+<figcaption><b>My games</b>Accounts only. Each card shows the role, phase and next step. Past games
+show when they'll be deleted (D12).</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">✕</div><div class="t">Nuevo juego</div><span class="muted">1 de 3</span></div>
+  <div class="body">
+    <div class="steps"><i class="on"></i><i></i><i></i></div>
+    <div class="field"><label>Nombre del juego</label><div class="input">Navidad en familia</div></div>
+    <div class="field"><label>Fecha de entrega de regalos</label><div class="input">jue 24 dic 2026</div></div>
+    <div class="field"><label>Presupuesto (opcional)</label><div class="input">$ 20.000</div></div>
+    <div class="field"><label>Idioma de las invitaciones</label><div class="input">Español (Argentina) ▾</div></div>
+    <div class="toggle small"><span>Yo también participo</span><div class="sw"></div></div>
+    <div class="spacer"></div>
+    <div class="btn">Siguiente</div>
+  </div>
+</div>
+<figcaption><b>Create, step 1: the basics</b>Only the essentials. Retention and co-organizers live in
+Settings, with defaults.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">¿Quiénes juegan?</div><span class="muted">2 de 3</span></div>
+  <div class="body">
+    <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="list">
+      <div class="li"><div class="av">A</div><div class="grow"><b>Ana (vos)</b><div class="muted">ana@ejemplo.com</div></div></div>
+      <div class="li"><div class="av">J</div><div class="grow"><b>Juan</b><div class="muted">juan@ejemplo.com</div></div><div class="ico">⋯</div></div>
+      <div class="li"><div class="av">M</div><div class="grow"><b>Abuela Marta</b><div class="muted">Sin email: le mandás el link</div></div><div class="ico">⋯</div></div>
+      <div class="li"><div class="av">T</div><div class="grow"><b>Tomás</b><div class="muted">A cargo de Ana</div></div><div class="ico">⋯</div></div>
+    </div>
+    <div class="link">+ Agregar persona</div>
+    <div class="link">+ Agregar alguien a cargo de otra persona</div>
+    <div class="muted">El email es opcional. También podés mandar cada link por WhatsApp u otro medio.</div>
+    <div class="spacer"></div>
+    <div class="btn">Siguiente</div>
+  </div>
+</div>
+<figcaption><b>Create, step 2: people</b>A name is enough. Dependents are added with their guardian
+(D3, D15).</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Invitá a la gente</div><span class="muted">3 de 3</span></div>
+  <div class="body">
+    <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="list">
+      <div class="li"><div class="av">J</div><div class="grow"><b>Juan</b><div class="muted">Se le manda por email</div></div><span class="chip ok">Email</span></div>
+      <div class="li"><div class="av">M</div><div class="grow"><b>Abuela Marta</b><div class="muted">Mandale su link</div></div><span class="chip warn">Copiar link</span></div>
+      <div class="li"><div class="av">P</div><div class="grow"><b>Pedro</b><div class="muted">Se le manda por email</div></div><span class="chip ok">Email</span></div>
+    </div>
+    <div class="muted">Tomás no necesita invitación: juega con vos.</div>
+    <div class="spacer"></div>
+    <div class="btn">Mandar invitaciones e ir al juego</div>
+  </div>
+</div>
+<figcaption><b>Create, step 3: invite</b>People with an email get one. Anyone else gets a link the
+organizer copies and shares.</figcaption>
+</figure>
+
+</div>
+
+<!-- ============================================================ -->
+<h2>3. A game before the draw</h2>
+<div class="row">
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div><div class="ico">⚙</div></div>
+  <div class="body">
+    <div class="phase"><b>Abierto</b> · Entrega 24 dic · $ 20.000</div>
+    <div class="card next">
+      <div class="kicker">Próximo paso</div>
+      <div class="big">8 de 12 están listos</div>
+      <div class="bar" style="margin:8px 0"><i style="width:66%"></i></div>
+      <div class="small">Faltan: Juan (no abrió el link), Marta (sin lista) y 2 más</div>
+    </div>
+    <div class="btn">Recordarles</div>
+    <div class="btn ghost">Sortear</div>
+    <div class="card"><div class="kicker">Tu parte</div><div class="small">Tu lista tiene 3 deseos ✓ · Tomás: 2 deseos ✓</div></div>
+  </div>
+  <div class="tabs"><div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Home, organizer, open</b>Readiness is the organizer's next step. Whether the draw needs
+everyone ready is a spec question. The gear opens Settings.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div></div>
+  <div class="body">
+    <div class="phase"><b>Abierto</b> · Entrega 24 dic · $ 20.000</div>
+    <div class="card next">
+      <div class="kicker">Próximo paso</div>
+      <div class="big">Completá tu lista de deseos</div>
+      <div class="small">Así a quien le toques sabe qué regalarte.</div>
+    </div>
+    <div class="btn">Agregar deseos</div>
+    <div class="card">
+      <div class="kicker">Opcional</div>
+      <div class="small"><b>¿Con quién no te debería tocar?</b><br>Por ejemplo, tu pareja.</div>
+      <div class="link" style="margin-top:6px">Elegir personas</div>
+    </div>
+    <div class="muted">Ana hace el sorteo cuando estén todos listos. Te avisamos.</div>
+  </div>
+  <div class="tabs"><div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Home, participant, open</b>The same screen for a link and an account. The next step
+moves on once the wishlist is done.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Personas</div><div class="ico">+</div></div>
+  <div class="body">
+    <div class="muted">12 personas · 8 listas</div>
+    <div class="list">
+      <div class="li"><div class="av">A</div><div class="grow"><b>Ana</b> <span class="chip acc">Organiza</span></div><span class="chip ok">Lista</span></div>
+      <div class="li"><div class="av">T</div><div class="grow"><b>Tomás</b><div class="muted">A cargo de Ana</div></div><span class="chip ok">Lista</span></div>
+      <div class="li"><div class="av">P</div><div class="grow"><b>Pedro</b> <span class="chip">Coorganiza</span></div><span class="chip ok">Lista</span></div>
+      <div class="li"><div class="av">M</div><div class="grow"><b>Abuela Marta</b><div class="muted">Abrió el link</div></div><span class="chip warn">Sin lista</span></div>
+      <div class="li"><div class="av">J</div><div class="grow"><b>Juan</b><div class="muted">No abrió el link</div></div><span class="chip warn">Pendiente</span></div>
+      <div class="li"><div class="av">L</div><div class="grow"><b>Lucía</b></div><span class="chip ok">Lista</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div>Inicio</div><div class="on">Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>People, organizer</b>Statuses and link state, never pairs. Each row's menu has: resend,
+copy link, new link, make co-organizer, remove. Participants see names only.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Deseos</div></div>
+  <div class="body">
+    <div class="kicker">Mi lista</div>
+    <div class="card"><b>Libro de cocina</b><div class="muted">$ 10.000–15.000 · con link</div></div>
+    <div class="card"><b>Auriculares inalámbricos</b><div class="muted">Hasta $ 20.000 · "negros si hay"</div></div>
+    <div class="link">+ Agregar deseo</div>
+    <div class="kicker" style="margin-top:6px">Las listas de los demás</div>
+    <div class="list">
+      <div class="li"><div class="av">J</div><div class="grow">Juan</div><span class="muted">4 deseos ›</span></div>
+      <div class="li"><div class="av">M</div><div class="grow">Abuela Marta</div><span class="muted">Todavía nada</span></div>
+      <div class="li"><div class="av">P</div><div class="grow">Pedro</div><span class="muted">2 deseos ›</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div>Inicio</div><div>Personas</div><div class="on">Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Wishlists</b>Mine first, then everyone else's (D4). The item fields are an example (U6).</figcaption>
+</figure>
+
+</div>
+
+<!-- ============================================================ -->
+<h2>4. The draw and the reveal</h2>
+<div class="row">
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div><div class="ico">⚙</div></div>
+  <div class="body"><div class="phase"><b>Abierto</b></div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="big">¿Sorteamos?</div>
+    <div class="small">· Participan 12 personas<br>· Se respetan 5 exclusiones<br>· Cada uno recibe un aviso por email<br>· <b>Nadie, ni vos, va a ver quién le regala a quién</b></div>
+    <div class="btn">Sortear</div>
+    <div class="btn ghost">Todavía no</div>
+  </div>
+</div>
+<figcaption><b>Draw, confirmation</b>This sets expectations before the one action that can't simply
+be undone.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div><div class="ico">⚙</div></div>
+  <div class="body"><div class="phase"><b>Abierto</b></div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="big">Así no se puede sortear</div>
+    <div class="small">Con las exclusiones de ahora, a <b>Pedro</b> no le puede tocar nadie. Hay que
+      quitar alguna exclusión que lo involucre.</div>
+    <div class="btn">Revisar exclusiones</div>
+    <div class="btn ghost">Cerrar</div>
+  </div>
+</div>
+<figcaption><b>Draw, impossible</b>It says why, in people's terms. How much an explanation may reveal
+about others' exclusions is a spec question.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div></div>
+  <div class="body">
+    <div class="phase"><b>Sorteado</b> · Entrega 24 dic · faltan 16 días</div>
+    <div class="gift"><span>Tocá para ver a quién le regalás</span></div>
+    <div class="muted" style="text-align:center">Cuidá que nadie esté mirando tu pantalla.</div>
+    <div class="card"><div class="small">Presupuesto: <b>$ 20.000</b></div></div>
+  </div>
+  <div class="tabs"><div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Home, after the draw, hidden</b>The recipient is always hidden on arrival. The reveal
+gets a small celebration, unless reduced motion is on.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Navidad en familia</div></div>
+  <div class="body">
+    <div class="phase"><b>Sorteado</b> · Entrega 24 dic · faltan 16 días</div>
+    <div class="card next" style="text-align:center;padding:20px 12px">
+      <div class="kicker">Le regalás a</div>
+      <div class="av" style="width:64px;height:64px;margin:10px auto;font-size:22px">M</div>
+      <div class="huge">Abuela Marta</div>
+    </div>
+    <div class="btn">Ver su lista · 5 deseos</div>
+    <div class="btn ghost">Mandarle una pista</div>
+    <div class="link" style="text-align:center">Ocultar</div>
+  </div>
+  <div class="tabs"><div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Home, after the draw, revealed</b>A name, their wishlist and a clue, all one tap away.
+"Ocultar" hides it again.</figcaption>
+</figure>
+
+</div>
+
+<!-- ============================================================ -->
+<h2>5. After the draw</h2>
+<div class="row">
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Pistas</div></div>
+  <div class="body">
+    <div class="seg"><div class="on">Recibidas</div><div>Enviadas</div></div>
+    <div class="muted">De tu amigo invisible</div>
+    <div class="bubble">Es algo para usar este verano.</div>
+    <div class="bubble">Ojo: no entra en un sobre.</div>
+    <div class="spacer"></div>
+    <div class="muted">Para Abuela Marta · no ve quién se la manda</div>
+    <div class="input" style="display:flex;justify-content:space-between">Escribí una pista… <b style="color:var(--accent)">Enviar</b></div>
+  </div>
+  <div class="tabs"><div>Inicio</div><div>Personas</div><div>Deseos</div><div class="on">Pistas</div></div>
+</div>
+<figcaption><b>Clues</b>Clues you receive come from your anonymous giver, and you write clues to your
+recipient (D11). Whether a recipient can reply is a spec question.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr" style="flex-direction:column;align-items:stretch">
+    <div style="display:flex;gap:8px;align-items:center"><div class="ico">‹</div><div class="t">Navidad en familia</div></div>
+    <div class="seg"><div>Ana</div><div class="on">Tomás</div></div>
+  </div>
+  <div class="body">
+    <div class="muted">Jugando como Tomás (a cargo tuyo)</div>
+    <div class="card next" style="text-align:center">
+      <div class="kicker">Tomás le regala a</div>
+      <div class="big" style="margin-top:6px">Juan</div>
+    </div>
+    <div class="btn">Ver la lista de Juan</div>
+    <div class="btn ghost">Editar la lista de Tomás</div>
+  </div>
+  <div class="tabs"><div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div></div>
+</div>
+<figcaption><b>Guardian switch</b>"Jugando como" switches the whole game between the guardian and
+their dependent. The guardian sees the dependent's recipient, as decided in D3.</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">‹</div><div class="t">Ajustes del juego</div></div>
+  <div class="body">
+    <div class="list">
+      <div class="li"><div class="grow">Nombre</div><span class="muted">Navidad en familia ›</span></div>
+      <div class="li"><div class="grow">Entrega</div><span class="muted">24 dic · Extender ›</span></div>
+      <div class="li"><div class="grow">Presupuesto</div><span class="muted">$ 20.000 ›</span></div>
+      <div class="li"><div class="grow">Coorganizadores</div><span class="muted">Pedro ›</span></div>
+      <div class="li"><div class="grow">Borrar los datos</div><span class="muted">1 año después ›</span></div>
+    </div>
+    <div class="kicker" style="margin-top:6px">Después del sorteo</div>
+    <div class="btn ghost">Alguien no puede seguir</div>
+    <div class="spacer"></div>
+    <div class="btn danger">Borrar el juego</div>
+  </div>
+</div>
+<figcaption><b>Settings, organizer</b>Co-organizers see the same screen without "Borrar el juego" (D9).
+"Alguien no puede seguir" starts the dropout flow (D5).</figcaption>
+</figure>
+
+<figure>
+<div class="phone">
+  <div class="sb"><span>9:41</span><span></span></div>
+  <div class="hdr"><div class="ico">✕</div><div class="t">Alguien no puede seguir</div></div>
+  <div class="body">
+    <div class="field"><label>¿Quién deja el juego?</label><div class="input">Juan ▾</div></div>
+    <div class="big" style="margin-top:6px">¿Tenés a alguien que ocupe su lugar?</div>
+    <div class="muted">Si entra alguien nuevo, solo cambia para 2 personas. Si no, te ayudamos a
+      volver a sortear.</div>
+    <div class="spacer"></div>
+    <div class="btn">Sí, agregar reemplazo</div>
+    <div class="btn ghost">No, no hay reemplazo</div>
+  </div>
+</div>
+<figcaption><b>Dropout, first step</b>The organizer never sees who was affected, only how many. The
+rest of the flow is in the brief.</figcaption>
+</figure>
+
+</div>
+
+<!-- ============================================================ -->
+<h2>6. Larger screens</h2>
+<div class="row">
+<figure class="wide">
+<div class="desk">
+  <div class="side">
+    <div style="font-weight:800;padding-bottom:12px">Amigo invisible</div>
+    <div>‹ Mis juegos</div>
+    <div class="on">Inicio</div><div>Personas</div><div>Deseos</div><div>Pistas</div>
+    <div class="spacer"></div><div>⚙ Ajustes</div>
+  </div>
+  <div class="main">
+    <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center">
+      <div class="big">Navidad en familia</div><div class="phase"><b>Abierto</b> · Entrega 24 dic · $ 20.000</div>
+    </div>
+    <div class="card next">
+      <div class="kicker">Próximo paso</div><div class="big">8 de 12 están listos</div>
+      <div class="bar" style="margin:10px 0"><i style="width:66%"></i></div>
+      <div class="small">Faltan: Juan, Marta y 2 más</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn" style="flex:1">Recordarles</div><div class="btn ghost" style="flex:1">Sortear</div></div>
+    </div>
+    <div class="card"><div class="kicker">Personas</div>
+      <div class="list small">
+        <div class="li"><div class="grow">Ana</div><span class="chip ok">Lista</span></div>
+        <div class="li"><div class="grow">Juan</div><span class="chip warn">Pendiente</span></div>
+        <div class="li"><div class="grow">Abuela Marta</div><span class="chip warn">Sin lista</span></div>
+      </div></div>
+  </div>
+</div>
+<figcaption><b>Home, organizer, on a desktop</b>The same structure as the phone: the tabs become a side
+bar, and Home can show a preview of People next to the next step.</figcaption>
+</figure>
+</div>
+
+</body>
+</html>
