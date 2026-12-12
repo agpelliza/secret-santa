@@ -583,7 +583,7 @@ function openHome(p, self) {
 const close = (t = "Cerrar") => btn("close", t, "ghost");
 const SHEETS = {
   addPerson: () => S.sheet.many
-    ? `<h3 class="big" tabindex="-1">Pegar una lista</h3><p class="muted">Una persona por línea, con el email si lo tenés. Por ejemplo:<br>Juan Pérez, juan@ejemplo.com<br>Abuela Marta</p>${area("plist", "Personas", "", 'rows="7"')}${err()}${btn("addMany", "Agregar a todos")}${close("Cancelar")}`
+    ? `<h3 class="big" tabindex="-1">Pegar una lista</h3><p class="muted">Separalas con comas o en líneas distintas. El email es opcional. Por ejemplo:<br>Pedro, Pablo, Vale y Bill<br>Juan Pérez juan@ejemplo.com</p>${area("plist", "Personas", "", 'rows="6"')}<p class="muted" id="plist-preview" aria-live="polite">${preview()}</p>${err()}${btn("addMany", "Agregar a todos")}${close("Cancelar")}`
     : `<h3 class="big" tabindex="-1">Agregar persona</h3>${input("pname", "Nombre")}${input("pemail", "Email (opcional)", "", 'type="email"')}${err()}${btn("addPerson", "Agregar")}${link("manyPeople", "¿Son varias? Pegá una lista", "", "mid")}${close("Cancelar")}`,
   about: () => `<h3 class="big" tabindex="-1">${who() === me() ? "Sobre vos" : `Sobre ${esc(who().name)}`}</h3><p class="muted">Gustos, hobbies, talles, lo que ya ${who() === me() ? "tenés" : "tiene"}: todo lo que ayude a elegir.</p>${area("pabout", "Perfil", who().about, 'maxlength="600"')}${err()}${btn("saveAbout", "Guardar")}${close("Cancelar")}`,
   addDep: () => `<h3 class="big" tabindex="-1">Agregar a alguien a cargo</h3><p class="muted">Para quien no puede jugar por su cuenta, como un nene chico. Otra persona juega en su lugar y ve a quién le regala.</p>${input("dname", "Nombre")}${select("dguard", "¿Quién juega en su lugar?", active().filter((p) => !p.guardian).map((p) => [p.id, p.name]), S.viewer)}${err()}${btn("addDep", "Agregar")}${close("Cancelar")}`,
@@ -611,6 +611,34 @@ const SHEETS = {
   delete: () => `<h3 class="big" tabindex="-1">¿Borrar «${esc(S.game.name)}»?</h3><p>Se borra para todos, con los perfiles, los deseos, las pistas y el sorteo. No se puede deshacer.</p>${btn("deleteGame", "Borrar para siempre", "danger")}${close("Cancelar")}`,
   install: () => `<h3 class="big" tabindex="-1">Instalar la app</h3><p><b>iPhone:</b> tocá Compartir y después «Agregar a inicio».</p><p><b>Android:</b> abrí el menú del navegador y tocá «Instalar app».</p>${close("Entendido")}`,
 };
+
+/* ---------- reading a pasted list of people ---------- */
+const EMAIL = /[^\s<>(),;]+@[^\s<>(),;]+\.[^\s<>(),;]+/;
+/* Splits on new lines, commas, semicolons and " y ". An email on its own joins the name before it,
+   so "Juan Pérez, juan@ejemplo.com" stays one person. */
+function parsePeople(text) {
+  const people = [];
+  let skipped = 0;
+  const parts = text.split(/[\n,;]+/).flatMap((t) => (EMAIL.test(t) ? [t] : t.split(/\s+y\s+/i)));
+  for (const raw of parts) {
+    const e = (raw.match(EMAIL) || [""])[0];
+    const n = raw.replace(e, " ").replace(/[<>()[\]:\t"]+/g, " ").replace(/\s+/g, " ").replace(/^[\s-]+|[\s-]+$/g, "");
+    if (n) { people.push({ name: n, email: e }); continue; }
+    if (!e) continue;
+    const last = people.at(-1);
+    if (last && !last.email) last.email = e; else skipped++;
+  }
+  const taken = new Set(active().map((p) => p.email).filter(Boolean));
+  const fresh = people.filter((p) => !p.email || (!taken.has(p.email) && taken.add(p.email)));
+  return { people: fresh, skipped: skipped + people.length - fresh.length };
+}
+function preview() {
+  const { people, skipped } = parsePeople(S.draft.plist || "");
+  if (!people.length) return skipped ? "No encontramos nombres todavía." : "";
+  const shown = people.slice(0, 8).map((p) => p.name + (p.email ? ` (${p.email})` : ""));
+  const more = people.length > 8 ? [`${people.length - 8} más`] : [];
+  return `Vamos a agregar ${many(people.length, "persona", "personas")}: ${names([...shown, ...more].map((name) => ({ name })))}.${skipped ? ` Salteamos ${skipped}: sin nombre o con un email que ya está.` : ""}`;
+}
 
 /* ---------- actions ---------- */
 const val = (k) => (S.draft[k] ?? "").trim();
@@ -688,19 +716,12 @@ const A = {
   },
   manyPeople: () => { clear("plist"); open("addPerson", { many: true }); },
   addMany: () => {
-    const lines = val("plist").split("\n").map((l) => l.trim()).filter(Boolean), added = [];
-    let skipped = 0;
-    for (const l of lines) {
-      const e = (l.match(/[^\s<>(),;]+@[^\s<>(),;]+\.[^\s<>(),;]+/) || [""])[0];
-      const n = l.replace(e, " ").replace(/[<>()[\],;:\t]+/g, " ").replace(/\s+/g, " ").replace(/^[\s-]+|[\s-]+$/g, "");
-      if (!n || (e && [...S.people.filter((p) => p.in), ...added].some((p) => p.email === e))) { skipped++; continue; }
-      added.push(mk("p" + ++seq, n, { email: e }));
-    }
-    if (!added.length) return void (S.err = "No encontramos nombres para agregar. Revisá que haya una persona por línea.");
+    const { people, skipped } = parsePeople(val("plist")), added = people.map((p) => mk("p" + ++seq, p.name, { email: p.email }));
+    if (!added.length) return void (S.err = "No encontramos nombres para agregar. Separalos con comas o en líneas distintas.");
     S.people.push(...added);
     if (S.game.phase === "open") for (const p of added) if (p.email) sendLink(p, "mail");
     S.sheet = null; clear("plist");
-    toast(`Agregamos ${many(added.length, "persona", "personas")}${skipped ? `. Salteamos ${many(skipped, "línea", "líneas")} sin nombre o con un email repetido` : ""}`);
+    toast(`Agregamos ${many(added.length, "persona", "personas")}${skipped ? `. Salteamos ${skipped}: sin nombre o con un email que ya está` : ""}`);
   },
   about: () => { clear("pabout"); open("about"); },
   myProfile: () => { cur().tab = "perfil"; clear("pabout"); open("about"); },
@@ -872,7 +893,10 @@ document.addEventListener("click", (e) => {
   if (el.closest(".phone") && !el.matches("[data-a=close], .check input")) S.err = "";
   if (A[el.dataset.a](el.dataset.v) !== "done") render();
 });
-document.addEventListener("input", (e) => { if (e.target.dataset.d) S.draft[e.target.dataset.d] = e.target.value; });
+document.addEventListener("input", (e) => {
+  if (e.target.dataset.d) S.draft[e.target.dataset.d] = e.target.value;
+  if (e.target.id === "plist") $("#plist-preview").innerHTML = preview();   /* preview() escapes names */
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && S.sheet && S.sheet.n !== "drawing") { A.close(); render(); }
   if (e.key === "Enter" && e.target.matches("input[data-d]")) (e.target.closest(".sheet") || $("#app")).querySelector(".btn:not(.ghost):not(.danger)")?.click();
