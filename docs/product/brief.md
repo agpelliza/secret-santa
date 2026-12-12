@@ -210,6 +210,7 @@ These are starting points (*Proposed*), not decisions:
 | D15 | Names for the people in D3 | *Responsable* and *a cargo* in Spanish; "guardian" and "dependent" in English. The interface can say "Ana juega por Tomás" ("Ana plays for Tomás"). |
 | D18 | Profiles and wishes | Each participant can write a free-text profile about themselves, which is likely the most used way to help a giver. Wishes are optional extras, more likely used by people with an account who play often. Neither is needed to take part: joining is enough. |
 | D19 | Budget | The organizer can suggest a range (from and to), or leave either end open. |
+| D20 | Profiles across games | Only for accounts: an account's profile is the starting point in each new game, and can be edited there. Someone using a personal link has a profile per game, and the app never matches people across games by name. |
 
 ## Open decisions
 
@@ -218,4 +219,3 @@ These are starting points (*Proposed*), not decisions:
 | D8 | Sending email: buy a domain, or find a free way to send to anyone | Compare options and costs during technical design | Sign-in codes and invites need email to reach anyone, and a domain may be the project's only cost |
 | D16 | Which language emails use before a person has chosen one | The game's language, set by the organizer | Invites go out before people pick a language |
 | D17 | Can dependency updates merge without the maintainer? The [process](../process.md) says only the maintainer merges. | Yes for patch and minor updates, when the gate and tests pass; the maintainer merges the rest. This needs a change to the process. | Unattended merging is only as safe as the tests, so it sets how much the end-to-end tests must cover |
-| D20 | Does an account's profile carry over to new games? | Yes, as a starting point that can be edited in each game | Shapes what an account stores, and whether people repeat themselves every year |
