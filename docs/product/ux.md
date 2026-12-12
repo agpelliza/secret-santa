@@ -175,4 +175,4 @@ column is what the prototype does today, so it can be tried; it isn't a decision
 | S8 | Can a recipient reply to a clue? | No. |
 | S9 | What happens to a dependent whose guardian leaves? | Not handled: a guardian can't be dropped. |
 | S10 | What if the organizer leaves after the draw? | Not handled: the organizer can't be dropped. |
-| S11 | When someone with a personal link makes an account (D13), does that game's profile become their account profile? | Not shown. Suggest: yes, if the account has no profile yet. |
+| S11 | When someone with a personal link makes an account (D13), does that game's profile become their account profile? | Decided: yes, if the account has no profile yet. Not shown in the prototype. |
