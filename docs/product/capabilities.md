@@ -1,6 +1,7 @@
 # Capability map
 
-Status: **draft**. These are the functional specs for the whole of v1 at
+Status: **agreed** by the maintainer on 2026-12-13: the capabilities, the split
+into changes and their order. The [open items](#open-items) are still open. These are the functional specs for the whole of v1 at
 requirement level: the roles, what each one may do, the capabilities, their
 requirements and the scenarios that matter most. Builds on the
 [brief](brief.md) (decisions D1–D20) and the [UX overview](ux.md) (questions
