@@ -47,7 +47,7 @@ as joining or seeing their recipient, not on first visit (*Proposed*).
 Public
 ├── Home: what it is, create a game, sign in
 ├── Sign in: email → code
-└── Personal link: device check → the game
+└── Personal link: "¿Sos Ana?" → the game
 
 Signed in
 ├── My games: active and past, grouped by role
