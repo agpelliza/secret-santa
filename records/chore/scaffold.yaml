@@ -1,0 +1,16 @@
+evidence:
+  - what: npm run typecheck, then npm test (Vitest and Playwright on a phone-sized screen)
+    result: Types check; 6 unit tests and 3 end-to-end tests pass
+  - what: node checks/harness.mjs test
+    result: Tests ready
+  - what: The new Supabase config test run against the config before the fix
+    result: It fails on the Data API and sign-up settings, and passes after the fix
+findings:
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: supabase/config.jsonc
+    summary: The committed Supabase config was the CLI default, with the public Data API on and password sign-up allowed, unlike the technical design
+    evidence: api.enabled was true over the public schema, and auth.enable_signup was true; supabase config push would write them to a linked project
+    fix: Turned off api.enabled and auth.enable_signup, added tests/unit/supabase-config.test.ts to keep them off, and noted in the design that the server creates accounts with the admin API
+    status: fixed

@@ -142,6 +142,10 @@ Both ways in end the same way: a **device session** the app issues itself.
   the server verifies it. The app then creates its own device session and
   discards Supabase's. Each remembered device stays signed in, so no new code is
   needed until the person signs out (accounts decision, 2026-12-13).
+- **No public sign-up.** Supabase's own sign-up is turned off, so nobody can
+  create a user, with a password or otherwise, by calling Supabase directly. The
+  first time an email is used, the server creates the account with the admin API,
+  then asks Supabase to send the code.
 - **Moving to an account** (D13): the participant verifies an email code, and the
   server ties their game membership to the account. Their device session carries
   on.
