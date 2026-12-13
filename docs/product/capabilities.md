@@ -1,0 +1,322 @@
+# Capability map
+
+Status: **draft**. These are the functional specs for the whole of v1 at
+requirement level: the roles, what each one may do, the capabilities, their
+requirements and the scenarios that matter most. Builds on the
+[brief](brief.md) (decisions D1–D20) and the [UX overview](ux.md) (questions
+S1–S11).
+
+The harness puts specs on `main` only through an approved change. So this map is
+the plan: when a change starts, its slice becomes OpenSpec specs, with every
+scenario written out and given an id, plus a prototype at spec level. Where a
+change's specs and this map differ, the change wins, and this map is updated in
+the same pull request.
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Game | One Secret Santa exchange: its people, settings, draw and messages. |
+| Organizer | The account that created the game. Exactly one per game. |
+| Co-organizer | An account the organizer adds to help run one game. |
+| Admin | Someone who runs the platform. Not a role inside any game. |
+| Participant | A person who takes part in a game's draw. The organizer is one unless they opt out. |
+| Guardian (*responsable*) | A participant who also plays for one or more dependents. |
+| Dependent (*a cargo*) | A participant who can't play alone. Has a name only; their guardian acts for them. |
+| Account | Sign-in with an email and a one-time code. Has a profile that carries over between games. |
+| Personal link | A private link to one participant's part of one game. Works on one device. |
+| Joined | A participant has opened their personal link on a device, or accepted the game with an account. Dependents count as joined. Joining is all that is required. |
+| Profile | Free text a participant writes about themselves. Optional. |
+| Wish | A specific gift idea a participant adds. Optional. |
+| Exclusion | A pair of participants who must not be drawn for each other, in either direction. |
+| Draw | Assigning each participant one other participant to give to, respecting exclusions. |
+| Giver / recipient | In a pair, the person who gives and the person who receives. |
+| Clue | An anonymous message from a giver to their recipient. |
+| Dropout | A participant who leaves after the draw. |
+| Delivery date | When gifts are exchanged. Can be moved later. |
+| Retention period | How long after the delivery date the game and all its data are kept. |
+
+## Roles and permissions
+
+Inside a game. "Self" means the participant, or their guardian acting for them.
+
+| Action | Organizer | Co-organizer | Participant (link or account) | Admin |
+|---|---|---|---|---|
+| See who is in the game | Yes | Yes | Yes | No |
+| See joined and link status of others | Yes | Yes | No | No |
+| Add, remove or invite people (before the draw) | Yes | Yes | No | No |
+| Send someone a new personal link | Yes | Yes | No | No |
+| Change name, dates, budget, retention | Yes | Yes | No | No |
+| Add or remove co-organizers | Yes | No | No | No |
+| Run the draw | Yes | Yes | No | No |
+| Handle a dropout | Yes | Yes | No | No |
+| Delete the game | Yes | No | No | Yes |
+| Write own profile, wishes, exclusions | Self | Self | Self | No |
+| Read everyone's profile and wishes | Yes | Yes | Yes | No |
+| See own recipient | Self | Self | Self | No |
+| See anyone else's recipient | Never | Never | Never (a guardian sees their dependents') | Never |
+| Send clues to own recipient | Self | Self | Self | No |
+
+Platform level: what admins can do beyond deleting a game is decided in a later
+change (C14). Admins never see pairs, profiles or clues.
+
+## Capabilities
+
+Each section names the capability (its folder under `openspec/specs/`), its
+requirements, and the scenarios that matter most. "Phase" refers to the game
+phases in [ux.md](ux.md#game-phases).
+
+### `accounts`
+
+Signing in with an email, and what an account keeps.
+
+- **Sign in with an email code.** The app emails a 6-digit code; entering it
+  signs the person in. Scenarios: correct code; wrong code; expired code; too
+  many attempts; asking for another code; email typed wrong.
+- **Remember the device.** A signed-in device stays signed in until the person
+  signs out. Scenarios: reopening the app; signing out.
+- **My games.** An account sees its active and past games and its role in each.
+  Scenarios: no games; a game in each phase; a deleted game is gone.
+- **Account profile.** The account's profile is the starting point in each new
+  game, and editing it in one game doesn't change others (D20). Scenarios: first
+  game; a second game starts with the profile; editing in one game.
+- **Delete my account.** Removes the account and its data. Scenarios: with no
+  games; while in an open game; while organizing a game (*open: blocked, or
+  hand over first?*).
+
+### `personal-links`
+
+The private link each participant gets, and keeping it to one device.
+
+- **Each participant has a personal link.** It opens that participant's part of
+  one game without signing in. Scenarios: open it the first time and confirm the
+  name; "this isn't me".
+- **A link works on one device** (D10). Scenarios: open on the same device again;
+  open on a second device, which is told the link was already opened.
+- **Ask for a new link.** Someone locked out can ask the organizers for a new
+  one (S7). Scenarios: ask; organizers see the request.
+- **A new link replaces the old one.** Scenarios: old link stops working and
+  says so; new link works on a new device.
+- **Organizers see each link's state:** not sent, sent, opened, new one asked
+  for. Scenarios: one per state.
+- **Move to an account** (D13, S11). Someone using a link makes an account with
+  the email the game has for them, and keeps the game. Their game profile becomes
+  the account profile if the account has none. Scenarios: email matches; email
+  doesn't match; no email in the game (S6, *open*).
+
+### `games`
+
+Creating and running one game, and its phases.
+
+- **Create a game.** Name, delivery date (today or later), optional budget range
+  (D19), invitation language (D16), and whether the organizer takes part.
+  Scenarios: valid; missing name; past date; "from" above "to"; organizer not
+  playing.
+- **The game moves through phases** setup, open, drawn, delivered, and is deleted
+  when its retention period ends. Scenarios: each transition and what starts it.
+- **Change the game's settings.** Name, budget, retention period. Scenarios:
+  change each one; participants see the change.
+- **Move the delivery date.** Everyone is told. Moving it later reopens a
+  delivered game. Scenarios: before the draw; after; after delivery.
+- **Co-organizers** (D9). The organizer adds or removes them from people who have
+  an account. Scenarios: add; remove; a co-organizer can't delete the game or
+  manage co-organizers.
+- **Delete a game.** Only the organizer (or an admin), with confirmation. Removes
+  everything now. Scenarios: before the draw; after; participants then see the
+  game is gone.
+- **Home shows the next step** for each person in each phase. Scenarios: one per
+  role and phase, as in the prototype.
+
+### `participants`
+
+Who is in a game.
+
+- **Add people.** A name, with an optional email. Scenarios: with email; without;
+  duplicate email refused.
+- **Add several people at once** by pasting a list split by commas, semicolons,
+  " y " or lines. An email on its own joins the name before it. The app shows
+  who it understood first. Scenarios: as tested in the prototype.
+- **Invite people.** People with an email get it by email; for anyone else the
+  organizer copies the link. Scenarios: email; copy; resend.
+- **Remind people who haven't joined.** Scenarios: some with email, some without.
+- **Dependents and guardians** (D3). A dependent has a name and a guardian, needs
+  no invitation, and is never drawn with their guardian. The guardian switches
+  between playing as themselves and as each dependent. Scenarios: add a
+  dependent; guardian acts for them; guardian sees the dependent's recipient.
+- **Remove someone before the draw.** Their profile, wishes and exclusions go with
+  them. Scenarios: remove; can't remove a guardian who still has dependents (*or
+  remove both?*).
+- **Leave a game before the draw.** A participant removes themselves and their
+  data. Scenarios: leave; the organizer can't leave (*open*).
+
+### `profiles`
+
+What participants tell each other, to help choose gifts.
+
+- **Write a profile** (D18). Free text, optional, up to a set length. Scenarios:
+  write; edit; clear; a guardian writes their dependent's.
+- **Add wishes.** A title and an optional detail (U6). Optional. Scenarios: add;
+  edit; delete.
+- **Everyone in the game sees every profile and wish** (D4). Scenarios: a
+  participant opens someone's profile; a recipient with nothing written suggests
+  asking someone who knows them.
+- **Nothing is required.** Not writing a profile or wishes never blocks joining or
+  the draw, and is never shown as pending. Scenario: empty profile, game drawn.
+
+### `exclusions`
+
+Who must not be drawn for whom.
+
+- **Choose exclusions.** Before the draw, a participant picks people who must not
+  be paired with them, in either direction. Scenarios: add; remove; locked after
+  the draw.
+- **Guardians and dependents are always excluded** from each other. Scenario:
+  shown as fixed.
+- **Ask for exclusions to be reviewed** when the draw is impossible (S2). The
+  people concerned are asked; organizers never see who excluded whom. Scenarios:
+  one person can't be matched; no single cause.
+
+### `draw`
+
+Pairing everyone, and showing each person only their own pair.
+
+- **Run the draw.** Organizers run it once at least 3 participants are in. Not
+  everyone has to have joined (S1). Every participant gives to exactly one other
+  and receives from exactly one, and all exclusions hold. Scenarios: valid draw;
+  people who haven't joined; fewer than 3.
+- **Refuse an impossible draw**, and say what blocks it without revealing others'
+  exclusions (S2). Scenarios: one person can't be matched; no combination.
+- **Nobody sees a pair that isn't theirs** (D2). Organizers, co-organizers and
+  admins see that the draw ran, never who has whom; the same holds in emails and
+  in any data an organizer can reach. Scenarios: an organizer looks at every
+  screen; an organizer who plays sees only their own pair.
+- **Reveal on purpose.** A recipient stays hidden until the person taps to reveal
+  it, and can be hidden again. Scenarios: reveal; hide; reopen the app.
+- **Tell everyone the draw ran.** By email to those who have one; organizers are
+  asked to message the rest (S3). Scenarios: with and without email.
+
+### `dropouts`
+
+Someone leaves after the draw (D5).
+
+- **Replace a dropout.** The replacement takes over the dropout's giver and
+  recipient. Only those affected are told. Scenarios: works; the replacement
+  breaks an exclusion.
+- **Ask who has already bought a gift.** Scenarios: ask; participants answer;
+  organizers see counts and names.
+- **Redraw everyone.** Scenarios: works; impossible.
+- **Redraw part of the game.** Organizers choose people; the app always includes
+  those affected without saying who they are (S4), and checks it works before
+  changing anything. Scenarios: works; not enough people; nothing changes on
+  failure.
+- **Tell people whose recipient changed**, and ask organizers to nudge everyone
+  without an email, affected or not (S3). Scenarios: with and without email.
+- **Clues after a change** (S5). Received clues stay; a giver starts fresh with a
+  new recipient.
+- *Open: what if the dropout is the organizer, or a guardian (S9, S10)?*
+
+### `clues`
+
+Anonymous messages from a giver to their recipient (D11).
+
+- **Send a clue** to your recipient, from the draw until the delivery date.
+  Scenarios: send; empty refused; after the delivery date refused.
+- **Read clues you received**, without knowing who sent them. Scenario: the
+  recipient is told by email if they have one.
+- **No replies** (S8).
+
+### `notifications`
+
+Email, its language, and limits.
+
+- **Emails are sent for:** sign-in codes, invitations, new personal links, the
+  draw, a changed recipient, a new clue, a moved delivery date, a reminder
+  before the delivery date (*when?*), and asking who has bought a gift.
+  Scenarios: one per email.
+- **No email ever reveals a pair** to anyone but the giver (or their guardian).
+- **Emails use the person's language,** or the game's language until they pick
+  one (D16).
+- **Limits.** Sign-in codes and invitations can only be requested so often, to
+  stop abuse. Scenarios: under and over the limit.
+
+### `localization`
+
+Spanish (Argentina) first, English as the alternative (D6).
+
+- **Each person chooses their language;** the default is Spanish (Argentina).
+  Scenarios: default; switch; the choice is remembered.
+- **Dates, money and plurals follow the language.** Scenario: a date and a budget
+  in each language.
+
+### `data-retention`
+
+Keeping as little as possible, for as short as possible (D7, D12).
+
+- **Delete a game when its retention period ends.** The period counts from the
+  delivery date; the default is one year, and organizers choose between one month
+  and two years. Nothing about the game remains afterwards. Scenarios: deletion
+  runs; moving the delivery date moves the deletion.
+- **Show when data will be deleted,** on the game and in My games.
+- **Collect only** names, optional emails, and what participants write.
+
+### `install`
+
+Using the app from the phone's home screen.
+
+- **The app can be installed** from the browser, on iPhone and Android.
+- **The app offers installation after something useful,** such as joining or a
+  reveal, and remembers "not now".
+
+How installation works with personal links tied to one device is a question for
+the technical design.
+
+## Changes, in order
+
+Each change is one branch and one approval, and delivers something that works on
+its own. The first five give a usable minimal game; the rest complete v1.
+Building starts after the technical design and the scaffold.
+
+| # | Change | Capabilities | Delivers |
+|---|---|---|---|
+| C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in |
+| C2 | `create-game` | games (create, phases, home), participants (add, paste, invite) | An organizer creates a game and invites people |
+| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, on one device |
+| C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
+| C5 | `draw-and-reveal` | draw, notifications (draw email) | The draw runs and people see their recipient |
+| C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |
+| C7 | `guardians` | participants (dependents and guardians) | Someone plays for a child |
+| C8 | `clues` | clues | Givers send anonymous clues |
+| C9 | `co-organizers-and-settings` | games (co-organizers, settings, delivery date) | Running a game together, and changing it |
+| C10 | `participant-accounts` | accounts (profile across games, delete), personal-links (move to an account) | Regular players keep their games in one place |
+| C11 | `dropouts` | dropouts | The game survives someone leaving |
+| C12 | `english` | localization (English), notifications (language) | Everything in English too |
+| C13 | `install-and-reminders` | install, notifications (reminder, limits) | Installing the app, and the last emails |
+| C14 | `admin-basics` | admin (to be specified) | The maintainer can look after the platform |
+
+C6 comes early on purpose: the app holds personal data, so it shouldn't run for
+real without deletion in place.
+
+## Before the first change
+
+- The technical design (architecture, hosting, data, email, how personal links
+  survive installing the app, running unattended) goes in its own document and
+  chore, so each change's design can point to it.
+- Then the scaffold chore, with the tests section in `harness.yaml`.
+
+## Open items
+
+Decide before or while writing the change that needs them.
+
+| # | Question | Needed by | Recommendation |
+|---|---|---|---|
+| U1 | Product name | C1 | A Spanish-first name around *amigo invisible* |
+| U2 | Organizer who doesn't play | C2 | Same screens, without a recipient |
+| U5 | Archived as its own phase? | C2 | No: delivered is enough; deletion follows retention |
+| U6 | What a wish holds | C4 | A title and one optional detail line |
+| S6 | Link with no email moving to an account | C10 | Allow any email the person proves they own |
+| S9 | A guardian drops out | C11 | Their dependents go with them, or get a new guardian first |
+| S10 | The organizer drops out | C11 | They hand the game to a co-organizer first |
+| P1 | Delete an account that organizes a game | C10 | Hand over or delete the game first |
+| P2 | Remove a guardian before the draw | C7 | Remove their dependents with them, after a warning |
+| P3 | Can the organizer leave before the draw? | C7 | No; they delete the game or hand it over |
+| P4 | When the delivery reminder goes out | C13 | Three days before |
