@@ -25,7 +25,7 @@ the same pull request.
 | Guardian (*responsable*) | A participant who also plays for one or more dependents. |
 | Dependent (*a cargo*) | A participant who can't play alone. Has a name only; their guardian acts for them. |
 | Account | Sign-in with an email and a one-time code. Has a profile that carries over between games. |
-| Personal link | A private link to one participant's part of one game. Works on one device. |
+| Personal link | A private link to one participant's part of one game. Works on any device the participant opens it on. |
 | Joined | A participant has opened their personal link on a device, or accepted the game with an account. Dependents count as joined. Joining is all that is required. |
 | Profile | Free text a participant writes about themselves. Optional. |
 | Wish | A specific gift idea a participant adds. Optional. |
@@ -55,11 +55,12 @@ Inside a game. "Self" means the participant, or their guardian acting for them.
 | Write own profile, wishes, exclusions | Self | Self | Self | No |
 | Read everyone's profile and wishes | Yes | Yes | Yes | No |
 | See own recipient | Self | Self | Self | No |
-| See anyone else's recipient | Never | Never | Never (a guardian sees their dependents') | Never |
+| See anyone else's recipient | Never | Never | Never (a guardian sees their dependents') | Only to solve a problem, recorded |
 | Send clues to own recipient | Self | Self | Self | No |
 
 Platform level: what admins can do beyond deleting a game is decided in a later
-change (C14). Admins never see pairs, profiles or clues.
+change (C14). Admins can see everything in a game, pairs and clues included,
+but only to solve a problem, and each look is recorded (D2).
 
 ## Capabilities
 
@@ -75,7 +76,8 @@ Signing in with an email, and what an account keeps.
   signs the person in. Scenarios: correct code; wrong code; expired code; too
   many attempts; asking for another code; email typed wrong.
 - **Remember the device.** A signed-in device stays signed in until the person
-  signs out. Scenarios: reopening the app; signing out.
+  signs out, with no new code needed. Scenarios: reopening the app; reopening
+  months later; installing the app; signing out.
 - **My games.** An account sees its active and past games and its role in each.
   Scenarios: no games; a game in each phase; a deleted game is gone.
 - **Account profile.** The account's profile is the starting point in each new
@@ -87,17 +89,20 @@ Signing in with an email, and what an account keeps.
 
 ### `personal-links`
 
-The private link each participant gets, and keeping it to one device.
+The private link each participant gets, and the devices it works on.
 
 - **Each participant has a personal link.** It opens that participant's part of
-  one game without signing in. Scenarios: open it the first time and confirm the
-  name; "this isn't me".
-- **A link works on one device** (D10). Scenarios: open on the same device again;
-  open on a second device, which is told the link was already opened.
+  one game without signing in. Opening it changes nothing until the person
+  confirms who they are, so link previews and email scanners don't count.
+  Scenarios: confirm the name; "this isn't me"; a preview opens the link.
+- **A link works on several devices** (D10). Each confirmed device is
+  remembered. Scenarios: reopen on the same device; open on a second device;
+  install the app after opening the link.
 - **Ask for a new link.** Someone locked out can ask the organizers for a new
   one (S7). Scenarios: ask; organizers see the request.
-- **A new link replaces the old one.** Scenarios: old link stops working and
-  says so; new link works on a new device.
+- **A new link replaces the old one** and signs out every device that used the
+  old one. Scenarios: old link stops working and says so; signed-out devices
+  are told; new link works.
 - **Organizers see each link's state:** not sent, sent, opened, new one asked
   for. Scenarios: one per state.
 - **Move to an account** (D13, S11). Someone using a link makes an account with
@@ -187,9 +192,10 @@ Pairing everyone, and showing each person only their own pair.
   people who haven't joined; fewer than 3.
 - **Refuse an impossible draw**, and say what blocks it without revealing others'
   exclusions (S2). Scenarios: one person can't be matched; no combination.
-- **Nobody sees a pair that isn't theirs** (D2). Organizers, co-organizers and
-  admins see that the draw ran, never who has whom; the same holds in emails and
-  in any data an organizer can reach. Scenarios: an organizer looks at every
+- **Nobody sees a pair that isn't theirs** (D2). Organizers and co-organizers
+  see that the draw ran, never who has whom; the same holds in any data an
+  organizer can reach. No email names a recipient. Admins can look, only to solve
+  a problem, and each look is recorded. Scenarios: an organizer looks at every
   screen; an organizer who plays sees only their own pair.
 - **Reveal on purpose.** A recipient stays hidden until the person taps to reveal
   it, and can be hidden again. Scenarios: reveal; hide; reopen the app.
@@ -268,8 +274,8 @@ Using the app from the phone's home screen.
 - **The app offers installation after something useful,** such as joining or a
   reveal, and remembers "not now".
 
-How installation works with personal links tied to one device is a question for
-the technical design.
+Installing keeps people signed in, through links or accounts; see
+[Identity](../technical-design.md#identity) in the technical design.
 
 ## Changes, in order
 
@@ -281,7 +287,7 @@ Building starts after the technical design and the scaffold.
 |---|---|---|---|
 | C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in |
 | C2 | `create-game` | games (create, phases, home), participants (add, paste, invite) | An organizer creates a game and invites people |
-| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, on one device |
+| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, on their devices |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
 | C5 | `draw-and-reveal` | draw, notifications (draw email) | The draw runs and people see their recipient |
 | C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |

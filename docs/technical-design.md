@@ -1,14 +1,16 @@
 # Technical design
 
-Status: **draft**. How the whole app is built, hosted and kept running. Each
-change's `design.md` points here and covers only what is specific to it. Builds
-on the [brief](product/brief.md), the [UX overview](product/ux.md) and the
-[capability map](product/capabilities.md). Items marked *Proposed* await the
-maintainer; see [Decisions needed](#decisions-needed).
+Status: **draft, revised after an independent architecture review**. How the
+whole app is built, hosted and kept running. Each change's `design.md` points
+here and covers only what is specific to it. Builds on the
+[brief](product/brief.md), the [UX overview](product/ux.md) and the
+[capability map](product/capabilities.md). Open choices are in
+[Decisions](#decisions).
 
-Facts about third-party services were checked on 2026-12-13, mostly from
-secondary sources (listed at the end). Re-check them against each provider's own
-pricing page before relying on an exact number.
+Facts about third-party services were checked on 2026-12-13, some from the
+providers' own documentation and some from secondary sources (listed at the end).
+Re-check them against each provider's own pages before relying on an exact
+number.
 
 ## Constraints
 
@@ -25,36 +27,46 @@ flowchart LR
   phone["Phone or computer<br>(browser or installed app)"]
   subgraph vercel["Vercel (Hobby)"]
     next["Next.js app<br>pages, server actions, API routes"]
-    cron["Daily cron"]
+    cron["Daily job"]
   end
   subgraph supabase["Supabase (Free)"]
-    auth["Auth<br>email codes, link sessions"]
+    auth["Auth<br>verifies email codes"]
     db[("Postgres<br>row-level security")]
   end
   resend["Resend<br>email"]
-  gh["GitHub<br>code, gate, updates, health checks"]
+  gh["GitHub<br>code, gate, updates, health check, backups"]
 
   phone -- HTTPS --> next
-  next --> auth
-  next --> db
+  next -- server only --> auth
+  next -- server only --> db
   auth -- SMTP --> resend
   next -- API --> resend
   cron --> next
   gh -. checks .-> next
+  cron -. checks .-> gh
 ```
 
 One Next.js app does everything: pages, server-side logic, and the daily job.
-Supabase holds the data and sign-in. Resend sends every email, including
-Supabase's sign-in codes. There is no other server.
+The browser only ever talks to the app; it never reaches Supabase directly.
+Supabase holds the data and checks email codes. Resend sends every email. There
+is no other server.
+
+An independent review challenged the platforms against free alternatives,
+including Cloudflare Workers with D1, Netlify, Firebase and other email
+providers. It kept them: switching would lose Next.js, Postgres's row-level
+security and ready-made email codes, to gain mainly freedom from Supabase's
+inactivity pausing, which the daily job handles.
 
 ## Stack decisions
 
 | Area | Decision | Why | Alternatives considered |
 |---|---|---|---|
 | App | Next.js (App Router), React, TypeScript, server actions for writes | Already chosen; one codebase for pages and server logic; Vercel runs it with no setup | Remix or SvelteKit: no gain worth leaving the allowed stack |
-| Hosting | Vercel Hobby | Free for personal, non-commercial projects; preview deploy per branch | Cloudflare Pages: not in the allowed services |
-| Data and sign-in | Supabase Free: Postgres, Auth, row-level security | Already chosen; auth with email codes and anonymous sessions built in | Firebase: not allowed, and weaker for relational data such as exclusions |
-| Email | Resend, also as Supabase Auth's SMTP | Already chosen; Supabase's built-in email is for testing only (2 per hour, team members only) | Brevo: not in the allowed services |
+| Hosting | Vercel Hobby | Free for personal, non-commercial projects; preview deploy per branch | Cloudflare: not in the allowed services, and would mean leaving Next.js |
+| Data | Supabase Free Postgres, reached only from the server through the connection pooler | Row-level security as a second check behind the app's own | Firebase: not allowed, weaker for relational data such as exclusions |
+| Sign-in codes | Supabase Auth, used only to send and verify the 6-digit code | Ready-made code expiry and attempt limits | Writing our own: small, but security code we'd have to get right |
+| Sessions | The app's own device sessions (see [Identity](#identity)) | One mechanism for links and accounts; survives installing on iPhone | Supabase sessions: single-use refresh tokens break when Safari and the installed app share them |
+| Email | Resend, also as Supabase Auth's SMTP | Already chosen; Supabase's built-in email is for testing only | Brevo: not allowed, and rewrites Gmail senders |
 | Region | Supabase in São Paulo (`sa-east-1`); Vercel functions in São Paulo (`gru1`) | Closest to Argentina; the data stays in one region | US regions: slower for every request |
 | Languages | `next-intl`, messages in `es-AR` (default) and `en` | Plurals, dates and currency by locale; works with the App Router | Hand-rolled: plurals and formats get fiddly fast |
 | Install | Web app manifest and a minimal service worker that caches only the app shell and an offline page | Installable on iPhone and Android; never stores anyone's data offline | Offline-first: not needed, and caching personal data adds risk |
@@ -62,38 +74,49 @@ Supabase's sign-in codes. There is no other server.
 | Tests | Vitest (unit and database), Playwright (end to end), both writing JUnit for `harness test` | Already chosen | — |
 
 The rule throughout: **fewer dependencies**. Each one is something to update
-for years with nobody watching.
+for years with nobody watching. Domain logic (the draw, permissions, parsing)
+is plain TypeScript and SQL, not tied to Next.js, so Next.js upgrades stay
+mechanical.
 
-## Identity: accounts and personal links
+## Identity
 
-Both ways in end as a Supabase Auth session in a cookie, so the database can
-check every request the same way.
+Both ways in end the same way: a **device session** the app issues itself.
 
-- **Accounts:** Supabase email OTP. The app shows a 6-digit code field, not a
-  magic link (D1: links on iPhone open in the browser, not the installed app).
-- **Personal links:** each link carries a random token (128 bits, stored only as
-  a hash). Opening it for the first time:
-  1. the server checks the token and that the link hasn't been claimed;
-  2. it creates a Supabase **anonymous user** and ties the participant to it;
-  3. the session goes into a long-lived, `HttpOnly`, same-site cookie, and the
-     token is removed from the address bar.
-
-  From then on, the participant is that anonymous user. Another device has no
-  session, so it sees "already opened" (D10). A new link clears the tie, so the
-  next device to open it claims it.
-- **Moving to an account** (D13): Supabase can turn an anonymous user into a
-  permanent one by adding and verifying an email. The participant keeps the same
-  user, so they keep their game.
-- **Installing on iPhone:** Safari copies cookies into a newly installed app
-  (iOS 17.2 and later), but not `localStorage` or other storage. That is why the
-  session must live in a cookie. With that, a person who installs after opening
-  their link stays in. This settles the risk raised in the prototype, as long as
-  nothing important is kept outside cookies.
-- **Risk for C3, links opened inside other apps:** links shared on WhatsApp or
-  Instagram may open in that app's built-in browser, whose cookies are separate.
-  The first open would claim the link there, and opening it later in the real
-  browser would say "already opened". C3's specs have to choose a way out; see
-  T6.
+- **Device session:** a random 256-bit secret in a cookie the server sets:
+  `HttpOnly`, `Secure`, `SameSite=Lax`. The database keeps only its hash, who it
+  belongs to (a participant through their link, or an account), and when it was
+  last used. The secret never changes, and each visit renews the cookie's
+  lifetime (browsers cap it at about 400 days). A remembered device stays in
+  until the person signs out or the session is revoked.
+- **Why not Supabase sessions:** their refresh tokens can be used only once.
+  When an iPhone user installs the app, Safari copies its cookies into the
+  installed app, and from then on both hold the same token: whichever uses it
+  second ends the session. A secret that never changes has no such problem, so
+  installing the app keeps the person in.
+- **Personal links** (D10, revised 2026-12-13: a link works on several devices):
+  - each link carries a random token (128 bits), stored only as a hash;
+  - opening the link changes nothing. It shows "¿Sos Ana?" first. Message apps
+    and email scanners open links to build previews or check them, and must not
+    count as the person;
+  - tapping "Sí, soy yo" creates a device session for that participant on that
+    device, then removes the token from the address bar;
+  - the same link works on as many devices as the person opens it on;
+  - a new link revokes the old token and **every device session created from
+    it**. That is the way out if a link was forwarded by mistake.
+- **The trade-off:** anyone who gets someone's link can see their recipient.
+  The "¿Sos Ana?" screen says the link is personal. Organizers can send a new
+  link, which signs out every device. C3's specs decide whether participants
+  can also sign out other devices themselves.
+- **Accounts:** the person types their email, Supabase Auth sends a 6-digit code
+  (not a magic link: on iPhone, links open in Safari, not the installed app), and
+  the server verifies it. The app then creates its own device session and
+  discards Supabase's. Each remembered device stays signed in, so no new code is
+  needed until the person signs out (accounts decision, 2026-12-13).
+- **Moving to an account** (D13): the participant verifies an email code, and the
+  server ties their game membership to the account. Their device session carries
+  on.
+- **No anonymous Supabase users.** Supabase Auth holds only accounts, so there
+  is nothing to clean up for link users, and no per-IP sign-up limit to hit.
 
 ## Data
 
@@ -103,84 +126,128 @@ and is deleted with it.
 | Table | Holds | Notes |
 |---|---|---|
 | `games` | Name, delivery date, budget range, language, retention, phase | |
-| `members` | A person in a game: name, optional email, role (organizer, co-organizer, participant), guardian, Supabase user id once joined | Dependents are members with a guardian and no user |
-| `links` | Token hash, version, claimed user, state, "new link asked for" | One current link per member |
+| `members` | A person in a game: name, optional email, role (organizer, co-organizer, participant), guardian, account once linked | Dependents are members with a guardian |
+| `links` | Token hash, state (not sent, sent, opened), "new link asked for" | One current link per member |
+| `sessions` | Device session hash, member or account, created, last used | Deleted on sign-out, on a new link, with the game or the account |
 | `profiles` | Free text and wishes per member | Wishes as rows or a small JSON list; decided in C4 |
-| `account_profiles` | The profile an account carries to new games (D20) | Not tied to a game; deleted with the account |
+| `account_profiles` | The profile an account carries to new games (D20) | Deleted with the account |
 | `exclusions` | Pairs of members, stored once | Guardian and dependent pairs are implied, not stored |
-| `pairs` | Giver and recipient members | The secret. See below |
-| `clues` | Giver, recipient, text, time | |
-| `email_log` | What was sent to whom and when, without content | For limits and debugging; deleted with the game |
+| `secret.pairs` | Giver and recipient members, with draw version | The secret. See below |
+| `secret.clues` | Giver, recipient, text, time | Reveals pairs too, so it gets the same protection |
+| `outbox` | Emails waiting or sent: type, recipient, game, state, bounce | Never holds a recipient's name. Visible to admins only |
+| `admin_access` | Each time an admin reads secret data: who, what, when | Kept for the life of the game |
+
+### Who can see what
+
+The server connects as a database role that cannot bypass row-level security.
+Each request runs in a transaction that first records who is asking (their
+member ids and account, taken from the device session), and the policies check
+that. Supabase's public data API is turned off, so nothing reaches the tables
+except through the app.
 
 ### Keeping pairs secret
 
-- `pairs` has row-level security with **no read policy** for any user. The only
-  way in is a database function that returns the caller's own recipient, and
-  their dependents' recipients if they are a guardian.
-- Organizer pages never query pairs, so even a bug in a page can't show one.
-  Database tests check that every role except the giver gets nothing.
-- Emails that mention a recipient go only to the giver (or their guardian).
-- **What this doesn't cover:** anyone with direct access to the database, which
-  in practice means the maintainer, could read the pairs. Encrypting them with a
-  key the server holds would only move the problem. v1 accepts this, and the
-  privacy notice will say so plainly.
+Decided 2026-12-13: **organizers and co-organizers must never see pairs.
+Admins may see everything**, since they may need to solve unusual cases.
+
+- `pairs` and `clues` live in a separate `secret` schema. The app's role has no
+  rights on them at all. The only way in is a few database functions:
+  - a participant's own recipient, and their dependents' if they are a guardian;
+  - the clues a participant received, without the sender;
+  - for admins only, the full data, and each call is recorded in
+    `admin_access`.
+- Organizer pages never call these functions. Database tests check, for every
+  function and table, that organizers and co-organizers get nothing about pairs.
+- **No email ever names a recipient.** Emails say that something happened and
+  ask the person to open the app. Resend keeps copies of sent emails for some
+  days, and families share inboxes, so emails can't carry the secret.
+- The outbox can still hint at pairs (who got "your recipient changed"), so only
+  admins can read it. Organizers see only whether each person's invitation was
+  sent or bounced.
+- The privacy notice says plainly that platform admins can see everything,
+  and that they do so only to solve problems, with each look recorded.
 
 ### The draw
 
-- Runs on the server, in one database transaction, so two organizers pressing
-  "Sortear" at once can't create two draws.
-- Algorithm: shuffle randomly and retry until every exclusion holds (fair, and
-  fast for small groups). After a few hundred failed tries, fall back to an
-  exact search, which either finds a valid draw or proves there is none (as the
-  prototype does). This also works for partial redraws after a dropout.
-- Property tests run the draw thousands of times on random groups and check that
-  everyone gives once, receives once, never to themselves, and never across an
-  exclusion.
+- Runs on the server in a transaction that locks the game's row first, and
+  checks the game is still waiting for a draw. Two organizers pressing "Sortear"
+  at once get one draw, not two.
+- Uses a cryptographic random source.
+- Algorithm: shuffle and retry until every exclusion holds, which is fair and
+  fast for small groups. After a few hundred failed tries, an exact search
+  either finds a valid draw or proves there is none (as the prototype does).
+  This also covers partial redraws after a dropout.
+- Property tests run the draw thousands of times on random groups. They check
+  that everyone gives once, receives once, never to themselves, never across an
+  exclusion, and that results are spread evenly where the rules allow.
 
 ## Scheduled work
 
-One Vercel cron a day (Hobby allows daily runs) calls a protected route that:
+A daily job on Vercel calls a protected route that:
 
 1. deletes games whose retention period has ended (D12);
-2. sends reminders before the delivery date;
-3. moves games past their delivery date to "delivered";
-4. records that it ran, for the health check.
+2. moves games past their delivery date to "delivered";
+3. sends queued emails and reminders before the delivery date;
+4. deletes leftover rehearsal games (see [Running unattended](#running-unattended));
+5. checks that GitHub's daily health check ran recently, and emails the
+   maintainer if it hasn't (see below);
+6. records that it ran.
 
-Because it touches the database every day, it also keeps the Supabase project
-from being paused for inactivity, which happens after about a week on the free
-plan.
+Each step is safe to run twice, and the route works whatever triggers it.
+Vercel calls its Cron Jobs a legacy feature being replaced by Schedules, so the
+trigger may change. Hobby runs it once a day, at some point within the chosen
+hour.
+
+Touching the database daily also keeps the Supabase project from being paused
+for inactivity, which happens after about a week on the free plan.
 
 ## Email
 
-- Everything goes through Resend: sign-in codes via SMTP, the rest via its API.
+- **Domain** (decided 2026-12-13): the maintainer buys a domain for their
+  projects, and this app uses a subdomain of it for both its web address and
+  its email. Keeping the app's address on that domain from the start means a
+  future change of host doesn't break installed apps or sign people out.
+  Resend verifies the subdomain (SPF and DKIM); the domain gets a DMARC record.
+- Everything goes through Resend: sign-in codes through Supabase Auth's SMTP,
+  the rest through its API.
 - The free plan allows about 100 emails a day and 3,000 a month. A game of 12
-  needs roughly 40 over its life, so that is plenty for family use. But anyone
-  who could trigger emails in bulk could also use up the day's quota for
-  everyone, so every email-sending action has a limit per person, per game and
-  per day.
-- **Resend only delivers to other people from a verified domain.** Without one,
-  it only sends to the account owner. So a domain is required (D8, T1).
+  needs roughly 40 over its life.
+- **Outbox:** every email except sign-in codes goes through `outbox`. The app
+  sends at most about 70 a day, keeping the rest for sign-in codes. Anything
+  over waits for the next day. Each action that sends email also has limits per
+  person and per game.
+- **Bounces:** Resend tells the app when an address bounces. The app marks it
+  and shows the organizer, so a mistyped address gets fixed instead of being
+  retried. Too many bounces can get a sending account reviewed.
 
 ## Environments
 
 | Environment | App | Database and auth | Email |
 |---|---|---|---|
 | Local | `next dev` | Supabase CLI in Docker | Caught locally, never sent |
-| Preview (each branch) | Vercel preview | A second free Supabase project, "staging", with fake data only | Resend, to the maintainer only |
-| Production | Vercel | Supabase production project | Resend from the domain |
+| CI | Built and run in GitHub Actions | Supabase CLI in Docker | Caught locally |
+| Preview (each branch) | Vercel preview | A second free Supabase project, "staging", with fake data only | Only to the maintainer |
+| Production | Vercel, on the subdomain | Supabase production project | Resend from the subdomain |
 
-The free plan allows two active projects, which is exactly this. Local
-development needs Docker running (T2).
+Nothing unattended depends on staging. It will be paused when nobody is
+developing; it is restored from the dashboard when work resumes, or recreated
+from the migrations if it has expired. Local development needs Docker running
+(T2).
+
+Supabase is retiring its old `anon` and `service_role` keys (end of 2026 or
+early 2027; its own pages disagree). The app uses the new secret key and
+asymmetric signing keys from the start.
 
 ## Testing
 
 - **Unit (Vitest):** draw, parsing a pasted list, dates and plurals,
-  permissions.
+  permissions, device sessions.
 - **Database (Vitest against local Supabase):** row-level security for every
-  table and role. Above all: nobody but the giver can read a pair.
+  table and role. Above all: no organizer or co-organizer can reach a pair or a
+  clue's sender, through any table or function.
 - **End to end (Playwright, phone-sized screen first):** one test per UI
   scenario, named with its scenario id as the harness requires. Emails are
-  caught locally and read by the tests.
+  caught locally and read by the tests. They run in CI on every pull request.
 - **Accessibility:** an automated check on every end-to-end page, plus a manual
   pass with a screen reader per change with UI.
 - `harness.yaml` gets its tests section in the scaffold chore, roughly:
@@ -189,36 +256,35 @@ development needs Docker running (T2).
 
 ## Running unattended
 
-Starting points from the brief, made concrete. Some need the maintainer (see
-[Decisions needed](#decisions-needed)).
-
 | Concern | Plan |
 |---|---|
-| Dependency updates | Dependabot (part of GitHub), grouped weekly, with a short delay after each release. Majors on their own PR |
-| Tests on updates | A GitHub Actions workflow runs the tests on every pull request, Dependabot's included (T3). Today only the gate runs in CI |
-| Merging updates | Patch and minor updates merge when the gate and tests pass, if D17 is accepted. Majors wait for the maintainer |
-| Updates the bot can't do | Majors that need code changes, and failing updates: the maintainer is notified. An AI agent could take these, but it isn't free (T7) |
-| Health checks | A scheduled GitHub workflow calls `/api/health` each day. It checks the app answers, the database answers, and the daily job ran in the last 26 hours. GitHub emails the maintainer when the workflow fails |
-| The automation stopping | GitHub disables scheduled workflows in public repositories after 60 days without activity. Dependabot merges usually keep it active. The health check also fails loudly if the daily job stops |
-| Idle months | The daily job keeps Supabase awake. Vercel doesn't sleep |
-| Yearly rehearsal | Each November, a scheduled workflow runs the end-to-end suite against staging, so problems show up before the season |
-| Backups | The free plan has none. Weekly encrypted database dump, kept 7 days, as a GitHub Actions artifact (T5). Artifacts in a public repository can be downloaded by anyone signed in to GitHub, hence the encryption |
-| Abuse | Supabase's limits on sign-in codes, plus the app's own per-game limits on invitations and reminders |
-| Expiry | The domain renews yearly (NIC Argentina gives 45 days of grace). Keys and tokens are listed in one place with their renewal dates |
+| Dependency updates | Dependabot, grouped weekly, with a short delay after each release. Majors on their own PR |
+| Tests on updates | A GitHub Actions workflow runs the tests on every pull request, Dependabot's included (T3) |
+| Merging updates | Patch and minor updates merge when the gate and tests pass (D17, T4). This is a security need, not a convenience: Next.js had a critical remote-execution flaw in 2025 (CVE-2025-55182). Majors wait for the maintainer |
+| Updates the bot can't do | Majors that need code changes, and failing updates: the maintainer is notified (T7) |
+| Health check | A scheduled GitHub workflow calls `/api/health` each day: the app answers, the database answers, the daily job ran in the last 26 hours. GitHub emails the maintainer when it fails |
+| The watchers stopping | In a public repository GitHub switches off scheduled workflows after 60 days without activity, with no warning. So the two watch each other: the daily job checks the health check's last run through GitHub's API and emails the maintainer if it is more than 3 days old. See T8 |
+| Rehearsal | A scheduled workflow plays a whole game on production, then deletes it. See T9 |
+| Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days. Where it is kept depends on T8. A restore is practised each November |
+| Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
+| Abuse | Supabase's limits on sign-in codes; the outbox's daily budget; per-person and per-game limits |
+| Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
 | Shutdown | A script deletes every game and account, then the projects |
 
 ## Security and privacy
 
 - Personal data: names, optional emails, profiles, wishes, clues. No tracking,
   no analytics cookies, no third-party scripts.
-- Personal link tokens are random, stored only as hashes, and removed from the
-  address bar after use. Pages send `Referrer-Policy: no-referrer`.
-- Every write goes through a server action that checks permissions. Row-level
-  security checks them again in the database.
+- Link tokens and device session secrets are random and stored only as hashes.
+  Tokens are removed from the address bar after use. Pages send
+  `Referrer-Policy: no-referrer`.
+- Opening a link (a `GET`) never changes anything; only a deliberate tap does.
+- Every write goes through a server action that checks permissions; row-level
+  security checks them again.
 - Inputs are validated on the server. Text people write is always shown as text,
   never as HTML.
-- A short privacy notice in both languages: what is kept, who can see it, when
-  it is deleted, and the database-access caveat above.
+- A short privacy notice in both languages: what is kept, who can see it
+  (including admins), and when it is deleted.
 - Each change touching identity, links, pairs or emails gets a security review
   (harness rule for personal data).
 
@@ -227,20 +293,53 @@ Starting points from the brief, made concrete. Some need the maintainer (see
 | Item | Cost | Status |
 |---|---|---|
 | Vercel Hobby, Supabase Free, Resend Free, GitHub | $0 | Within `harness.yaml` |
-| Domain for sending email, e.g. a `.com.ar` from NIC Argentina | About ARS 8.500 a year (secondary sources; check nic.ar). Needs a CUIT or CUIL | **Needs approval** (T1) |
-| AI agent for hard updates | Pay per use | Optional (T7) |
+| Domain | Paid by the maintainer for several projects; this app uses a subdomain | Accepted 2026-12-13 (T1) |
+| AI agent for hard updates | Pay per use | Not now (T7) |
 
-## Decisions needed
+## Decisions
+
+Decided on 2026-12-13:
+
+- A personal link works on several devices; a new link signs out all of them
+  (revises D10).
+- Accounts remember each device; no new code until the person signs out.
+- A domain the maintainer owns, with a subdomain for this app (D8, T1).
+- Admins may see everything, each look recorded; organizers never see pairs
+  (revises D2).
+- No email names a recipient.
+
+Still open:
 
 | # | Decision | Recommendation |
 |---|---|---|
-| T1 | Buy a domain (D8). It is the only way to send email to people. Its name ties to the product name (U1) | Buy a `.com.ar` once the name is chosen, and raise the cost limit in `harness.yaml` to cover it |
+| T1 | Which domain, and the subdomain's name (ties to U1) | After the product name. `cost.mode: free` can stay, since the domain is the maintainer's, not this project's; the maintainer decides |
 | T2 | Local Supabase runs in Docker, while `harness.yaml` says `local: native` | Keep the app native and run only Supabase in Docker. Change `local` if the harness counts that as compose |
-| T3 | Add a GitHub Actions workflow that runs the tests on pull requests (a CI change) | Yes; unattended updates depend on it |
+| T3 | A GitHub Actions workflow that runs the tests on pull requests (a CI change) | Yes; unattended updates depend on it |
 | T4 | Unattended merging of patch and minor updates (D17); needs a change to `docs/process.md` | Yes, once T3 exists |
-| T5 | Backups | Weekly encrypted dump, kept 7 days |
-| T6 | Links opened in another app's built-in browser (C3) | Spot built-in browsers and ask the person to open the link in their real browser before claiming it; the existing "ask for a new link" covers anyone caught out. Decide in C3's specs |
+| T5 | Backups | Weekly, `age`-encrypted, kept 7 days; place per T8 |
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |
+| T8 | One public repository for everything, or a private "ops" repository for the health check, backups and rehearsal | One repository, with the daily job watching the health check (above), and encrypted backups as workflow artifacts. See the trade-off below |
+| T9 | How often the rehearsal runs | Monthly, so a breakage shows up months before the season, not days |
+
+### T8: one repository or two
+
+| | One public repository | Plus a private ops repository |
+|---|---|---|
+| Scheduled workflows | Switched off after 60 days without activity. The daily job watches for that and emails the maintainer | Never switched off |
+| Backups | Workflow artifacts in a public repository can be downloaded by anyone, so the encrypted dump is public for its 7 days. Safe while the private key is safe | Private |
+| Where things live | One place, all under the harness's gate and reviews | Two repositories; the ops one is outside the harness, with its own secrets and updates |
+| Cost | Free | Free (private repositories get 2,000 Actions minutes a month; this needs about 60) |
+
+### T9: what the rehearsal is for
+
+CI tests run against a local database and catch emails locally, so they can't
+see what breaks only in production: a provider retiring keys or changing a
+setting, the domain's email records breaking, an expired token, a Vercel change.
+The health check only sees that things answer. The rehearsal plays a whole game
+on the real thing: create, invite (to the maintainer's address), join through
+a link, draw, reveal, send a clue, delete. Games start in late November, so a
+rehearsal only then would leave days to fix things; monthly leaves months, for
+a few emails a month.
 
 The gate's Actions policy (`pull_request_target` blocked by default) also needs
 the maintainer to allow it in the repository settings, or no pull request can
@@ -248,9 +347,13 @@ pass the gate.
 
 ## Sources
 
-- Supabase free plan, pausing, backups: [UI Bakery](https://uibakery.io/blog/supabase-pricing), [Free Cloud Zone](https://freecloudzone.com/articles/supabase-free-tier-limits-2026/)
-- Supabase Auth email and rate limits: [Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp), [Supabase rate limits](https://supabase.com/docs/guides/auth/rate-limits), [production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
-- Resend free plan and domain rule: [Resend: new free tier](https://resend.com/blog/new-free-tier), [Resend free tier explained](https://automationatlas.io/answers/resend-free-tier-explained-2026/)
-- Vercel Hobby limits: [DEV: is Vercel free?](https://dev.to/abhijais1/is-vercel-free-what-the-hobby-plan-covers-in-2026-2ke), [Vercel cron limits](https://encore.dev/articles/vercel-cron-jobs)
+- Supabase free plan and pausing: [Supabase pricing](https://supabase.com/pricing), [free project pausing](https://supabase.com/kb/faqs/platform/free-project-pausing), [UI Bakery](https://uibakery.io/blog/supabase-pricing)
+- Supabase sessions and refresh-token reuse: [Supabase sessions](https://supabase.com/docs/guides/auth/sessions)
+- Supabase Auth email, anonymous sign-ins and limits: [SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits), [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous)
+- Supabase API keys: [API keys](https://supabase.com/docs/guides/api/api-keys), [migrating to new keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)
+- Resend: [pricing](https://resend.com/pricing), [new free tier](https://resend.com/blog/new-free-tier), [sending without a domain](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+- Vercel: [cron usage and pricing](https://vercel.com/docs/cron-jobs/usage-and-pricing), [moving to Schedules](https://vercel.com/docs/schedules/migrate-from-cron-jobs), [fair use](https://vercel.com/docs/limits/fair-use-guidelines)
+- GitHub: [disabling scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows), [no warning when disabled](https://github.com/orgs/community/discussions/184653), [artifacts API](https://docs.github.com/en/rest/actions/artifacts)
 - iPhone installed apps and cookies: [WWDC23: What's new in web apps](https://developer.apple.com/videos/play/wwdc2023/10120/), [OpenPWA: storage isolation](https://openpwa.net/reference/storage/home-screen-storage-isolation/)
-- `.com.ar` price: [Tiendanube](https://www.tiendanube.com/blog/como-registrar-dominio-com-ar-en-nic/), [Hubert](https://hubert.com.ar/guias/como-registrar-un-dominio-com-ar)
+- Next.js flaw: [CVE-2025-55182](https://nvd.nist.gov/vuln/detail/CVE-2025-55182)
+- Email alternatives: [Brevo free-mail senders](https://help.brevo.com/hc/en-us/articles/16045394674066), [Cloudflare email pricing](https://developers.cloudflare.com/email-service/platform/pricing/)
