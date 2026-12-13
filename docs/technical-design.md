@@ -106,6 +106,21 @@ Both ways in end the same way: a **device session** the app issues itself.
     dispositivo", with two ways forward: ask the organizers for a link for this
     device, or create an account with an email, which works on any device;
   - so someone who gets hold of a link after its owner used it sees nothing.
+- **What an unclaimed link shows:** only the participant's first name and the
+  game's name, with "Sí, soy yo" and "No soy yo". No recipient, profiles,
+  wishes, clues or other people. Everything secret is behind the claim, so
+  **whoever sees a recipient has claimed the link**, and that locks every other
+  device out. The page is never cached or indexed.
+- **Why the claim waits for the tap:** previews and scanners don't open the
+  link on the person's device. WhatsApp and iMessage build previews on the
+  sender's phone or on their servers; email services check links on their
+  servers. Claiming on open would hand the link to that machine, whose cookie is
+  then thrown away, and the real person would find it already used, nearly every
+  time.
+- **What one device per link guarantees:** at most one device ever sees the
+  recipient, and if it wasn't the owner's, the owner finds out the moment their
+  own device is refused. It can't stop the first person who taps "Sí" from
+  seeing; no link can. Someone who needs that guarantee uses an account.
 - **More links for one participant:** organizers can send a participant a link
   for another device. The participant's request says why, and the organizer's
   action follows it:
