@@ -340,14 +340,16 @@ Decided on 2026-12-13:
 - One public repository for everything, with the daily job and the health
   check watching each other (T8).
 - The rehearsal runs monthly (T9).
+- The app runs natively and only Supabase runs in Docker, so `local: native`
+  stays (T2).
+- A GitHub Actions workflow runs the type check and tests on every pull request
+  and on main (T3).
 
 Still open:
 
 | # | Decision | Recommendation |
 |---|---|---|
 | T1 | Which domain, and the subdomain's name (ties to U1) | After the product name. `cost.mode: free` can stay, since the domain is the maintainer's, not this project's; the maintainer decides |
-| T2 | Local Supabase runs in Docker, while `harness.yaml` says `local: native` | Keep the app native and run only Supabase in Docker. Change `local` if the harness counts that as compose |
-| T3 | A GitHub Actions workflow that runs the tests on pull requests (a CI change) | Yes; unattended updates depend on it |
 | T4 | Unattended merging of patch and minor updates (D17); needs a change to `docs/process.md` | Yes, once T3 exists |
 | T5 | Backups | Weekly, `age`-encrypted, kept 7 days as a workflow artifact |
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |

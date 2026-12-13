@@ -8,11 +8,11 @@ Process: `docs/process.md`. Behavior: `openspec/specs`. Limits: `harness.yaml`.
 
 | Command | What |
 |---|---|
-| `<setup>` | Install pinned tools and dependencies |
-| `<dev>` | Run locally |
-| `<test>` | Run tests |
-| `<check>` | Run every gate |
-| `<reset>` / `<down>` | Reset or stop local services |
+| `npm ci && npx playwright install chromium` | Install pinned tools and dependencies (Node 24, see `.nvmrc`) |
+| `npm run dev` | Run locally |
+| `npm test` | Run tests (`npm run test:unit`, `npm run test:e2e`); `npm run typecheck` checks types |
+| `node checks/harness.mjs check` and `node checks/harness.mjs test` | Run every gate |
+| `npm run db:start` / `npm run db:reset` / `npm run db:stop` | Start, reset or stop local Supabase (needs Docker running) |
 
 ## Working rules
 
