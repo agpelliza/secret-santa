@@ -20,6 +20,10 @@ describe("supabase config", () => {
     expect(parsed.config.auth.enable_signup).toBe(false);
   });
 
+  it("expires email codes after 10 minutes", () => {
+    expect(parsed.config.auth.email.otp_expiry).toBe(600);
+  });
+
   it("allows no anonymous sign-ins", () => {
     expect(parsed.config.auth.enable_anonymous_sign_ins).toBe(false);
   });

@@ -14,3 +14,11 @@ findings:
     evidence: api.enabled was true over the public schema, and auth.enable_signup was true; supabase config push would write them to a linked project
     fix: Turned off api.enabled and auth.enable_signup, added tests/unit/supabase-config.test.ts to keep them off, and noted in the design that the server creates accounts with the admin API
     status: fixed
+  - reviewer: security
+    category: spec
+    severity: suggestion
+    location: docs/technical-design.md
+    summary: The design relied on Supabase's attempt limits for sign-in codes, but they count per IP address, and the app's server makes every verification call
+    evidence: supabase/config.jsonc limits token_verifications per IP, and otp_expiry was 3600 seconds, while the design has the server verify every code
+    fix: The design now has the app count wrong codes per email and per device, ending the code after 5 wrong tries; codes expire after 10 minutes, and a unit test keeps that setting
+    status: fixed
