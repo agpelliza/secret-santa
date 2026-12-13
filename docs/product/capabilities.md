@@ -25,7 +25,7 @@ the same pull request.
 | Guardian (*responsable*) | A participant who also plays for one or more dependents. |
 | Dependent (*a cargo*) | A participant who can't play alone. Has a name only; their guardian acts for them. |
 | Account | Sign-in with an email and a one-time code. Has a profile that carries over between games. |
-| Personal link | A private link to one participant's part of one game. Works on any device the participant opens it on. |
+| Personal link | A private link to one participant's part of one game. Works on the one device where the participant first confirms who they are. |
 | Joined | A participant has opened their personal link on a device, or accepted the game with an account. Dependents count as joined. Joining is all that is required. |
 | Profile | Free text a participant writes about themselves. Optional. |
 | Wish | A specific gift idea a participant adds. Optional. |
@@ -89,21 +89,26 @@ Signing in with an email, and what an account keeps.
 
 ### `personal-links`
 
-The private link each participant gets, and the devices it works on.
+The private link each participant gets, and keeping it to one device.
 
 - **Each participant has a personal link.** It opens that participant's part of
   one game without signing in. Opening it changes nothing until the person
   confirms who they are, so link previews and email scanners don't count.
   Scenarios: confirm the name; "this isn't me"; a preview opens the link.
-- **A link works on several devices** (D10). Each confirmed device is
-  remembered. Scenarios: reopen on the same device; open on a second device;
-  install the app after opening the link.
-- **Ask for a new link.** Someone locked out can ask the organizers for a new
-  one (S7). Scenarios: ask; organizers see the request.
-- **A new link replaces the old one** and signs out every device that used the
-  old one. Scenarios: old link stops working and says so; signed-out devices
-  are told; new link works.
-- **Organizers see each link's state:** not sent, sent, opened, new one asked
+- **A link works on one device** (D10): the first where the person confirms.
+  Scenarios: reopen on the same device; install the app after confirming; open
+  on a second device, which is told the link was already used and offered the
+  two ways forward; confirming inside a messaging app's built-in browser, which
+  is asked to open the link in the real browser first.
+- **Ask for a link for this device.** From the "already used" screen, the
+  person asks the organizers, saying whether they want another device or never
+  opened the link (S7). Scenarios: each reason; organizers see the request.
+- **Another link for another device.** The devices already in keep working.
+  Scenarios: send; it works on the new device only.
+- **A replacement link** when someone else used the link first. The old link
+  and the device that used it stop working. Scenarios: old link says so; the
+  other device is signed out; the new link works.
+- **Organizers see each link's state:** not sent, sent, used, new one asked
   for. Scenarios: one per state.
 - **Move to an account** (D13, S11). Someone using a link makes an account with
   the email the game has for them, and keeps the game. Their game profile becomes
@@ -274,8 +279,9 @@ Using the app from the phone's home screen.
 - **The app offers installation after something useful,** such as joining or a
   reveal, and remembers "not now".
 
-Installing keeps people signed in, through links or accounts; see
-[Identity](../technical-design.md#identity) in the technical design.
+Installing keeps people signed in on the same device, through links or
+accounts; see [Identity](../technical-design.md#identity) in the technical
+design.
 
 ## Changes, in order
 
@@ -287,7 +293,7 @@ Building starts after the technical design and the scaffold.
 |---|---|---|---|
 | C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in |
 | C2 | `create-game` | games (create, phases, home), participants (add, paste, invite) | An organizer creates a game and invites people |
-| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, on their devices |
+| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, one device each |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
 | C5 | `draw-and-reveal` | draw, notifications (draw email) | The draw runs and people see their recipient |
 | C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |

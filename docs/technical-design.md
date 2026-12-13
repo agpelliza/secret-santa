@@ -93,20 +93,35 @@ Both ways in end the same way: a **device session** the app issues itself.
   installed app, and from then on both hold the same token: whichever uses it
   second ends the session. A secret that never changes has no such problem, so
   installing the app keeps the person in.
-- **Personal links** (D10, revised 2026-12-13: a link works on several devices):
+- **Personal links: one link, one device** (D10, decided 2026-12-13):
   - each link carries a random token (128 bits), stored only as a hash;
   - opening the link changes nothing. It shows "¿Sos Ana?" first. Message apps
     and email scanners open links to build previews or check them, and must not
-    count as the person;
-  - tapping "Sí, soy yo" creates a device session for that participant on that
-    device, then removes the token from the address bar;
-  - the same link works on as many devices as the person opens it on;
-  - a new link revokes the old token and **every device session created from
-    it**. That is the way out if a link was forwarded by mistake.
-- **The trade-off:** anyone who gets someone's link can see their recipient.
-  The "¿Sos Ana?" screen says the link is personal. Organizers can send a new
-  link, which signs out every device. C3's specs decide whether participants
-  can also sign out other devices themselves.
+    use up the link;
+  - tapping "Sí, soy yo" claims the link for that device: it creates a device
+    session for the participant there, and removes the token from the address
+    bar. The device keeps working from then on, including as an installed app,
+    because the copied cookie carries the same secret;
+  - opening a claimed link anywhere else shows "Este link ya se usó en otro
+    dispositivo", with two ways forward: ask the organizers for a link for this
+    device, or create an account with an email, which works on any device;
+  - so someone who gets hold of a link after its owner used it sees nothing.
+- **More links for one participant:** organizers can send a participant a link
+  for another device. The participant's request says why, and the organizer's
+  action follows it:
+  - "I want it on another device": a new link is added, and the devices
+    already in keep working;
+  - "I never opened it": someone else claimed the link first, so the new link
+    replaces it and that device is signed out.
+
+  C3's specs settle the details.
+- **The remaining risk is built-in browsers.** WhatsApp, Instagram and the Gmail
+  app on iPhone can open links in their own browser, with cookies separate from
+  Safari's or Chrome's. Confirming there claims the link for that built-in
+  browser, and the person's real browser later sees "already used". The
+  confirmation screen detects the built-in browsers it can, and asks the person
+  to open the link in their browser first. Anyone caught out has the two ways
+  forward above.
 - **Accounts:** the person types their email, Supabase Auth sends a 6-digit code
   (not a magic link: on iPhone, links open in Safari, not the installed app), and
   the server verifies it. The app then creates its own device session and
@@ -127,8 +142,8 @@ and is deleted with it.
 |---|---|---|
 | `games` | Name, delivery date, budget range, language, retention, phase | |
 | `members` | A person in a game: name, optional email, role (organizer, co-organizer, participant), guardian, account once linked | Dependents are members with a guardian |
-| `links` | Token hash, state (not sent, sent, opened), "new link asked for" | One current link per member |
-| `sessions` | Device session hash, member or account, created, last used | Deleted on sign-out, on a new link, with the game or the account |
+| `links` | Token hash, state (not sent, sent, used), the device session that claimed it, "new link asked for" and why | A member can have several links, one per device |
+| `sessions` | Device session hash, member (through a link) or account, created, last used | Deleted on sign-out, when its link is replaced, with the game or the account |
 | `profiles` | Free text and wishes per member | Wishes as rows or a small JSON list; decided in C4 |
 | `account_profiles` | The profile an account carries to new games (D20) | Deleted with the account |
 | `exclusions` | Pairs of members, stored once | Guardian and dependent pairs are implied, not stored |
@@ -264,8 +279,8 @@ asymmetric signing keys from the start.
 | Updates the bot can't do | Majors that need code changes, and failing updates: the maintainer is notified (T7) |
 | Health check | A scheduled GitHub workflow calls `/api/health` each day: the app answers, the database answers, the daily job ran in the last 26 hours. GitHub emails the maintainer when it fails |
 | The watchers stopping | In a public repository GitHub switches off scheduled workflows after 60 days without activity, with no warning. So the two watch each other: the daily job checks the health check's last run through GitHub's API and emails the maintainer if it is more than 3 days old. See T8 |
-| Rehearsal | A scheduled workflow plays a whole game on production, then deletes it. See T9 |
-| Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days. Where it is kept depends on T8. A restore is practised each November |
+| Rehearsal | Monthly, a scheduled workflow plays a whole game on production, then deletes it. See T9 |
+| Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November |
 | Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
 | Abuse | Supabase's limits on sign-in codes; the outbox's daily budget; per-person and per-game limits |
 | Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
@@ -300,13 +315,16 @@ asymmetric signing keys from the start.
 
 Decided on 2026-12-13:
 
-- A personal link works on several devices; a new link signs out all of them
-  (revises D10).
+- One personal link, one device. A second device needs another link from the
+  organizers, or an account (D10).
 - Accounts remember each device; no new code until the person signs out.
 - A domain the maintainer owns, with a subdomain for this app (D8, T1).
 - Admins may see everything, each look recorded; organizers never see pairs
   (revises D2).
 - No email names a recipient.
+- One public repository for everything, with the daily job and the health
+  check watching each other (T8).
+- The rehearsal runs monthly (T9).
 
 Still open:
 
@@ -316,12 +334,10 @@ Still open:
 | T2 | Local Supabase runs in Docker, while `harness.yaml` says `local: native` | Keep the app native and run only Supabase in Docker. Change `local` if the harness counts that as compose |
 | T3 | A GitHub Actions workflow that runs the tests on pull requests (a CI change) | Yes; unattended updates depend on it |
 | T4 | Unattended merging of patch and minor updates (D17); needs a change to `docs/process.md` | Yes, once T3 exists |
-| T5 | Backups | Weekly, `age`-encrypted, kept 7 days; place per T8 |
+| T5 | Backups | Weekly, `age`-encrypted, kept 7 days as a workflow artifact |
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |
-| T8 | One public repository for everything, or a private "ops" repository for the health check, backups and rehearsal | One repository, with the daily job watching the health check (above), and encrypted backups as workflow artifacts. See the trade-off below |
-| T9 | How often the rehearsal runs | Monthly, so a breakage shows up months before the season, not days |
 
-### T8: one repository or two
+### T8: one repository or two (decided: one)
 
 | | One public repository | Plus a private ops repository |
 |---|---|---|
@@ -330,7 +346,7 @@ Still open:
 | Where things live | One place, all under the harness's gate and reviews | Two repositories; the ops one is outside the harness, with its own secrets and updates |
 | Cost | Free | Free (private repositories get 2,000 Actions minutes a month; this needs about 60) |
 
-### T9: what the rehearsal is for
+### T9: what the rehearsal is for (decided: monthly)
 
 CI tests run against a local database and catch emails locally, so they can't
 see what breaks only in production: a provider retiring keys or changing a

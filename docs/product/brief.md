@@ -142,8 +142,8 @@ recipient. The specs should check whether the app offers that directly.
   one. Organizers and co-organizers can see that the draw ran, not who drew
   whom. Admins can see everything, to solve unusual cases, and each look is
   recorded (D2).
-- A personal link is as good as a password for its game. It works on any
-  device it is opened on; a new link signs all of them out (D10).
+- A personal link is as good as a password for its game, so it works on one
+  device only: the first one where the participant confirms who they are (D10).
 - Each game and all its data are deleted a set time after its delivery date. The
   default is one year.
 - Admin analytics come from the app's own data, in aggregate. No third-party
@@ -203,7 +203,7 @@ These are starting points (*Proposed*), not decisions:
 | D6 | Languages | Spanish (Argentina) by default, English as the alternative, chosen by each person. |
 | D7 | Game dates and data retention | Every game has a gift delivery date, which can be extended. A game and all its data are deleted after a retention period; the default is one year. |
 | D9 | Admins and co-organizers | An admin manages the platform: analytics, general information, removing games, approving exceptions and other platform actions, defined later. A co-organizer helps run one game and can do everything the organizer can except delete it. |
-| D10 | Stopping peeks through a personal link | A link works on every device the participant opens it on, after they confirm who they are. If it reaches the wrong person, the organizer issues a new link, which disables the old one and signs out every device that used it. The organizer sees whether each link has been opened. (Revised 2026-12-13; it used to work on the first device only.) |
+| D10 | Stopping peeks through a personal link | A link works on one device: the first where the participant confirms who they are. Opening it without confirming, as link previews do, uses nothing up. Another device sees that the link was already used, and can ask the organizers for a link for that device, or the person can create an account, which works on any device. If someone else used the link first, the organizers' new link replaces it and signs that device out. The organizer sees whether each link has been used. (Refined 2026-12-13.) |
 | D11 | What a clue is | An anonymous message from a giver to their recipient, which the recipient sees in the game. |
 | D12 | Retention details | The period counts from the delivery date. The organizer can change it per game, between one month and two years. Nothing about the game remains in anyone's history after deletion. |
 | D13 | Moving from a personal link to an account | Someone with a personal link can make an account with the email the game has for them, and keep the game. |
