@@ -379,3 +379,67 @@ findings:
     evidence: 'The prototype trims; the design says nothing'
     fix: 'Spaces anywhere in a code are ignored; new scenario code-pasted-with-spaces'
     status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:126
+    summary: 'Design claims the emailed code can''t sign in after a failure following the send, but with an earlier live codes row it can. A send that times out also gives a still-valid earlier code 5 more tries.'
+    evidence: 'The codes row holds only sent_at, tries and the Auth user id, and Auth checks the code. Auth cancels the earlier code on a resend, so after a resend whose second transaction fails, take_try answers ok on the earlier row and Auth accepts the new code. On a timeout, code_sent resets tries to 0 even if Auth never sent, giving the earlier code 5 fresh tries. Task 7.2 tests this only with a fake Auth.'
+    fix: 'Either make the design deliver the spec or change the spec. Design option: on ok, mark the codes row as replacing in the first transaction, so take_try refuses tries while it is marked; undo_code clears the mark; a failure after the send leaves it marked; on an unknown send, carry over the earlier tries used. Add a database test that drives the real functions through this sequence.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:282
+    summary: 'Nothing says what happens when a code is submitted after the 15-minute sign-in cookie has expired, which is how real users reach "Code step after 15 minutes". The tests can''t reach that path.'
+    evidence: 'The cookie and code_step''s window start together, so a real submit after 15 minutes arrives without the cookie and the server doesn''t know the email. Commit febaa18 removed the sentence that covered this. Tests move time in the database, so the cookie-gone path is never exercised.'
+    fix: 'State that any code-step action arriving without the sign-in cookie shows the empty email step with "Pasó mucho tiempo. Escribí tu email de nuevo." Have the test for code-step-after-15-minutes also delete the cookie in Playwright. Optionally give the cookie a longer Max-Age than the server window.'
+    status: open
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:325
+    summary: 'The error page''s "Reintentar" calls reset(), which in Next.js 16.5 does not fetch the page again, so it can''t deliver "a Reintentar button that reloads it"'
+    evidence: 'The pinned Next.js 16.5.1 docs (error.md) say reset() re-renders without re-fetching, while retry() re-fetches and re-renders, stable since v16.3.0.'
+    fix: 'Use the error boundary''s retry() in error.tsx and global-error.tsx. Make the test for failure-while-opening-a-page restore the database, tap "Reintentar", and check that My games renders.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:143
+    summary: '"A failure before any email is sent SHALL NOT ... use up a limit" can''t hold when the database fails after begin_code commits, because the undo needs that same database'
+    evidence: 'begin_code commits a pending request that counts. If the database then fails, undo_code fails too, and the request stays. A user created in step 3 is deleted only on the send-failed branch. The 2-minute rule''s effect is unclear, since pending requests already count.'
+    fix: 'Change the requirement and scenario so that if the app can''t undo a pending request, the request counts, and nothing is counted when the first transaction itself fails. State what the 2-minute rule changes, and that an Auth user created before such a failure is left for prune_unverified.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:149
+    summary: '"Every button that sends a form SHALL NOT send it twice" and the Pressing twice scenario can''t hold before the page''s JavaScript loads, which the design explicitly supports'
+    evidence: 'useFormStatus disables the button only after hydration, so a double tap on a plain form before then counts two tries.'
+    fix: 'Limit the requirement and scenario to a loaded page, or say that a second request arriving before then counts as a try.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md:48
+    summary: 'No mechanism is given for making the database fail on demand in the end-to-end test for failure-while-opening-a-page'
+    evidence: 'E2E tests share one database with one worker, so a failure left in place would break later tests.'
+    fix: 'Name the mechanism and how it is undone, for example revoking execute on session_account from app as postgres and granting it back in a finally block.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md:363
+    summary: 'Because harness test reuses a running Supabase stack, Auth config changes (templates, SMTP sender, raised limits) are silently not applied while a stack started earlier is still running'
+    evidence: 'supabase db reset reloads the schema but not Auth''s config, so a stack started before task 1.2 keeps the old settings.'
+    fix: 'In the env script or the setup, check the running Auth settings and stop with a clear message asking for npm run db:stop, or note in CLAUDE.md that Auth config changes need a restart of the stack.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md:62
+    summary: 'The privacy statement lists what Supabase Auth keeps but leaves out Resend''s copies of each code email (recipient address and code)'
+    evidence: 'docs/technical-design.md says Resend keeps copies of sent emails for some days, and every code email goes through Resend.'
+    fix: 'Add Resend''s retention of sent code emails to the proposal''s Privacy list, with its retention period on the free plan.'
+    status: open
