@@ -191,3 +191,94 @@ findings:
     evidence: The test setup didn't provide it
     fix: The app refuses code requests and checks without a key of at least 32 bytes; tests/support/env.mjs generates one per run; production gets one in the deployment chore; vitest.config.ts includes tests/db
     status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'A silent refusal replaces the email''s codes row, so an earlier real code stops working, against the spec'
+    evidence: 'design.md says silent stores a codes row as a real send would, which replaces the row'
+    status: open
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Tries against a silent code may not count toward the per-network wrong-code limit, which would show which emails have accounts'
+    evidence: 'Only take_try''s ok result is said to record a wrong event'
+    status: open
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'prune_unverified can delete an Auth user that a parallel request just created but hasn''t recorded yet'
+    evidence: 'The user id is stored only after the send succeeds'
+    status: open
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Nothing checks that the 1.5-second floor exceeds the slowest real path, and sending has no timeout'
+    evidence: 'The floor is tested only with a fake Auth'
+    status: open
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Anyone who knows an email can probe for a live code for free, use up its tries, or use up its hourly codes, locking the person out; the risk isn''t recorded'
+    evidence: 'take_try''s none, expired and used_up count nothing'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'That the earlier code still works after a failed send is tested only against a fake Auth'
+    evidence: 'Task 1.1 doesn''t check a failed /otp against real Auth'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'Tasks 1.5 and 1.6 build scenario behavior before those scenarios'' failing tests exist'
+    evidence: 'CLAUDE.md requires each scenario''s test to fail first'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'When the sign-in cookie is cleared, and which step /sign-in shows while it exists, is undefined; a shared device can show the previous person''s email'
+    evidence: 'The cookie is never said to be cleared on sign-in or sign-out'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'The app''s own failures (database down, failure after Auth accepted a code, unmapped Auth answers) are not covered'
+    evidence: 'Failure scenarios exist only for Auth and the email service'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/prototype.md
+    summary: 'No pending state for checking a code, resending or signing out, though each now takes at least 1.5 seconds'
+    evidence: 'Only the first send shows Mandando…'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'The 15-minute window lives only in the cookie''s expiry, and no task says how its scenarios are tested without waiting'
+    evidence: 'Tests move time in rows, which doesn''t age a browser cookie'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: 'Retention for counters and sessions holds only while the app is used, but is stated as fixed'
+    evidence: 'Old rows are deleted only inside begin_code and the session functions'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'harness test leaves the local database at main''s schema, because the red run resets it last'
+    evidence: 'All runs share one local Supabase'
+    status: open
