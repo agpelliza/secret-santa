@@ -443,3 +443,91 @@ findings:
     evidence: 'docs/technical-design.md says Resend keeps copies of sent emails for some days, and every code email goes through Resend.'
     fix: 'The proposal''s privacy list adds Resend''s copies of code emails, kept 30 days on every plan per Resend''s documentation, to be confirmed on the account by the deployment chore'
     status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:99
+    summary: 'The rule for wrong tries fails open. Any Auth answer to a wrong code other than otp_expired gives the try back, and the network''s failed check too, so a change in Auth''s error code would silently remove the 5-try and 30-per-network limits.'
+    evidence: 'Spec: an unexpected answer means the try doesn''t count. design.md: only otp_expired is a wrong try, and give_back_try undoes the try and the failed check. Supabase upgrades hosted Auth without asking, and the app runs unattended.'
+    fix: 'Fail closed. Give the try back only for no answer, 5xx and 429. Count every other 4xx (and any unexpected body) as a wrong try, or at least keep its failed check for the network. Log unexpected answers. Add a unit scenario: Auth answers a 4xx with an unknown error code, and the try counts.'
+    status: open
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:287
+    summary: 'Nothing says what happens when signing out fails. A failed "Cerrar sesión en todos los dispositivos" could delete this device''s cookie and show the home page while the other sessions, including a stolen cookie, stay valid.'
+    evidence: 'The Sign out requirement and design.md give no order or failure path; the prototype has no sign-out error state. Signing out everywhere is the only way to end a stolen cookie.'
+    fix: 'Add a requirement and scenario: if deleting the session rows fails, the app keeps the cookie, stays on My account, and shows "Algo salió mal. Probá de nuevo en unos minutos." Delete the cookie only after the rows are deleted. Add the state to the prototype and a test to task 7.1 or 7.2.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:143
+    summary: 'App failures while checking a code have no scenario. The requirement''s general rule, read literally, makes the live code stop working after such a failure, and the design does something else.'
+    evidence: 'The Failures requirement''s "no code for that email SHALL sign in" covers checking too. The design covers only a failure after Auth accepted, not take_try or give_back_try failing. The prototype''s code-oops state maps to no coverage row.'
+    fix: 'Limit the "no code SHALL sign in" rule to asking for a code. Add scenarios for checking: the database fails before the try is counted (the tries don''t change), and the database fails while giving a try back (say whether the try stays counted). Map them to the code-oops state, and add them to task 7.2.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/prototype.md:41
+    summary: 'The spec doesn''t say which step the app shows after a failure on its side while asking for a code. The prototype puts a failed "Mandame otro código" on the email step, which makes the scenario''s "then typing the earlier code" impossible.'
+    evidence: 'Coverage maps failure-that-can-t-be-undone and failure-after-the-code-was-sent to "Algo salió mal (paso 1)", but the first starts on the code step. The design doesn''t say what the sign-in cookie holds after code_sent fails.'
+    fix: 'State in the Failures requirement that the app stays on the step it was asked from, as for "Email can''t be sent", and say what the sign-in cookie holds after each failure. Map the resend failures to a code-step "Algo salió mal" state in the prototype.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:30
+    summary: 'Two SHALLs in the same spec contradict each other about a failed request for another code.'
+    evidence: 'Line 30-31: a request for another code that fails SHALL leave the earlier code as it was. The Failure that can''t be undone scenario: typing the earlier code shows "Este código venció".'
+    fix: 'Narrow line 30-31 to "that is refused, or that the email service fails to send," or add "except as in Failures on the app''s side".'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:119
+    summary: 'Step 3 creates the Auth user but has no outcome for that call failing, timing out, or rejecting an address the app''s simple check let through. The capability map''s "email typed wrong" case could end in a misleading "try again in a few minutes".'
+    evidence: 'Step 4 maps only the send''s answers. Email validation is deliberately simple and "Auth decides the rest", but no scenario covers Auth refusing the address. Recording the id is a database write outside both transactions.'
+    fix: 'Say how the admin create''s answers are read: invalid address → the incomplete-email message, other error → "can''t be sent" with undo_code, timeout → undo_code with the user left for prune_unverified. Do the same for a failure while recording the id. Add a unit scenario for Auth refusing an address.'
+    status: open
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:299
+    summary: 'Nothing protects the sign-in cookie''s integrity, and code checks aren''t tied to the device that asked for the code. Anyone can set the cookie to someone else''s email, try codes against their live code without sending them an email, and learn from the answer whether that email asked for a code in the last 15 minutes.'
+    evidence: 'The cookie holds the email, unsigned. With a forged cookie, "Pasó mucho tiempo", "Este código venció" and "Ese código no es correcto" reveal recent sign-in activity, which the accepted risks don''t cover, and spending a live code''s tries needs no email to warn the person.'
+    fix: 'Put a random value in the sign-in cookie with each code request, keep its hash on the codes row, and have take_try answer "Pasó mucho tiempo" without calling Auth when they differ. Or sign the cookie with a server key and record this risk as accepted by the maintainer. Either way, state the cookie''s integrity in the design.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md:8
+    summary: 'Some tasks build a scenario''s behavior before that scenario''s failing test exists, against "Test first".'
+    evidence: 'Task 1.6 builds pending buttons, the behavior of pressing-twice, tested in 7.2. Task 3.1 implements begin_code, which checks every limit, before tasks 5.1-5.3 write the limits'' failing tests. The gate''s red proof runs against main, so it won''t catch this.'
+    fix: 'Move pending buttons from 1.6 into 7.2, or move pressing-twice''s failing test before 1.6. Say in 3.1 that begin_code starts with no limits, and that each limit is added in its 5.x task after its test fails.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md:36
+    summary: 'The proposal says the product name lives only in the messages file, but the design also puts it in the email template and in the SMTP sender settings.'
+    evidence: 'proposal.md: it lives only in the messages file. design.md: also in the email template. Task 1.2 sets the SMTP sender name.'
+    fix: 'List every place the name appears (messages, template, the SMTP sender name in supabase/config.jsonc and on the hosted project).'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'Task 8.1 updates docs/technical-design.md only for the network limits, the daily split and the accepted risks. Other statements there become false with this change.'
+    evidence: 'technical-design.md:152 (account created on first use with the admin API), :157 (Auth holds only accounts) and :309 (Abuse: per email and device; Supabase''s limits) no longer hold.'
+    fix: 'Name these lines in task 8.1: Auth users before an account and their pruning, and the Abuse row.'
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md:58
+    summary: 'The proposal and process require a security review, but no task schedules it.'
+    evidence: 'proposal.md says a security review is required; docs/process.md says sensitive lanes get one; task 9.1 says only "the code review".'
+    fix: 'Change 9.1 to "the code review, including the security reviewer".'
+    status: open
