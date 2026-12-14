@@ -13,10 +13,18 @@ against a real local Supabase.
 - Signing in: type an email, receive a 6-digit code by email, type the code. The
   first verified code for an email creates its account. No passwords, no sign-in
   links in emails.
-- Limits that stop guessing and email abuse: 5 wrong tries per code, codes valid
-  for 10 minutes, a wait between codes for one email, hourly limits per email and
-  per network address, and at most 30 code emails a day across the app (the free
-  email plan allows about 100, and game emails need the rest).
+- Limits that stop guessing and email abuse:
+  - 5 tries per code, counted as they're made;
+  - codes valid for 10 minutes;
+  - a wait between codes for one email;
+  - hourly limits per email and per network address (an IPv4 address or an IPv6
+    /64 block).
+- A daily budget for code emails, since the free email plan allows about 100 a day
+  and game emails need the rest:
+  - at most 30 a day across the app;
+  - at most 20 of those to emails with no account yet, so someone flooding the app
+    can block new sign-ups for a day, but never existing accounts (decided
+    2026-12-14).
 - Remembered devices: a device stays signed in, with no new code, until the
   person signs out, or until it goes unused for more than 400 days.
 - Signing out of this device, or of every device at once.
@@ -50,10 +58,16 @@ None. These are the first specs.
   - All limits are enforced on the server.
   - A security review is required (auth, personal data, new dependencies).
 - **Privacy:**
-  - The app keeps only the account's email, its device sessions, and short-lived
-    counters for the limits.
-  - Counters store keyed hashes of emails and network addresses, never the values,
-    and are deleted after 24 hours.
+  - The app keeps only the account's email, its device sessions, and counters for the limits.
+  - Counters store keyed hashes of emails and network addresses, never the values.
+  - A refused request keeps no trace of the email it was for.
+  - Kept for:
+    - counters: 24 hours;
+    - device sessions: until signed out, or 400 days unused;
+    - Supabase Auth's copy of an email that never signed in: until a day after its
+      last code. Removal runs with each code request until the daily job exists.
+  - Supabase Auth also keeps each account's email and sign-in times, for as long as
+    the account exists. Its audit log is cleared after 24 hours.
   - No analytics, no third-party scripts.
 - **Accessibility:** WCAG 2.2 AA.
   - Errors are announced and tied to their field.
@@ -61,8 +75,9 @@ None. These are the first specs.
   - Every touch target is at least 44 × 44 px.
   - Everything works by keyboard.
   - An automated accessibility check runs on every page in the end-to-end tests.
-- **Scale and speed:** a few hundred accounts. Each page answers in under a second
-  on a phone connection, from São Paulo.
+- **Scale and speed:** a few hundred accounts. The speed target (each page answers
+  in under a second on a phone connection) is measured on the first deployment, in
+  the deployment chore, since this change deploys nothing.
 
 ## Cost
 

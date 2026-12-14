@@ -1,0 +1,113 @@
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The 5-tries and per-network wrong-code limits could be passed by sending guesses in parallel, because a try was counted only after Auth answered
+    evidence: check_code read the count before any wrong_code call wrote to it, and only begin_code was under a lock
+    fix: take_try locks the email's codes row and spends the try before Auth is asked, giving it back only when Auth can't be reached; begin_code resets tries for each new code; new scenarios accounts/sign-in-with-the-code#tries-sent-at-the-same-time and accounts/ask-for-a-sign-in-code#new-code-new-tries, with a database test on concurrent connections
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: One network address could use up the whole day's 30 code emails in about a minute, blocking sign-in for everyone for 24 hours
+    evidence: 30 codes per network per hour equalled the daily cap, and the other limits count per email
+    fix: The maintainer chose to split the budget (2026-12-14). At most 20 codes a day go to emails with no account, so at least 10 stay for existing accounts; the per-network limit is now 10 an hour; new scenarios for both shares, and the remaining risk is recorded in the design
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Cleaning up unverified Auth users could delete a user whose code was just sent, and needed Auth calls the design didn't name
+    evidence: Age was measured from the user's creation, not from their latest code
+    fix: prune_unverified deletes only users with no account and no code in the last 24 hours, never the one signing in, through a definer function on auth.users; the admin delete call is named; a database test covers a recent code being spared
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The design didn't say the Auth user is created only after the limits pass, so refused requests could store strangers' emails
+    evidence: No order between creating the Auth user and begin_code was given
+    fix: The design gives the order of a code request (limits first, then the Auth user, deleted again if sending fails); scenario accounts/limits-on-sign-in-codes#refused-requests-keep-nothing with a database test
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: The privacy claim wasn't delivered, since codes rows, unused sessions and unverified Auth users had no time limit
+    evidence: Only code_events was purged
+    fix: begin_code also deletes codes older than 24 hours, start_session deletes sessions unused for 400 days, and pruning also clears Auth's audit log after 24 hours; the proposal now states each retention period and the Auth-side data, including that pruning waits for code requests until the daily job exists
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: The texts for 1 try left and for the fifth wrong try were not defined
+    evidence: Only "Te quedan 4 intentos." was specified
+    fix: New scenarios accounts/sign-in-with-the-code#last-try-left and accounts/sign-in-with-the-code#fifth-wrong-try with exact text, prototype states for both, and ICU plurals in the design
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: Nothing said what happens when Auth fails while a code is being checked, which could use up tries
+    evidence: Only sending had a failure scenario
+    fix: New scenario accounts/sign-in-with-the-code#code-can-t-be-checked; the design reads 429, 5xx and timeouts as "can't be checked" and gives the try back; a unit test with a fake Auth
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The code step's behavior without the sign-in cookie was undefined, the cookie's attributes were incomplete, and the sign-in page wasn't no-store
+    evidence: The cookie was only HttpOnly with 15 minutes, and no-store covered signed-in pages only
+    fix: New scenario accounts/ask-for-a-sign-in-code#code-step-after-15-minutes; the cookie is __Host-sign-in, HttpOnly, Secure, SameSite=Lax; /sign-in is sent with private, no-store
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: Network address wasn't defined for IPv6, so one person could use a whole /64 to get past the per-network limits
+    evidence: The design read x-real-ip as it came
+    fix: The spec defines a network address as the IPv4 address or the IPv6 /64 prefix; new scenario accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block and a unit test for the grouping
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The planned tests.setup called a script that exists only on the branch, so the gate's red run on main's code would fail at setup and red proof would be weak
+    evidence: npm run db:env exited 1 in a clone with main's package.json
+    fix: The setup runs tests/support/env.mjs, which the gate carries into main's code with the tests; task 1.4 checks that harness test reports strong red proof
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: My games required listing the account's games, which this change doesn't build or test
+    evidence: The proposal says C2 adds games to it
+    fix: The requirement now covers only landing there, the link to My account and the empty state; C2 will modify it
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/localization/spec.md
+    summary: '"Is in Spanish" was not an observable outcome'
+    evidence: No exact text or other criterion was given
+    fix: The scenarios now give each page's heading and the email's subject and body text; the code email scenario gives exact sender, subject and body text
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Redirecting signed-in devices from the home page conflicted with public pages being static, and the design didn't say how
+    evidence: The proxy didn't touch the database, and no redirect method was given
+    fix: The proxy redirects on the session cookie being present, so the home page stays static; /games and /account delete an invalid cookie before redirecting to /sign-in, so it can't loop
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: The speed target couldn't be measured in a change that deploys nothing
+    evidence: No task or verification step measured it
+    fix: The target moves to the deployment chore, which measures it on the first deployment
+    status: fixed

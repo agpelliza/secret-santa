@@ -18,18 +18,28 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/ask-for-a-sign-in-code#incomplete-email | Email incompleto |
 | accounts/ask-for-a-sign-in-code#code-email-content | El email con el código |
 | accounts/ask-for-a-sign-in-code#ask-for-another-code | Otro código mandado |
+| accounts/ask-for-a-sign-in-code#new-code-new-tries | Otro código mandado, then Código incorrecto (4 tries left again) |
 | accounts/ask-for-a-sign-in-code#change-the-email | "Usar otro email" on any code state returns to the email step, filled in |
+| accounts/ask-for-a-sign-in-code#code-step-after-15-minutes | Volver después de 15 minutos |
 | accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case | Not a screen: the address is shown in lower case on the code step and in Mi cuenta |
 | accounts/sign-in-with-the-code#correct-code | Esperando el código, then "Mis juegos, vacío" |
 | accounts/sign-in-with-the-code#wrong-code | Código incorrecto |
+| accounts/sign-in-with-the-code#last-try-left | Queda 1 intento |
+| accounts/sign-in-with-the-code#fifth-wrong-try | Quinto intento, o más |
 | accounts/sign-in-with-the-code#not-six-digits | No son 6 números |
 | accounts/sign-in-with-the-code#expired-code | Código vencido |
-| accounts/sign-in-with-the-code#too-many-wrong-tries | Demasiados intentos |
+| accounts/sign-in-with-the-code#tries-sent-at-the-same-time | Not a screen: each answer is "Quinto intento, o más" or "Código incorrecto" |
+| accounts/sign-in-with-the-code#too-many-wrong-tries | Quinto intento, o más |
+| accounts/sign-in-with-the-code#code-can-t-be-checked | No se pudo revisar |
 | accounts/limits-on-sign-in-codes#too-soon-for-another-code | Otro código, demasiado pronto |
 | accounts/limits-on-sign-in-codes#too-many-codes-for-one-email | 5 códigos en una hora |
 | accounts/limits-on-sign-in-codes#too-many-requests-from-one-network | Muchos pedidos desde esta conexión |
+| accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network | Muchos códigos mal desde esta conexión |
+| accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Cupo diario agotado |
+| accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share | Not a screen: Paso 1 "Vacío", then "Esperando el código" |
 | accounts/limits-on-sign-in-codes#daily-email-budget-used-up | Cupo diario agotado |
+| accounts/limits-on-sign-in-codes#refused-requests-keep-nothing | Not a screen |
 | accounts/limits-on-sign-in-codes#email-can-t-be-sent | No se pudo mandar |
 | accounts/remember-the-device#reopen-the-app | Not a screen: lands on "Mis juegos, vacío" |
 | accounts/remember-the-device#back-after-months | Not a screen: lands on "Mis juegos, vacío" |
@@ -49,7 +59,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 - **States:**
   - Empty: the email step, and My games with no games.
   - Loading: "Mandando…", while the code is being sent.
-  - Error: every limit, a wrong or expired code, too many tries, and sending failing.
+  - Error: every limit, a wrong or expired code, the last try, too many tries, a code that can't be checked, a sign-in started too long ago, and sending failing.
   - Success: "Te mandamos otro código", and landing on My games.
 - **Sizes:**
   - Phone at 375 px wide, which also works at 320 px.
