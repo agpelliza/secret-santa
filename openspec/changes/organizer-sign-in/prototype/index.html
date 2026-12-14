@@ -130,8 +130,12 @@ const STATES = [
     ["code-tries", "Quinto intento, o más", { screen: "code", email: EMAIL, codeErr: "Probaste demasiadas veces con este código. Pedí uno nuevo." }],
     ["code-network", "Muchos códigos mal desde esta conexión", { screen: "code", email: EMAIL, codeErr: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
     ["code-unchecked", "No se pudo revisar", { screen: "code", email: EMAIL, codeErr: "No pudimos revisar el código. Probá de nuevo en unos minutos." }],
-    ["code-resent", "Otro código mandado", { screen: "code", email: EMAIL, notice: "Te mandamos otro código. El anterior ya no sirve." }],
+    ["code-resent", "Otro código mandado", { screen: "code", email: EMAIL, notice: "Te mandamos otro código. Usá el último que te llegue." }],
     ["code-soon", "Otro código, demasiado pronto", { screen: "code", email: EMAIL, notice: "Esperá un minuto para pedir otro código." }],
+    ["code-hour", "Otro código, 5 en una hora", { screen: "code", email: EMAIL, notice: "Ya pediste varios códigos. Probá de nuevo en una hora." }],
+    ["code-net", "Otro código, muchos pedidos desde esta conexión", { screen: "code", email: EMAIL, notice: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
+    ["code-daily", "Otro código, cupo diario agotado", { screen: "code", email: EMAIL, notice: "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." }],
+    ["code-fail", "Otro código, no se pudo mandar", { screen: "code", email: EMAIL, notice: "No pudimos mandar el código. Probá de nuevo en unos minutos." }],
     ["mail", "El email con el código", { screen: "mail" }],
   ]],
   ["Con sesión", [
@@ -176,7 +180,7 @@ const V = {
 
   code: () => `${header("Ingresar", { back: "email" })}<main>
     <h1 class="big" tabindex="-1">Escribí el código que te mandamos</h1>
-    <p class="muted">Lo mandamos a <b>${esc(S.email)}</b>. Vence en 10 minutos. Si no llega, revisá el correo no deseado.</p>
+    <p class="muted">Lo mandamos a <b>${esc(S.email)}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde.</p>
     ${S.notice ? `<p class="note ${S.notice.startsWith("Te mandamos") ? "ok" : "stop"}" role="status">${S.notice}</p>` : ""}
     <form id="codeForm" novalidate class="field code">
       <label for="code">Código de 6 números</label>
@@ -247,7 +251,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.go) { reset(); S.screen = b.dataset.go; S.current = null; return render(); }
   const act = b.dataset.act;
-  if (act === "resend") { reset(); S.notice = "Te mandamos otro código. El anterior ya no sirve."; }
+  if (act === "resend") { reset(); S.notice = "Te mandamos otro código. Usá el último que te llegue."; }
   if (act === "signout") { reset(); S.screen = "home"; }
   if (act === "ask-all") S.dialog = true;
   if (act === "cancel") S.dialog = false;

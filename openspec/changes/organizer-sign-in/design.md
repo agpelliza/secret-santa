@@ -69,14 +69,28 @@ How Auth's answers are read:
 
 1. The address is trimmed, lower-cased and checked.
 2. `has_account(email)` says whether it has an account.
-3. `begin_code` checks every limit, in the spec's order.
-   - **If it refuses,** nothing is stored about the email. Only the network
-     address's keyed hash is counted.
-4. Only now does the app find the Auth user (through `auth_user_id(email)`), or
-   create one.
-5. Auth sends the code.
-6. **If sending fails,** `undo_code` removes the request's record, and a user
-   created in step 4 is deleted. A failure uses up no limit.
+3. `begin_code` checks every limit, in the spec's order, and answers one of:
+   - **`refused`**, with the limit. Nothing about the email is stored; only the
+     network address's keyed hash is counted.
+   - **`silent`**: the email has no account and the new emails' daily share is
+     used up. The app stores the keyed hashes it would store for a real send,
+     including a `codes` row marked `silent`, so later tries are counted the same
+     way. It creates no Auth user and sends nothing.
+   - **`ok`**: the request is recorded as pending, carrying the email's keyed hash.
+4. On `ok`, the app finds the Auth user (through `auth_user_id(email)`), or creates
+   one, and Auth sends the code.
+5. If Auth sends it, `code_sent` replaces the email's `codes` row: a fresh
+   `sent_at`, 0 tries used, and the Auth user id.
+6. If sending fails, `undo_code` deletes the pending record, and a user created in
+   step 4 is deleted. The earlier `codes` row was never touched, so an earlier code
+   keeps its tries and expiry, and a failure uses up no limit.
+7. Whatever the outcome, `sent`, `silent` or `refused`, the response is held until
+   at least 1.5 seconds after the request arrived. The time taken then doesn't show
+   whether Auth had to create a user, or whether anything was sent at all.
+
+Steps 3–7 are the same for the first code and for "Mandame otro código". Both set
+the `__Host-sign-in` cookie again on `sent` and `silent`, so the 15 minutes
+restart from the latest code.
 
 ### Database access: the `postgres` driver and an `app` role
 
@@ -98,10 +112,10 @@ Schema `app`, created by the first migration:
 
 | Table | Holds | Reached by `app` through |
 |---|---|---|
-| `accounts` | Auth user id, email (lower case), created | RLS: own row only |
+| `accounts` | Auth user id (unique), email (lower case, unique), created | `sign_in`; then RLS: own row only |
 | `sessions` | id, SHA-256 of the secret, account, created, last used | the definer functions below; RLS lets an account delete its own rows |
-| `codes` | keyed hash of the email, Auth user id, when the latest code was sent, tries used | definer functions only |
-| `code_events` | kind (asked, wrong), keyed hash of the network address, keyed hash of the email (only for codes actually sent), whether the email had an account, time | definer functions only |
+| `codes` | keyed hash of the email, Auth user id (none when silent), when the latest code was sent, tries used, silent or not | definer functions only |
+| `code_events` | kind (refused, pending, sent, silent, wrong), keyed hash of the network address, keyed hash of the email (never on refusals), whether the email had an account, time | definer functions only |
 
 The functions run as their owner (`security definer`) with a fixed `search_path`,
 and `app` may only execute them:
@@ -113,24 +127,32 @@ and `app` may only execute them:
   - one global lock for the daily counts, so two requests can't both take the last
     email.
 
-  On `ok` it:
-  - records the request;
-  - upserts `codes` with a fresh `sent_at`, and `tries_used` set to 0, so a new code
-    gets 5 new tries.
-
-  Every call also deletes `code_events` and `codes` rows older than 24 hours, and
-  runs `prune_unverified`.
-- **`attach_user(email_key, user_id)`** records the Auth user id on the `codes` row
-  once step 4 has found or created it.
-- **`undo_code(...)`** removes what `begin_code` and `attach_user` recorded, so a
-  failure doesn't use up any limit.
+  Pending and completed sends both count toward the limits. Every call also deletes
+  `code_events` and `codes` rows older than 24 hours, and runs `prune_unverified`.
+- **`code_sent(email_key, user_id)`** marks the pending request as sent, and
+  replaces the `codes` row as step 5 says.
+- **`undo_code(...)`** deletes the pending request only.
+- **`sign_in(user_id, email)`** creates the account if there is none and returns its
+  id:
+  - `accounts` is unique on the Auth user id and on the email;
+  - it inserts `on conflict do nothing`, then selects;
+  - so two devices verifying the first code at once get the same account.
 - **`take_try(email_key, network_key)`** runs before the app asks Auth. It locks the
-  email's `codes` row (`SELECT ... FOR UPDATE`) and returns `expired`, `used_up`,
-  `network` or `ok`. On `ok`, the same statement adds the try and records a `wrong`
-  event for the network. So tries are spent as they are made, and parallel tries
-  queue on the row lock.
-  - Supabase answers "expired" and "wrong" with the same error, so expiry comes from
-    the app's own clock, `codes.sent_at`.
+  email's `codes` row (`SELECT ... FOR UPDATE`), and returns one of:
+  - `network`, when the address has too many wrong codes. No try is counted.
+  - `none`, when there is no `codes` row (nothing asked in the last 24 hours, or the
+    sign-in cookie outlived its code). It is answered as an expired code, and Auth
+    isn't called.
+  - `expired` or `used_up`.
+  - `silent`, when the row is marked silent. The same statement counts the try, and
+    the app answers it as a wrong code, without calling Auth.
+  - `ok`. The same statement adds the try and records a `wrong` event for the
+    network.
+
+  So tries are spent as they are made, and parallel tries queue on the row lock.
+  Supabase answers "expired" and "wrong" with the same error, so expiry comes from
+  the app's own clock, `codes.sent_at`. Code checks are also held to the 1.5-second
+  minimum.
 - **`code_right(email_key, network_key)`**, after Auth accepts, deletes the `codes`
   row and that `wrong` event.
 - **`give_back_try(...)`**, when Auth can't be reached, undoes the try and the event.
@@ -146,6 +168,11 @@ and `app` may only execute them:
 
 Keyed hashes are HMAC-SHA256 with a server secret `LIMITS_KEY`. A leaked table
 then gives away neither emails nor addresses.
+- If the key is missing or shorter than 32 bytes, the app refuses every code
+  request and check with "can't be sent" or "can't be checked", and logs why.
+  Limits never run without a key.
+- `tests/support/env.mjs` generates a random key for each local and CI run.
+- Production gets one in the deployment chore.
 
 ### Network address
 
@@ -182,16 +209,26 @@ A unit test covers the grouping.
   server actions. Errors come back through `useActionState`. Plural messages use
   ICU plurals ("Te queda 1 intento." / "Te quedan {n} intentos.").
 - **Between the two steps:** the email is kept in a cookie `__Host-sign-in`:
-  `HttpOnly`, `Secure`, `SameSite=Lax`, 15 minutes. It is not in the address bar,
+  `HttpOnly`, `Secure`, `SameSite=Lax`, 15 minutes, set again with each code
+  sent or silently not sent. It is not in the address bar,
   so personal data never goes in URLs. A code step whose cookie is gone returns to
   the email step with the spec's message.
 - **Redirects without making public pages dynamic:**
   - The proxy, which never touches the database, redirects `/` and `/sign-in` to
     `/games` when a session cookie is present. The home page stays static, as the
     technical design asks.
-  - `/games` and `/account` check the session on the server. When the cookie's
-    session is invalid (revoked, or unused for 400 days), they delete the cookie and
-    redirect to `/sign-in`. So the redirect can't loop.
+  - `/games` and `/account` check the session on the server. A page can't change
+    cookies while it renders, so when the session is invalid (revoked, or unused for
+    400 days) they redirect to a route handler, `/session/expired`.
+  - That handler checks the session again:
+    - if it is valid after all, it redirects to `/games`;
+    - otherwise it deletes the cookie and redirects to `/sign-in`.
+
+    With the cookie gone, the proxy no longer redirects, so the device stays on
+    `/sign-in`. A link to the handler can't sign anyone out, because it only ever
+    deletes a cookie that is already invalid.
+  - An end-to-end test opens `/`, `/sign-in` and `/games` on a revoked device and
+    checks each ends on `/sign-in`, without a loop.
 - **Caching:** `/sign-in`, `/games` and `/account` are dynamic and sent with
   `Cache-Control: private, no-store`.
 - **Email validation:** a deliberately simple check (something@something.something,
@@ -225,7 +262,9 @@ same on the hosted project: there every call comes from one server address.
 - **Starting Supabase:** `harness.yaml`'s `tests.setup` and the CI workflow run
   `npx supabase start` (without Studio, Storage, Realtime, Edge Functions and
   analytics) and `npx supabase db reset`. Then `node tests/support/env.mjs` writes
-  `.env.local` from `supabase status`. The script lives under `tests/`, so the
+  `.env.local` from `supabase status`, with a fresh `LIMITS_KEY` and
+  `TRUST_PROXY_HEADERS=1`. `vitest.config.ts` includes `tests/db/` alongside
+  `tests/unit/`. The script lives under `tests/`, so the
   gate's red run carries it into main's code too, and red proof stays strong.
   Locally, `supabase start` reuses a running stack.
 - **Database tests:** Vitest, in `tests/db/`, connecting as `app` and as
@@ -233,7 +272,11 @@ same on the hosted project: there every call comes from one server address.
   - row-level security;
   - every function: limits, the daily split, expiry, tries, and the 400 days;
   - tries made at the same time, sent on separate connections at once;
-  - that a refused request leaves no trace of its email;
+  - two devices verifying the first code at once;
+  - a failed resend after 3 wrong tries, which keeps 2 tries left;
+  - a try with no `codes` row, which never reaches Auth;
+  - that every refusal leaves the stored state unchanged except the network counter;
+  - that a silent refusal stores no address and creates no Auth user;
   - that pruning spares a user whose code is recent.
 
   Time is moved by changing timestamps in the rows, not by waiting.
@@ -244,8 +287,9 @@ same on the hosted project: there every call comes from one server address.
   - Codes are read from the email catcher's API.
   - Each page also gets an automated accessibility check with
     `@axe-core/playwright`.
-- **Unit tests, with Auth answering errors:** "Email can't be sent" and "Code
-  can't be checked" are tested on the server actions with a fake Auth. Making real
+- **Unit tests, with Auth answering errors:** "Email can't be sent", "Another code
+  can't be sent" and "Code can't be checked" are tested on the server actions with a
+  fake Auth. So are the 1.5-second minimum and the missing `LIMITS_KEY`. Making real
   Auth fail on demand would need a second Supabase setup.
 - **Naming:** every scenario's test carries its id.
 - **The scaffold's home page test:** it keeps passing unchanged, because the home
@@ -269,11 +313,27 @@ and the dialog.
   a confirmation instead of a sign-in code, or `/verify` might need another type. It
   might also keep data the design doesn't clean (one-time tokens, audit log). → The
   first task checks all of this against local Auth before anything is built on it.
+- **Auth might not allow some of what the design relies on:**
+  - The subject might not be able to include the code. → The fallback is the subject
+    "Tu código para entrar", with the code only in the body. Code email content
+    changes to match, which needs a new approval.
+  - `postgres` might not be allowed to delete from the `auth` schema. → The fallback
+    is pruning through the admin API, and leaving the audit log to Supabase's own
+    retention. The proposal's privacy statement changes to match, which needs a new
+    approval.
+
+  Task 1.1 checks both.
 - **Shared network addresses:** families on one Wi-Fi, or carrier NAT in Argentina,
   share a network address. → 10 code requests an hour is plenty for a family. The
   numbers are constants in one migration, easy to change.
 - **Someone floods the app with new emails:** → They use up only the 20 codes a day
   for new emails. Existing accounts always have at least 10 left.
+  - New users that day see the code step, but no email arrives. The code step's hint
+    says to ask for another code later.
+  - This keeps every answer the same, so nobody can find out which emails have
+    accounts (decided by the maintainer, 2026-12-14).
+- **The minimum response time adds 1.5 seconds** to every code request and check.
+  → Acceptable for a step people do rarely, given remembered devices.
 - **Someone floods the app with known emails:** they need 2 or more network
   addresses and the emails of existing accounts. → It would block sign-ins for the
   rest of that day. Accepted: remembered devices mean most people don't need a code.

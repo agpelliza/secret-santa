@@ -20,7 +20,10 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/ask-for-a-sign-in-code#ask-for-another-code | Otro código mandado |
 | accounts/ask-for-a-sign-in-code#new-code-new-tries | Otro código mandado, then Código incorrecto (4 tries left again) |
 | accounts/ask-for-a-sign-in-code#change-the-email | "Usar otro email" on any code state returns to the email step, filled in |
+| accounts/ask-for-a-sign-in-code#another-code-refused | Otro código, demasiado pronto; Otro código, 5 en una hora; Otro código, muchos pedidos desde esta conexión; Otro código, cupo diario agotado |
+| accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent | Otro código, no se pudo mandar |
 | accounts/ask-for-a-sign-in-code#code-step-after-15-minutes | Volver después de 15 minutos |
+| accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes | Not a screen: "Otro código mandado", then "Mis juegos, vacío" |
 | accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case | Not a screen: the address is shown in lower case on the code step and in Mi cuenta |
 | accounts/sign-in-with-the-code#correct-code | Esperando el código, then "Mis juegos, vacío" |
 | accounts/sign-in-with-the-code#wrong-code | Código incorrecto |
@@ -36,7 +39,8 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/limits-on-sign-in-codes#too-many-requests-from-one-network | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network | Muchos códigos mal desde esta conexión |
-| accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Cupo diario agotado |
+| accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Not a screen of its own: looks exactly like "Esperando el código" |
+| accounts/limits-on-sign-in-codes#codes-typed-after-a-silent-refusal | Not a screen of its own: looks exactly like "Código incorrecto" |
 | accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share | Not a screen: Paso 1 "Vacío", then "Esperando el código" |
 | accounts/limits-on-sign-in-codes#daily-email-budget-used-up | Cupo diario agotado |
 | accounts/limits-on-sign-in-codes#refused-requests-keep-nothing | Not a screen |
@@ -49,6 +53,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/remember-the-device#signed-in-device-opens-sign-in | Not a screen: lands on "Mis juegos, vacío" |
 | accounts/sign-out#sign-out-of-this-device | Mi cuenta, "Cerrar sesión", then Inicio |
 | accounts/sign-out#sign-out-of-every-device | Confirmar cerrar en todos, "Cerrar en todos", then Inicio |
+| accounts/sign-out#the-other-device-afterwards | Not a screen: lands on Paso 1 "Vacío" |
 | accounts/sign-out#cancel-signing-out-everywhere | Confirmar cerrar en todos, "Cancelar" |
 | accounts/my-games#no-games | Mis juegos, vacío |
 | localization/spanish-argentina#pages-declare-spanish | Every screen (`lang="es-AR"`) |

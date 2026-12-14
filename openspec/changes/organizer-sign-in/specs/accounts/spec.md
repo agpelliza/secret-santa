@@ -22,10 +22,12 @@ signed in SHALL be taken from the home page to My games.
 Anyone SHALL be able to ask for a sign-in code by typing an email address. The app
 SHALL treat the address without surrounding spaces and without regard to letter
 case. It SHALL email a 6-digit code to that address, then ask for the code, showing
-where it was sent. The answer SHALL be the same whether or not an account exists
-for the address. Asking for a new code SHALL make any earlier code for that address
-stop working, and SHALL give the new code its own 5 tries. The code step SHALL
-remember the address for 15 minutes; after that, it SHALL return to the email step.
+where it was sent. Neither the answer nor how long it takes SHALL reveal whether an
+account exists for the address. A new code that is sent SHALL make any earlier code
+for that address stop working, and SHALL get its own 5 tries; a request for another
+code that is refused or fails SHALL leave the earlier code as it was. The code step
+SHALL remember the address for 15 minutes after the latest code was sent; after
+that, it SHALL return to the email step.
 
 #### Scenario: Valid email
 - **WHEN** a visitor types "ana@example.com" and taps "Mandame el código"
@@ -41,7 +43,7 @@ remember the address for 15 minutes; after that, it SHALL return to the email st
 
 #### Scenario: Ask for another code
 - **WHEN** a person on the code step taps "Mandame otro código" after the wait between codes has passed
-- **THEN** a new code is emailed, the app shows "Te mandamos otro código. El anterior ya no sirve.", and the earlier code no longer signs in
+- **THEN** a new code is emailed, the app shows "Te mandamos otro código. Usá el último que te llegue.", and the earlier code no longer signs in
 
 #### Scenario: New code, new tries
 - **WHEN** a person typed 3 wrong codes, asks for another code, and types a wrong code for the new one
@@ -51,9 +53,21 @@ remember the address for 15 minutes; after that, it SHALL return to the email st
 - **WHEN** a person on the code step taps "Usar otro email"
 - **THEN** the app returns to the email step with the address filled in, ready to edit
 
+#### Scenario: Another code refused
+- **WHEN** a person on the code step taps "Mandame otro código" and a limit refuses it
+- **THEN** the app stays on the code step and shows that limit's message, and the earlier code still signs in, with the tries it had left
+
+#### Scenario: Another code can't be sent
+- **WHEN** a person on the code step taps "Mandame otro código" and the email service fails
+- **THEN** the app stays on the code step and shows "No pudimos mandar el código. Probá de nuevo en unos minutos.", and the earlier code still signs in, with the tries it had left
+
 #### Scenario: Code step after 15 minutes
-- **WHEN** a person submits a code, or asks for another, more than 15 minutes after typing their email
+- **WHEN** a person submits a code, or asks for another, more than 15 minutes after the latest code was sent to them
 - **THEN** the app returns to the email step and shows "Pasó mucho tiempo. Escribí tu email de nuevo."
+
+#### Scenario: Another code restarts the 15 minutes
+- **WHEN** a person asks for another code 14 minutes after the first, and types the new code 3 minutes later
+- **THEN** the device is signed in
 
 #### Scenario: Same account whatever the letter case
 - **WHEN** a person signs in once as "ana@example.com" and later as " Ana@Example.COM "
@@ -113,14 +127,15 @@ of an IPv6 address. The app SHALL refuse to send a code, and say why, when:
 - 10 codes were asked for from the same network address in the last hour;
 - 30 wrong codes were typed from the same network address in the last hour (in this
   case it also refuses to check codes from that address, without counting a try);
-- the email has no account yet, and the app sent 20 codes to emails with no account
-  in the last 24 hours;
 - the app sent 30 code emails in the last 24 hours, across all emails.
 
-So at least 10 of each 24 hours' codes are always left for existing accounts. A
-refusal SHALL NOT send an email, and SHALL NOT store the address it was asked for.
-If the email can't be sent for any other reason, the app SHALL say so and ask the
-person to try again later.
+In addition, when the email has no account yet and the app sent 20 codes to emails
+with no account in the last 24 hours, the app SHALL send nothing but answer exactly
+as if it had sent a code, so the answer never reveals whether an account exists. So
+at least 10 of each 24 hours' codes are always left for existing accounts. A
+refusal SHALL NOT send an email, create an account or a sign-in record for the
+address, or store the address itself. If the email can't be sent for any other
+reason, the app SHALL say so and ask the person to try again later.
 
 #### Scenario: Too soon for another code
 - **WHEN** a code was sent to an email less than 60 seconds ago and another is asked for
@@ -144,7 +159,11 @@ person to try again later.
 
 #### Scenario: New emails' daily share used up
 - **WHEN** the app sent 20 codes to emails with no account in the last 24 hours, and an email with no account asks for a code
-- **THEN** the app shows "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." and sends nothing
+- **THEN** the app shows the code step exactly as when a code is sent, and sends nothing
+
+#### Scenario: Codes typed after a silent refusal
+- **WHEN** a person whose code was silently not sent types 6 digits
+- **THEN** the app answers exactly as for a wrong code, counting tries the same way
 
 #### Scenario: Existing accounts keep their share
 - **WHEN** the app sent 20 codes to emails with no account in the last 24 hours, and an email with an account asks for a code
@@ -155,12 +174,12 @@ person to try again later.
 - **THEN** the app shows "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." and sends nothing
 
 #### Scenario: Refused requests keep nothing
-- **WHEN** a code for an email with no account is refused by any limit
-- **THEN** the app keeps no record of that email address
+- **WHEN** a code for an email with no account is refused by any limit, silently or not
+- **THEN** no account or sign-in record is created for that address, and the address itself is stored nowhere
 
 #### Scenario: Email can't be sent
 - **WHEN** the email service refuses or fails to send a code
-- **THEN** the app shows "No pudimos mandar el código. Probá de nuevo en unos minutos.", stays on the email step, and the failed request uses up none of the limits
+- **THEN** the app shows "No pudimos mandar el código. Probá de nuevo en unos minutos.", stays on the step it was asked from, and the failed request uses up none of the limits
 
 ### Requirement: Remember the device
 A signed-in device SHALL stay signed in, with no new code, until the person signs
@@ -179,7 +198,7 @@ to My games.
 - **THEN** it is still signed in, and its 400 days start again from that visit
 
 #### Scenario: Unused for over 400 days
-- **WHEN** a device signed in and then went unused for 401 days, and is used again
+- **WHEN** a device signed in, went unused for 401 days, and then opens My games
 - **THEN** it is signed out and is taken to the sign-in page
 
 #### Scenario: Two devices
@@ -198,7 +217,9 @@ to My games.
 My account SHALL show the account's email and offer "Cerrar sesión", which signs out
 only this device, and "Cerrar sesión en todos los dispositivos", which first asks
 for confirmation and then signs out every device of the account, this one included.
-After signing out, the device SHALL show the home page.
+After signing out, the device SHALL show the home page. A device signed out from
+another device SHALL be taken to the sign-in page the next time it opens the home
+page, the sign-in page or any signed-in page, and SHALL then stay there.
 
 #### Scenario: Sign out of this device
 - **WHEN** a person signed in on two devices taps "Cerrar sesión" on one
@@ -207,6 +228,10 @@ After signing out, the device SHALL show the home page.
 #### Scenario: Sign out of every device
 - **WHEN** a person signed in on two devices taps "Cerrar sesión en todos los dispositivos" on one and confirms
 - **THEN** both devices are signed out, and the one used shows the home page
+
+#### Scenario: The other device afterwards
+- **WHEN** a device signed out from another device then opens the home page, the sign-in page and My games
+- **THEN** each time it ends on the sign-in page, which stays put
 
 #### Scenario: Cancel signing out everywhere
 - **WHEN** a person taps "Cerrar sesión en todos los dispositivos" and then "Cancelar"

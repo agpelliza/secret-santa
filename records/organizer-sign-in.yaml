@@ -111,3 +111,83 @@ findings:
     evidence: No task or verification step measured it
     fix: The target moves to the deployment chore, which measures it on the first deployment
     status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: The daily split let anyone find out whether an email has an account, by text after using up the new emails' share, and by timing of the extra Auth call
+    evidence: A new email was refused while an existing one got a code; Auth users were created only for new emails
+    fix: The maintainer chose identical answers (2026-12-14). When the new emails' share is used up, a new email gets the code step but nothing is sent, and later tries are answered as wrong codes; every code request and check takes at least 1.5 seconds; new scenarios for the silent refusal and the tries after it
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: /games and /account couldn't delete the cookie while rendering, so a revoked session would loop between /sign-in and /games
+    evidence: Next.js 16 doesn't allow setting cookies during Server Component rendering
+    fix: Invalid sessions redirect to the route handler /session/expired, which deletes the cookie only if the session is really invalid, then redirects to /sign-in; new scenario accounts/sign-out#the-other-device-afterwards, with an end-to-end test for the loop
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Nothing created or found the account after a code was verified, and two first sign-ins at once weren't handled
+    evidence: No function inserted into accounts, which the app role can't reach before it has a session
+    fix: A definer function sign_in inserts on conflict do nothing and selects, with accounts unique on Auth user id and email; a database test runs two at once
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: A failed resend could reset or lose the earlier code's tries, and a try with no codes row could reach Auth uncounted
+    evidence: begin_code reset the codes row before sending, and take_try had no answer for a missing row
+    fix: The codes row is replaced only after Auth sends (code_sent), and undo_code only removes the pending request; take_try answers none like an expired code without calling Auth; database tests for both
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: A resend didn't restart the 15 minutes, so a fresh code could be unusable
+    evidence: The window counted from typing the email
+    fix: The 15 minutes count from the latest code sent, the cookie is set again with each code; new scenario accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: What the code step shows when another code is refused or fails was undefined, beyond the 60-second wait
+    evidence: The prototype showed those messages only on the email step
+    fix: New scenarios accounts/ask-for-a-sign-in-code#another-code-refused and accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (stay on the code step, earlier code keeps working), with prototype states for each limit and the failure
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: '"Refused requests keep nothing" couldn''t pass for the per-email limits, which refuse because earlier sends were recorded'
+    evidence: Earlier sends leave a codes row, an Auth user and events
+    fix: The scenario now says a refusal creates no account or sign-in record for the address and stores the address itself nowhere; the database test compares state before and after each refusal
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: A device signed out elsewhere, or with an expired cookie, didn't behave as the spec said
+    evidence: The proxy redirects on the cookie being present, and browsers drop the cookie after 400 days
+    fix: The spec says a device signed out elsewhere lands on the sign-in page from any page; the 400-day scenario opens My games
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: Task 1.1 didn't check that the subject can include the code or that postgres may delete from the auth schema
+    evidence: The design relies on both
+    fix: Task 1.1 checks both, and the design names a fallback for each, needing a new approval
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Where LIMITS_KEY comes from, and what happens without it, was unstated
+    evidence: The test setup didn't provide it
+    fix: The app refuses code requests and checks without a key of at least 32 bytes; tests/support/env.mjs generates one per run; production gets one in the deployment chore; vitest.config.ts includes tests/db
+    status: fixed
