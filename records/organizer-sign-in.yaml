@@ -1,3 +1,6 @@
+evidence:
+  - what: 'Before approval, on spike/auth-checks (never merged), node spike-auth-checks.mjs against local Supabase with custom SMTP to the email catcher'
+    result: 'An admin-created user got a 6-digit code from /otp, and /verify with type email accepted it. A new code cancelled the earlier one, and a used code answered 403 otp_expired. Wrong codes also answer 403 otp_expired, and the right code still worked after one. A send with SMTP unreachable answered 500 unexpected_failure, and the earlier code stayed valid. /otp for an email with no user answered 422 otp_disabled. Mail arrived from "Amigo invisible <no-responder@amigo-invisible.test>" with subject "Tu código para entrar: 912099" and no link. /rest/v1 answered 503 while Auth worked. After logout, Auth kept no sessions, refresh tokens or one-time tokens. postgres (not a superuser) deleted audit log entries and the Auth user, whose identity went with it. Create took 125 ms, send 16 ms and verify 7 ms'
 findings:
   - reviewer: spec
     category: security
@@ -302,77 +305,77 @@ findings:
     location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
     summary: 'Nothing defines what happens when the app fails after Auth has already sent a code'
     evidence: 'Only failures before sending and after a code was accepted are covered'
-    fix: 'Add a scenario for a failure after the send: count it, say which step and message show, and how the emailed code becomes usable or is reported used up; narrow the no-limit rule to failures before the send'
-    status: open
+    fix: 'New scenario failure-after-the-code-was-sent: the request counts toward the limits and the emailed code doesn''t sign in; the requirement now separates failures before and after the send'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: blocking
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'Transaction boundaries around the Auth calls are contradictory: one rolled-back transaction versus pending rows that commit, a global lock held across slow calls, and an unbuildable ignore-a-second-submit rule'
     evidence: 'design.md says both that work rolls back and that pending sends count; pruning''s step is unstated'
-    fix: 'State which functions commit before each Auth call, which locks are held during it, which compensating call runs on any later failure, drop or replace the second-submit rule, and say pruning never runs on refusals'
-    status: open
+    fix: 'design.md states the transactions: none is held during an Auth call; begin_code and take_try commit first; undo_code, give_back_try or the best-effort cleanup follow each failure; the second-submit rule is dropped; pruning runs only on ok'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: blocking
     location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
     summary: 'Usar otro email and the back button contradict the rule that /sign-in shows the code step while it lasts, and resends don''t check the 15 minutes'
     evidence: '/sign-in shows the code step whenever the cookie and code_step allow it'
-    fix: 'Make Usar otro email a server action that ends the code step but keeps the address to pre-fill, update the requirement, and add the code_step check to resends'
-    status: open
+    fix: 'The sign-in cookie holds the step; Usar otro email and the header''s back button are server actions that set the email step, so reloads show it; resends check code_step first'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: blocking
     location: openspec/changes/organizer-sign-in/specs/localization/spec.md
     summary: 'The not-found and error pages fall back to Next.js''s English ones, and a database failure on My games or My account is undefined'
     evidence: 'src/app has no not-found or error pages, and Failures on the app''s side covers only codes'
-    fix: 'Add Spanish not-found and error pages with scenarios, prototype states and tasks'
-    status: open
+    fix: 'Spanish not-found, error and global-error pages; new scenarios page-not-found-in-spanish and failure-while-opening-a-page, with prototype states and tasks'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: blocking
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'Four facts about real Auth are left for task 1.1 after approval, each needing a new approval if wrong, against "no open questions"'
     evidence: 'design.md defers the failed-send, subject, auth-schema and sender-name checks'
-    fix: 'Run task 1.1''s checks before approval on a spike branch and settle the design on the results, or have the maintainer accept them as open'
-    status: open
+    fix: 'Ran the checks on spike/auth-checks against local Supabase before approval; all held, so design.md records the results and drops every fallback and re-approval caveat'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: suggestion
     location: openspec/changes/organizer-sign-in/specs/localization/spec.md
     summary: 'Which heading is meant is unclear, and My games and My account have no h1 in the prototype'
     evidence: 'The prototype titles those pages with an h2'
-    fix: 'Say each named text is the page''s h1, fix the prototype, and name the axe rule tags'
-    status: open
+    fix: 'Scenarios name the main heading (h1); the prototype gives every screen exactly one h1; design.md names the axe rule tags'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: suggestion
     location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
     summary: 'Whether refused requests count toward the network''s 10 an hour is unstated, and the 30-failed-checks refusal of a code request has no scenario'
     evidence: 'design.md counts the network on refusals'
-    fix: 'State whether refusals count, and add the scenario'
-    status: open
+    fix: 'Refusals count toward the network''s requests, now 20 an hour; new scenario code-request-after-many-failed-checks'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: suggestion
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'The shared-address risk treats carrier NAT like a family''s Wi-Fi'
     evidence: 'Carrier NAT shares one address among strangers'
-    fix: 'Restate the risk for carrier NAT and record whether the maintainer accepts it'
-    status: open
+    fix: 'The risk now covers carrier NAT separately, with its mitigation, and approving the change accepts it'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: suggestion
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'The Auth secret key the server needs is never named, nor where it is kept'
     evidence: 'Only app''s password and LIMITS_KEY are listed'
-    fix: 'Name its variable, keep it server-only, have env.mjs write it, and add it to the deployment chore'
-    status: open
+    fix: 'SUPABASE_SECRET_KEY is named, read only by server code under src/server, written by tests/support/env.mjs, and listed for the deployment chore'
+    status: fixed
   - reviewer: spec
     category: spec
     severity: suggestion
     location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
     summary: 'Whether spaces in a typed or pasted code are accepted is undefined'
     evidence: 'The prototype trims; the design says nothing'
-    fix: 'Say whether spaces are removed before the 6-digit check, with a scenario'
-    status: open
+    fix: 'Spaces anywhere in a code are ignored; new scenario code-pasted-with-spaces'
+    status: fixed

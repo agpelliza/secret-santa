@@ -19,7 +19,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/ask-for-a-sign-in-code#code-email-content | El email con el código |
 | accounts/ask-for-a-sign-in-code#ask-for-another-code | Otro código mandado |
 | accounts/ask-for-a-sign-in-code#new-code-new-tries | Otro código mandado, then Código incorrecto (4 tries left again) |
-| accounts/ask-for-a-sign-in-code#change-the-email | "Usar otro email" on any code state returns to the email step, filled in |
+| accounts/ask-for-a-sign-in-code#change-the-email | "Usar otro email", or the header's back button, on any code state returns to the email step, filled in |
 | accounts/ask-for-a-sign-in-code#another-code-refused | Otro código, demasiado pronto; Otro código, 5 en una hora; Otro código, muchos pedidos desde esta conexión; Otro código, cupo diario agotado |
 | accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent | Otro código, no se pudo mandar |
 | accounts/ask-for-a-sign-in-code#code-step-after-15-minutes | Volver después de 15 minutos |
@@ -31,12 +31,15 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-in-with-the-code#wrong-code | Código incorrecto |
 | accounts/sign-in-with-the-code#last-try-left | Queda 1 intento |
 | accounts/sign-in-with-the-code#fifth-wrong-try | Quinto intento, o más |
+| accounts/sign-in-with-the-code#code-pasted-with-spaces | Not a screen: lands on "Mis juegos, vacío" |
 | accounts/sign-in-with-the-code#not-six-digits | No son 6 números |
 | accounts/sign-in-with-the-code#expired-code | Código vencido |
 | accounts/sign-in-with-the-code#tries-sent-at-the-same-time | Not a screen: each answer is "Quinto intento, o más" or "Código incorrecto" |
 | accounts/sign-in-with-the-code#too-many-wrong-tries | Quinto intento, o más |
 | accounts/sign-in-with-the-code#code-can-t-be-checked | No se pudo revisar |
 | accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code | Algo salió mal (paso 1) |
+| accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent | Algo salió mal (paso 1) |
+| accounts/failures-on-the-app-s-side#failure-while-opening-a-page | Algo salió mal al abrir una página |
 | accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted | Algo salió mal después de aceptar el código |
 | accounts/failures-on-the-app-s-side#pressing-twice | Revisando (cargando) |
 | accounts/limits-on-sign-in-codes#too-soon-for-another-code | Otro código, demasiado pronto |
@@ -44,6 +47,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/limits-on-sign-in-codes#too-many-requests-from-one-network | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network | Muchos códigos mal desde esta conexión |
+| accounts/limits-on-sign-in-codes#code-request-after-many-failed-checks | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Cupo diario agotado |
 | accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share | Not a screen: Paso 1 "Vacío", then "Esperando el código" |
 | accounts/limits-on-sign-in-codes#daily-email-budget-used-up | Cupo diario agotado |
@@ -62,6 +66,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-out#cancel-signing-out-everywhere | Confirmar cerrar en todos, "Cancelar" |
 | accounts/my-games#no-games | Mis juegos, vacío |
 | localization/spanish-argentina#pages-declare-spanish | Every screen (`lang="es-AR"`) |
+| localization/spanish-argentina#page-not-found-in-spanish | Página no encontrada |
 | localization/spanish-argentina#emails-in-spanish | El email con el código |
 
 ## States, sizes and accessibility
@@ -82,6 +87,8 @@ the right code. Choose "Computadora" to see the large-screen layout.
   - Enter submits each step.
   - Focus moves to the new screen's heading, to the field with an error, or to
     "Cancelar" when the dialog opens.
+- **Headings:** each screen has one `h1`, the heading the specs name; the header's
+  title is a heading only where it is the page's main one.
 - **Screen readers:**
   - Errors are announced (`role="alert"`) and tied to their field with
     `aria-describedby`.

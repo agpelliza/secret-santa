@@ -42,7 +42,7 @@
             width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
   .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
   .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
-  .hdr h2 { flex: 1; font-size: 18px; padding: 0 6px; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
   .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
   .ib:hover { background: var(--soft); }
   .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
@@ -150,15 +150,19 @@ const STATES = [
     ["account-signing-out", "Cerrando sesión (cargando)", { screen: "account", busy: "signout" }],
     ["account-confirm", "Confirmar cerrar en todos", { screen: "account", dialog: true }],
     ["account-confirm-busy", "Cerrando en todos (cargando)", { screen: "account", dialog: true, busy: "all" }],
+    ["oops", "Algo salió mal al abrir una página", { screen: "oops" }],
+  ]],
+  ["Otras", [
+    ["notfound", "Página no encontrada", { screen: "notfound" }],
   ]],
 ];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const reset = () => Object.assign(S, { emailErr: "", codeErr: "", notice: "", sending: false, busy: "", dialog: false });
 const busy = (k, label, idle) => S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`;
-const header = (title, { back, account } = {}) => `<header class="hdr">
+const header = (title, { back, account, main } = {}) => `<header class="hdr">
   ${back ? `<button class="ib" data-go="${back}" aria-label="Volver">←</button>` : ""}
-  <h2 tabindex="-1">${title}</h2>
+  ${main ? `<h1 class="title" tabindex="-1">${title}</h1>` : `<p class="title">${title}</p>`}
   ${account ? `<button class="ib" data-go="account" aria-label="Mi cuenta"><span class="av" aria-hidden="true">A</span></button>` : ""}
 </header>`;
 
@@ -202,7 +206,7 @@ const V = {
     <button class="btn" form="codeForm" ${busy("check", "Revisando…", "Entrar")}</button>
   </main>`,
 
-  mail: () => `<div class="mail" style="display:contents">${header("Email recibido", { back: "code" })}<main>
+  mail: () => `<div class="mail" style="display:contents">${header("Email recibido", { back: "code", main: true })}<main>
     <p class="meta"><b>De:</b> Amigo invisible<br><b>Para:</b> ${EMAIL}<br><b>Asunto:</b> Tu código para entrar: 482913</p>
     <div class="sheet">
       <p>Hola,</p>
@@ -214,15 +218,34 @@ const V = {
     <p class="muted">Sin links para entrar: el código se escribe en la app.</p>
   </main></div>`,
 
-  games: () => `${header("Mis juegos", { account: true })}<main>
+  notfound: () => `<main>
+    <span class="brand">Amigo invisible</span>
+    <div class="art" aria-hidden="true" style="height:120px">Ilustración: un regalo sin etiqueta</div>
+    <h1 class="big" tabindex="-1">No encontramos esta página</h1>
+    <p class="muted">Puede que el link esté incompleto.</p>
+    <div class="push"></div>
+    <a class="btn" href="#" data-go="home">Ir al inicio</a>
+  </main>`,
+
+  oops: () => `${header("Mis juegos", { account: true })}<main>
+    <div class="empty">
+      <div class="art" aria-hidden="true" style="height:120px">Ilustración: un moño desatado</div>
+      <h1 class="big" tabindex="-1">Algo salió mal</h1>
+      <p class="muted">Probá de nuevo en unos minutos.</p>
+    </div>
+    <div class="push"></div>
+    <button class="btn" data-go="games">Reintentar</button>
+  </main>`,
+
+  games: () => `${header("Mis juegos", { account: true, main: true })}<main>
     <div class="empty">
       <div class="art" aria-hidden="true" style="height:120px">Ilustración: un regalo cerrado</div>
-      <p class="big" tabindex="-1">Todavía no tenés juegos.</p>
+      <p class="big">Todavía no tenés juegos.</p>
       <p class="muted">Cuando organices o te sumes a un juego, va a aparecer acá.</p>
     </div>
   </main>`,
 
-  account: () => `${header("Mi cuenta", { back: "games" })}<main>
+  account: () => `${header("Mi cuenta", { back: "games", main: true })}<main>
     <div class="li"><span>Email</span><span class="muted">${EMAIL}</span></div>
     <div class="push"></div>
     <button class="btn ghost" data-act="signout" ${busy("signout", "Cerrando sesión…", "Cerrar sesión")}</button>
@@ -243,7 +266,7 @@ function render(focus = true) {
   document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
   document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
   if (!focus) return;
-  const target = dev.querySelector(".dialog .btn.ghost") || dev.querySelector("[aria-invalid=true]") || dev.querySelector("h1, h2[tabindex]");
+  const target = dev.querySelector(".dialog .btn.ghost") || dev.querySelector("[aria-invalid=true]") || dev.querySelector("h1");
   target?.focus();
 }
 
@@ -251,7 +274,8 @@ document.getElementById("states").innerHTML = STATES.map(([group, items]) =>
   `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
 
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = e.target.closest("button, a[data-go]");
+  if (b?.tagName === "A") e.preventDefault();
   if (!b) return;
   if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
   if (b.dataset.state) {

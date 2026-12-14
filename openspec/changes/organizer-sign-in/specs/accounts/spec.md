@@ -12,7 +12,7 @@ signed in SHALL be taken from the home page to My games.
 
 #### Scenario: Signed-out visitor
 - **WHEN** a device that is not signed in opens the home page
-- **THEN** its heading is "Amigo invisible", it shows "Organizá tu amigo invisible sin papelitos.", and its "Ingresar" button opens the sign-in page
+- **THEN** its main heading is "Amigo invisible", it shows "Organizá tu amigo invisible sin papelitos.", and its "Ingresar" button opens the sign-in page
 
 #### Scenario: Signed-in visitor
 - **WHEN** a signed-in device opens the home page
@@ -27,9 +27,10 @@ the address, except when the new emails' daily share is used up (see Limits on
 sign-in codes). A new code that is sent SHALL make any earlier code for that address
 stop working, and SHALL get its own 5 tries; a request for another code that is
 refused or fails SHALL leave the earlier code as it was. The code step SHALL last 15
-minutes after the latest code was sent, judged by the server; while it lasts,
-reopening the sign-in page SHALL show it, and after that the sign-in page SHALL show
-the email step. Signing in or out SHALL make the device forget the address, so the
+minutes after the latest code was sent, judged by the server, for typing a code and
+for asking for another; while it lasts, reopening the sign-in page SHALL show it,
+unless the person chose "Usar otro email" or went back, and after that the sign-in
+page SHALL show the email step. Signing in or out SHALL make the device forget the address, so the
 next sign-in starts from an empty email step.
 
 #### Scenario: Valid email
@@ -53,8 +54,8 @@ next sign-in starts from an empty email step.
 - **THEN** the app shows "Ese código no es correcto. Te quedan 4 intentos."
 
 #### Scenario: Change the email
-- **WHEN** a person on the code step taps "Usar otro email"
-- **THEN** the app returns to the email step with the address filled in, ready to edit
+- **WHEN** a person on the code step taps "Usar otro email", or the back button in the app's header
+- **THEN** the app returns to the email step with the address filled in, ready to edit, and reopening the sign-in page shows the email step
 
 #### Scenario: Another code refused
 - **WHEN** a person on the code step taps "Mandame otro código" and a limit refuses it
@@ -91,7 +92,8 @@ an email, the app SHALL create the account for it. Each code SHALL allow 5 tries
 all, counted when the try is made, so tries sent at the same time cannot get past
 the limit. A wrong try SHALL say how many tries are left; the fifth wrong try, and
 any try after it, SHALL say the code is used up, even if the right code is typed.
-Input that isn't 6 digits SHALL NOT count as a try. If the code can't be checked
+Spaces anywhere in a typed or pasted code SHALL be ignored. Input that isn't 6 digits
+after that SHALL NOT count as a try. If the code can't be checked
 because the sign-in service fails or answers in an unexpected way, the try SHALL NOT
 count.
 
@@ -119,6 +121,10 @@ count.
 - **WHEN** 10 wrong codes for one email are sent at the same moment
 - **THEN** at most 5 of them are checked against the code, and the rest are answered "Probaste demasiadas veces con este código. Pedí uno nuevo."
 
+#### Scenario: Code pasted with spaces
+- **WHEN** a person pastes " 482 913 " and their code is 482913
+- **THEN** the device is signed in
+
 #### Scenario: Not six digits
 - **WHEN** a person types "12345" and taps "Entrar"
 - **THEN** the app shows "El código tiene 6 números." and the tries left do not change
@@ -134,14 +140,26 @@ count.
 ### Requirement: Failures on the app's side
 When something fails in the app itself, such as its database, while asking for or
 checking a code, the app SHALL show "Algo salió mal. Probá de nuevo en unos
-minutos.", SHALL NOT count a try or use up a limit, and SHALL leave the device
-signed out. If the failure comes after the sign-in service accepted the code, that
-code is used up: the app SHALL show "Algo salió mal. Pedí un código nuevo." Every
-button that sends a form SHALL show that it is working and SHALL NOT send it twice.
+minutos." and SHALL leave the device signed out. A failure before any email is sent
+or any code is checked SHALL NOT count a try or use up a limit. A failure after the
+email was sent SHALL count the request toward the limits, since the email went out,
+and the code it carried SHALL NOT sign in. A failure after the sign-in service
+accepted a code means that code is used up: the app SHALL show "Algo salió mal. Pedí
+un código nuevo." If opening My games or My account fails, the app SHALL show an
+error page in Spanish with a way to try again. Every button that sends a form SHALL
+show that it is working and SHALL NOT send it twice.
 
 #### Scenario: Failure while asking for a code
 - **WHEN** the app's database fails while a code is being asked for
 - **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", sends nothing, and no limit is used up
+
+#### Scenario: Failure after the code was sent
+- **WHEN** the email service sends a code but the app then fails to record it
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", the request counts toward the limits, and the code that was emailed doesn't sign in
+
+#### Scenario: Failure while opening a page
+- **WHEN** the app's database fails while a signed-in device opens My games
+- **THEN** the page's heading is "Algo salió mal", it says "Probá de nuevo en unos minutos.", and it has a "Reintentar" button that reloads it
 
 #### Scenario: Failure after the code was accepted
 - **WHEN** the sign-in service accepts a code but the app then fails to sign the device in
@@ -156,7 +174,8 @@ A network address SHALL mean an IPv4 address, or the first 64 bits (the /64 pref
 of an IPv6 address. The app SHALL refuse to send a code, and say why, when:
 - the same email was sent a code less than 60 seconds ago;
 - the same email was sent 5 codes in the last hour;
-- 10 codes were asked for from the same network address in the last hour;
+- 20 codes were asked for from the same network address in the last hour, whether
+  they were sent or refused;
 - 30 codes were typed from the same network address in the last hour without
   signing in, whether wrong, expired or used up (in this case it also refuses to
   check codes from that address, without counting a try);
@@ -180,16 +199,20 @@ count the code as sent.
 - **THEN** the app shows "Ya pediste varios códigos. Probá de nuevo en una hora." and sends nothing
 
 #### Scenario: Too many requests from one network
-- **WHEN** 10 codes were asked for from one network address in the last hour, each for a different email, and another is asked for from it
+- **WHEN** 20 codes were asked for from one network address in the last hour, each for a different email, and another is asked for from it
 - **THEN** the app shows "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." and sends nothing
 
 #### Scenario: IPv6 addresses in one block
-- **WHEN** 10 codes were asked for from IPv6 addresses that share their first 64 bits, and another is asked for from a different address in that block
+- **WHEN** 20 codes were asked for from IPv6 addresses that share their first 64 bits, and another is asked for from a different address in that block
 - **THEN** the app shows "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." and sends nothing
 
 #### Scenario: Too many wrong codes from one network
 - **WHEN** 30 codes were typed from one network address in the last hour without signing in, for any emails, and a code is typed from it
 - **THEN** the app shows "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." without checking the code, and the tries left for that email do not change
+
+#### Scenario: Code request after many failed checks
+- **WHEN** 30 codes were typed from one network address in the last hour without signing in, and a code is asked for from it
+- **THEN** the app shows "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." and sends nothing
 
 #### Scenario: New emails' daily share used up
 - **WHEN** the app sent 20 codes to emails with no account in the last 24 hours, and an email with no account asks for a code
@@ -277,4 +300,4 @@ When the account has no games, it SHALL show "Todavía no tenés juegos."
 
 #### Scenario: No games
 - **WHEN** an account with no games opens My games
-- **THEN** its heading is "Mis juegos", it shows "Todavía no tenés juegos.", and it has a button that opens My account
+- **THEN** its main heading is "Mis juegos", it shows "Todavía no tenés juegos.", and it has a button that opens My account

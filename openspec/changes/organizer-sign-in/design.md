@@ -16,6 +16,31 @@ section Identity:
 Nothing has been deployed. Everything here runs against local Supabase. Settings
 for the hosted project come with the deployment chore.
 
+**Checked against local Supabase on 2026-12-14** (branch `spike/auth-checks`, never
+merged; results in `records/organizer-sign-in.yaml`):
+- **Codes:**
+  - a user created through the admin API with `email_confirm: true` gets a 6-digit
+    code from `/otp`, and `/verify` with type `email` accepts it;
+  - a new code cancels the earlier one;
+  - a used code can't be reused;
+  - a wrong code leaves the right one working.
+- **Errors and failures:**
+  - wrong and expired codes both answer 403 `otp_expired`;
+  - a send that fails (SMTP unreachable) answers 500 `unexpected_failure` and leaves
+    the earlier code valid;
+  - `/otp` for an email with no user answers 422 `otp_disabled`.
+- **The email:**
+  - through custom SMTP to the email catcher, it arrives from "Amigo invisible";
+  - the subject can carry the code ("Tu código para entrar: 912099");
+  - the template has no link.
+- **Data API off:** `/rest/v1` answers 503 while `/auth/v1` keeps working.
+- **What Auth keeps:**
+  - after `/logout`, Auth keeps no sessions, refresh tokens or one-time tokens for
+    the user, only its identity row;
+  - `postgres` is not a superuser, but may delete from `auth.users` (its identity
+    goes with it) and from `auth.audit_log_entries`.
+- **Timings:** create 125 ms, send 16 ms and check 7 ms locally.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -61,9 +86,9 @@ How Auth's answers are read:
 - **When sending a code:**
   - an answer that isn't success is "can't be sent", and nothing is counted;
   - no answer within 10 seconds means the app can't tell whether it was sent, so it
-    counts the code as sent. Task 1.1 checks that a failed send leaves the earlier
-    code valid in real Auth. If it doesn't, the scenarios change, which needs a new
-    approval.
+    counts the code as sent.
+
+  A failed send leaves the earlier code valid, as checked above.
 
 - *Why:* `@supabase/supabase-js` brings several packages and browser-oriented
   session handling we would have to turn off. A few calls are easy to read, test and
@@ -73,22 +98,52 @@ How Auth's answers are read:
 
 ### Order of a code request
 
-1. The address is trimmed, lower-cased and checked.
-2. `has_account(email)` says whether it has an account.
-3. `begin_code` checks every limit, in the spec's order. It answers `refused`, with
-   the limit, or `ok`.
-   - **On `refused`,** nothing about the email is stored; only the network address's
-     keyed hash is counted.
-   - **On `ok`,** the request is recorded as pending, with the email's keyed hash.
-4. On `ok`, the app finds the Auth user (through `auth_user_id(email)`), or creates
-   one, and records its id on the pending request. Then Auth sends the code.
-5. If Auth sends it, or doesn't answer in time, `code_sent` replaces the email's
-   `codes` row: a fresh `sent_at`, 0 tries used, and the Auth user id.
-6. If Auth answers with a failure, `undo_code` deletes the pending record, and a user
-   created in step 4 is deleted. The earlier `codes` row was never touched, so an
-   earlier code keeps its tries and expiry, and a failure uses up no limit.
+No database transaction or lock is ever held while Auth is called. Each request runs
+in short transactions around the Auth calls:
 
-Steps 2–6 are the same for the first code and for "Mandame otro código".
+1. The address is trimmed, lower-cased and checked. For "Mandame otro código",
+   `code_step` must also say the latest code is under 15 minutes old; if not, the app
+   shows "Pasó mucho tiempo" and stops.
+2. **First transaction:** `has_account`, then `begin_code`, which checks every limit
+   in the spec's order and answers `refused`, with the limit, or `ok`.
+   - **On `refused`:** only the network address's keyed hash is counted. Nothing
+     about the email is stored, and nothing else runs.
+   - **On `ok`:** the request is recorded as pending, with the email's keyed hash,
+     and `prune_unverified` runs.
+
+   It commits, releasing its advisory locks.
+3. On `ok`, the app finds the Auth user (through `auth_user_id(email)`), or creates
+   one, and records its id on the pending request. Then Auth sends the code.
+4. **Second transaction**, depending on Auth's answer:
+   - **Sent, or no answer in time:** `code_sent` replaces the email's `codes` row
+     (fresh `sent_at`, 0 tries used, the Auth user id) and marks the request sent.
+   - **Failed:** `undo_code` deletes the pending request, and a user created in
+     step 3 is deleted through the admin API. The earlier `codes` row was never
+     touched, so an earlier code keeps its tries and expiry, and nothing is counted.
+5. **If the app itself fails:**
+   - **Before Auth is called:** the first transaction rolls back, or its pending
+     request is removed by `undo_code`, so nothing is counted.
+   - **After Auth sent the code** (the second transaction fails): the pending
+     request stays and counts toward the limits, as the spec says. The `codes` row
+     still describes the earlier code, so the emailed code can't sign in. The app
+     shows "Algo salió mal".
+   - **Left pending:** a request still pending after 2 minutes counts as sent, for
+     every limit.
+
+A code check works the same way:
+1. **First transaction:** `take_try`, which counts the try and commits.
+2. Auth checks the code, with no transaction or lock held.
+3. **Second transaction**, depending on Auth's answer:
+   - **Accepted:** `code_right`, `sign_in` and `start_session`;
+   - **Rejected:** nothing more to do;
+   - **Can't be checked:** `give_back_try`.
+
+   If this transaction fails after Auth accepted the code, the try stays counted.
+   The app then deletes the `codes` row with a fresh transaction (best effort), logs
+   Auth's session out, and shows "Pedí un código nuevo".
+
+Parallel tries queue on `take_try`'s row lock for milliseconds only, and each is
+counted before its Auth call, so at most 5 ever reach Auth.
 
 Accepted (2026-12-14): an email with no account is told apart from an existing one
 when the new emails' share is used up, and its request takes one Auth call longer.
@@ -130,7 +185,8 @@ and `app` may only execute them:
   - one global lock for the daily counts, so two requests can't both take the last
     email.
 
-  Pending and completed sends both count toward the limits.
+  Pending and completed sends both count toward the limits. Its locks last only for
+  its own short transaction.
 - **`code_sent(email_key)`** marks the pending request as sent, and replaces the
   `codes` row as step 5 says.
 - **`undo_code(...)`** deletes the pending request only.
@@ -172,6 +228,13 @@ table's expired rows: older than 24 hours, or sessions unused for 400 days. Whil
 nobody uses the app, old rows wait for the next request. The daily job will do this
 every day once it exists, and the proposal says so.
 
+**Secrets:** `SUPABASE_SECRET_KEY` (for Auth's admin calls), `DATABASE_URL` (with
+`app`'s password) and `LIMITS_KEY`.
+- They are read only by server code, in one module under `src/server/`. They never
+  get a `NEXT_PUBLIC_` name, so Next.js never puts them in browser code.
+- Locally and in CI, `tests/support/env.mjs` writes them. In production they are set
+  in Vercel by the deployment chore.
+
 Keyed hashes are HMAC-SHA256 with a server secret `LIMITS_KEY`. A leaked table
 then gives away neither emails nor addresses.
 - If the key is missing or shorter than 32 bytes, the app refuses every code
@@ -209,22 +272,27 @@ A unit test covers the grouping.
 ### The sign-in flow and redirects
 
 - **Pages:** `/` (home), `/sign-in` (email step, then code step), `/games`,
-  `/account`.
+  `/account`, and the not-found and error pages.
+- **Headings:** each page has one `h1`, the heading the specs name. The header's
+  title is not a heading.
 - **Server actions and forms:** server actions behind plain `<form>`s, so the
   pages work before JavaScript loads. Next.js checks the request's origin on
   server actions. Errors come back through `useActionState`. Plural messages use
   ICU plurals ("Te queda 1 intento." / "Te quedan {n} intentos.").
-- **Between the two steps:** the email is kept in a cookie `__Host-sign-in`:
-  `HttpOnly`, `Secure`, `SameSite=Lax`, 15 minutes. It is set again with each code
-  sent, and deleted on signing in and on both sign-outs.
-  - A request for `/sign-in` with that cookie shows the code step while
-    `code_step` says the latest code was sent less than 15 minutes ago. Otherwise it
-    shows the email step, with "Pasó mucho tiempo" if the person was acting on the
-    code step.
+- **Between the two steps:** a cookie `__Host-sign-in` (`HttpOnly`, `Secure`,
+  `SameSite=Lax`, 15 minutes) holds the email and which step to show. The email is
+  never in the address bar, so personal data never goes in URLs.
+  - It is set to the code step with each code sent, set to the email step by "Usar
+    otro email" and by the header's back button (both server actions), and deleted
+    on signing in and on both sign-outs.
+  - A request for `/sign-in` shows the code step only when the cookie says so and
+    `code_step` says the latest code is under 15 minutes old. Otherwise it shows the
+    email step, filled in from the cookie if there is one.
+  - Typing a code or asking for another more than 15 minutes on shows the email step
+    with "Pasó mucho tiempo".
   - So the server, not the cookie's expiry, judges the 15 minutes, and tests move
-    that time in the database like any other. It is not in the address bar,
-  so personal data never goes in URLs. A code step whose cookie is gone returns to
-  the email step with the spec's message.
+    that time in the database like any other.
+- **Codes as typed:** spaces anywhere are removed before the 6-digit check.
 - **Redirects without making public pages dynamic:**
   - The proxy, which never touches the database, redirects `/` and `/sign-in` to
     `/games` when a session cookie is present. The home page stays static, as the
@@ -247,14 +315,15 @@ A unit test covers the grouping.
   - "Revisando…" when checking a code;
   - "Cerrando sesión…" when signing out.
 
-  Server actions also ignore a second identical submit that arrives while the first
-  holds the email's row lock.
+  A disabled button can't be pressed again, so a double tap sends one request. If
+  two requests do arrive, each is counted, so nothing gets past the limits.
 - **Failures on the app's side:** every action catches database errors and unknown
-  exceptions, and answers with the spec's "Algo salió mal" messages.
-  - Before Auth is called, nothing was counted, because the work runs in one
-    transaction that rolls back.
-  - After Auth accepted a code, the app deletes the `codes` row and logs Auth's
-    session out, then shows "Pedí un código nuevo".
+  exceptions, and answers with the spec's "Algo salió mal" messages, following the
+  transaction steps above.
+- **Error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (plus
+  `global-error.tsx`), in Spanish from the messages, replace Next.js's English ones.
+  `error.tsx` shows "Algo salió mal" with "Reintentar", which calls Next.js's
+  `reset()`. My games and My account let a database failure reach it.
 - **Caching:** `/sign-in`, `/games` and `/account` are dynamic and sent with
   `Cache-Control: private, no-store`.
 - **Email validation:** a deliberately simple check (something@something.something,
@@ -288,15 +357,15 @@ same on the hosted project: there every call comes from one server address.
 - **Starting Supabase:** `harness.yaml`'s `tests.setup` and the CI workflow run
   `npx supabase start` (without Studio, Storage, Realtime, Edge Functions and
   analytics) and `npx supabase db reset`. Then `node tests/support/env.mjs` writes
-  `.env.local` from `supabase status`, with a fresh `LIMITS_KEY` and
-  `TRUST_PROXY_HEADERS=1`. `vitest.config.ts` includes `tests/db/` alongside
+  `.env.local` from `supabase status` (`DATABASE_URL`, `SUPABASE_URL`,
+  `SUPABASE_SECRET_KEY`), with a fresh `LIMITS_KEY` and `TRUST_PROXY_HEADERS=1`. `vitest.config.ts` includes `tests/db/` alongside
   `tests/unit/`.
-- **`harness test` and the local database:** `harness test` resets the local database
-  in each run, and its last run uses main's code, so afterwards the local database
-  has main's schema. `npm run db:reset` brings the branch's back. CLAUDE.md's command
-  table will say so. The script lives under `tests/`, so the
-  gate's red run carries it into main's code too, and red proof stays strong.
-  Locally, `supabase start` reuses a running stack.
+- **`harness test` and the local database:** the env script lives under `tests/`, so
+  the gate's red run carries it into main's code too, and red proof stays strong.
+  Locally, `supabase start` reuses a running stack. `harness test` resets the local
+  database in each run, and its last run uses main's code, so afterwards the local
+  database has main's schema. `npm run db:reset` brings the branch's back, and
+  CLAUDE.md's command table says so.
 - **Database tests:** Vitest, in `tests/db/`, connecting as `app` and as
   `postgres`. They cover:
   - row-level security;
@@ -318,11 +387,12 @@ same on the hosted project: there every call comes from one server address.
     `code_events` before it starts.
   - Codes are read from the email catcher's API.
   - Each page also gets an automated accessibility check with
-    `@axe-core/playwright`.
+    `@axe-core/playwright`, using the rule tags `wcag2a`, `wcag2aa`, `wcag21a`,
+    `wcag21aa`, `wcag22aa` and `best-practice`.
 - **Unit tests, with Auth answering errors:** "Email can't be sent", "Another code
   can't be sent" and "Code can't be checked" are tested on the server actions with a
-  fake Auth. So are a send that times out, a database failure, a failure after the
-  code was accepted, and the missing `LIMITS_KEY`. Making real
+  fake Auth. So are a send that times out, a database failure before and after the
+  send, a failure after the code was accepted, and the missing `LIMITS_KEY`. Making real
   Auth fail on demand would need a second Supabase setup.
 - **Naming:** every scenario's test carries its id.
 - **The scaffold's home page test:** it keeps passing unchanged, because the home
@@ -342,23 +412,15 @@ and the dialog.
 
 ## Risks / Trade-offs
 
-- **Auth behaves differently than expected for admin-created users:** it might send
-  a confirmation instead of a sign-in code, or `/verify` might need another type. It
-  might also keep data the design doesn't clean (one-time tokens, audit log). → The
-  first task checks all of this against local Auth before anything is built on it.
-- **Auth might not allow some of what the design relies on:**
-  - The subject might not be able to include the code. → The fallback is the subject
-    "Tu código para entrar", with the code only in the body. Code email content
-    changes to match, which needs a new approval.
-  - `postgres` might not be allowed to delete from the `auth` schema. → The fallback
-    is pruning through the admin API, and leaving the audit log to Supabase's own
-    retention. The proposal's privacy statement changes to match, which needs a new
-    approval.
-
-  Task 1.1 checks both.
-- **Shared network addresses:** families on one Wi-Fi, or carrier NAT in Argentina,
-  share a network address. → 10 code requests an hour is plenty for a family. The
-  numbers are constants in one migration, easy to change.
+- **Shared network addresses:**
+  - **A family on one Wi-Fi:** 20 code requests an hour is plenty.
+  - **Carrier NAT:** strangers share one IPv4 address. One person's 30 failed codes,
+    or 20 code requests, then block code requests and checks for everyone on that
+    address for up to an hour.
+  - → Mobile carriers in Argentina increasingly use IPv6, where each subscriber gets
+    their own /64. Remembered devices mean few people need a code. The numbers are
+    constants in one migration, easy to change.
+  - Approving this change accepts the risk. Revisit it if it happens.
 - **Someone floods the app with new emails:** → They use up only the 20 codes a day
   for new emails. Existing accounts always have at least 10 left. New users are told
   to try later that day.
@@ -376,10 +438,6 @@ and the dialog.
 - **Auth's per-address limits in production:** they count our server's address,
   for everyone. → The deployment chore raises them above the app's limits. This is
   recorded there.
-- **Local SMTP sender name:** if local Auth can't send through the catcher with our
-  sender name, "Code email content" can't be tested locally. → The first task checks
-  it. If it fails, that scenario becomes a manual check on the first deployment,
-  and the design is re-approved.
 - **Never-verified emails linger in idle months:** pruning runs only on code
   requests. → Acceptable until the daily job exists, which will run it every day.
 - **A stolen cookie works for up to 400 days:** the device session's secret never
@@ -394,7 +452,9 @@ and the dialog.
 Local only. The migration is applied by `supabase db reset`, in tests and CI. The
 deployment chore will:
 - create the hosted project;
-- set `app`'s password, the Auth limits, the SMTP and `LIMITS_KEY`;
+- set the secrets: `app`'s password (in `DATABASE_URL`), `SUPABASE_SECRET_KEY` and
+  `LIMITS_KEY`;
+- set the Auth limits and the SMTP;
 - push the migrations;
 - measure the speed target.
 
