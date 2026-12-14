@@ -197,6 +197,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'A silent refusal replaces the email''s codes row, so an earlier real code stops working, against the spec'
     evidence: 'design.md says silent stores a codes row as a real send would, which replaces the row'
+    fix: 'Decide whether a silent refusal keeps an unexpired real code, write it into the spec and proposal, define sign-in record, and add a scenario'
     status: open
   - reviewer: spec
     category: security
@@ -204,6 +205,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'Tries against a silent code may not count toward the per-network wrong-code limit, which would show which emails have accounts'
     evidence: 'Only take_try''s ok result is said to record a wrong event'
+    fix: 'Have silent tries record the same wrong network event as ok, with a scenario and a database test'
     status: open
   - reviewer: spec
     category: correctness
@@ -211,6 +213,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'prune_unverified can delete an Auth user that a parallel request just created but hasn''t recorded yet'
     evidence: 'The user id is stored only after the send succeeds'
+    fix: 'Prune only Auth users created more than an hour ago, or record the user id on the pending event, with an interleaving test'
     status: open
   - reviewer: spec
     category: security
@@ -218,6 +221,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'Nothing checks that the 1.5-second floor exceeds the slowest real path, and sending has no timeout'
     evidence: 'The floor is tested only with a fake Auth'
+    fix: 'Give sending a timeout below the floor, say what happens past it, and measure real durations locally and on deployment'
     status: open
   - reviewer: spec
     category: security
@@ -225,6 +229,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'Anyone who knows an email can probe for a live code for free, use up its tries, or use up its hourly codes, locking the person out; the risk isn''t recorded'
     evidence: 'take_try''s none, expired and used_up count nothing'
+    fix: 'Count every code check toward a per-network limit, and record the targeted-lockout risk as a maintainer decision'
     status: open
   - reviewer: spec
     category: spec
@@ -232,6 +237,7 @@ findings:
     location: openspec/changes/organizer-sign-in/tasks.md
     summary: 'That the earlier code still works after a failed send is tested only against a fake Auth'
     evidence: 'Task 1.1 doesn''t check a failed /otp against real Auth'
+    fix: 'Check in task 1.1 that the earlier code still verifies after a failed /otp against real Auth, and define the send timeout'
     status: open
   - reviewer: spec
     category: spec
@@ -239,6 +245,7 @@ findings:
     location: openspec/changes/organizer-sign-in/tasks.md
     summary: 'Tasks 1.5 and 1.6 build scenario behavior before those scenarios'' failing tests exist'
     evidence: 'CLAUDE.md requires each scenario''s test to fail first'
+    fix: 'Keep 1.5 and 1.6 to scaffolding, or move each behavior into its scenario''s task'
     status: open
   - reviewer: spec
     category: spec
@@ -246,6 +253,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'When the sign-in cookie is cleared, and which step /sign-in shows while it exists, is undefined; a shared device can show the previous person''s email'
     evidence: 'The cookie is never said to be cleared on sign-in or sign-out'
+    fix: 'Clear the cookie on sign-in and on both sign-outs, define which step a fresh /sign-in shows, and add a scenario'
     status: open
   - reviewer: spec
     category: spec
@@ -253,6 +261,7 @@ findings:
     location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
     summary: 'The app''s own failures (database down, failure after Auth accepted a code, unmapped Auth answers) are not covered'
     evidence: 'Failure scenarios exist only for Auth and the email service'
+    fix: 'Add requirement text, scenarios and prototype states for failures on the app''s side, and map unexpected Auth answers'
     status: open
   - reviewer: spec
     category: spec
@@ -260,6 +269,7 @@ findings:
     location: openspec/changes/organizer-sign-in/prototype.md
     summary: 'No pending state for checking a code, resending or signing out, though each now takes at least 1.5 seconds'
     evidence: 'Only the first send shows Mandando…'
+    fix: 'Add pending states for checking, resending and both sign-outs, and prevent double submits'
     status: open
   - reviewer: spec
     category: spec
@@ -267,6 +277,7 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'The 15-minute window lives only in the cookie''s expiry, and no task says how its scenarios are tested without waiting'
     evidence: 'Tests move time in rows, which doesn''t age a browser cookie'
+    fix: 'Keep a server-checked timestamp, or state how the tests move the cookie''s time'
     status: open
   - reviewer: spec
     category: spec
@@ -274,6 +285,7 @@ findings:
     location: openspec/changes/organizer-sign-in/proposal.md
     summary: 'Retention for counters and sessions holds only while the app is used, but is stated as fixed'
     evidence: 'Old rows are deleted only inside begin_code and the session functions'
+    fix: 'Give the same caveat for counters and sessions, or delete expired rows from every entry point'
     status: open
   - reviewer: spec
     category: spec
@@ -281,4 +293,5 @@ findings:
     location: openspec/changes/organizer-sign-in/design.md
     summary: 'harness test leaves the local database at main''s schema, because the red run resets it last'
     evidence: 'All runs share one local Supabase'
+    fix: 'Note that harness test leaves the local database at main''s schema and npm run db:reset restores it'
     status: open
