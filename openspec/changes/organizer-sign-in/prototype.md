@@ -24,6 +24,8 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent | Otro código, no se pudo mandar |
 | accounts/ask-for-a-sign-in-code#code-step-after-15-minutes | Volver después de 15 minutos |
 | accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes | Not a screen: "Otro código mandado", then "Mis juegos, vacío" |
+| accounts/ask-for-a-sign-in-code#reopen-the-code-step | Not a screen: "Esperando el código" again |
+| accounts/ask-for-a-sign-in-code#empty-after-signing-out | Paso 1 "Vacío" |
 | accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case | Not a screen: the address is shown in lower case on the code step and in Mi cuenta |
 | accounts/sign-in-with-the-code#correct-code | Esperando el código, then "Mis juegos, vacío" |
 | accounts/sign-in-with-the-code#wrong-code | Código incorrecto |
@@ -34,15 +36,18 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-in-with-the-code#tries-sent-at-the-same-time | Not a screen: each answer is "Quinto intento, o más" or "Código incorrecto" |
 | accounts/sign-in-with-the-code#too-many-wrong-tries | Quinto intento, o más |
 | accounts/sign-in-with-the-code#code-can-t-be-checked | No se pudo revisar |
+| accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code | Algo salió mal (paso 1) |
+| accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted | Algo salió mal después de aceptar el código |
+| accounts/failures-on-the-app-s-side#pressing-twice | Revisando (cargando) |
 | accounts/limits-on-sign-in-codes#too-soon-for-another-code | Otro código, demasiado pronto |
 | accounts/limits-on-sign-in-codes#too-many-codes-for-one-email | 5 códigos en una hora |
 | accounts/limits-on-sign-in-codes#too-many-requests-from-one-network | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block | Muchos pedidos desde esta conexión |
 | accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network | Muchos códigos mal desde esta conexión |
-| accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Not a screen of its own: looks exactly like "Esperando el código" |
-| accounts/limits-on-sign-in-codes#codes-typed-after-a-silent-refusal | Not a screen of its own: looks exactly like "Código incorrecto" |
+| accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up | Cupo diario agotado |
 | accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share | Not a screen: Paso 1 "Vacío", then "Esperando el código" |
 | accounts/limits-on-sign-in-codes#daily-email-budget-used-up | Cupo diario agotado |
+| accounts/limits-on-sign-in-codes#sending-takes-too-long | No sabemos si salió |
 | accounts/limits-on-sign-in-codes#refused-requests-keep-nothing | Not a screen |
 | accounts/limits-on-sign-in-codes#email-can-t-be-sent | No se pudo mandar |
 | accounts/remember-the-device#reopen-the-app | Not a screen: lands on "Mis juegos, vacío" |
@@ -63,8 +68,10 @@ the right code. Choose "Computadora" to see the large-screen layout.
 
 - **States:**
   - Empty: the email step, and My games with no games.
-  - Loading: "Mandando…", while the code is being sent.
-  - Error: every limit, a wrong or expired code, the last try, too many tries, a code that can't be checked, a sign-in started too long ago, and sending failing.
+  - Loading: "Mandando…" while a code is sent, "Revisando…" while one is checked,
+    "Cerrando sesión…" while signing out. A busy button is disabled and marked
+    `aria-busy`, so it can't be sent twice.
+  - Error: every limit, a wrong or expired code, the last try, too many tries, a code that can't be checked, a sign-in started too long ago, sending failing or not answering, and failures on the app's side.
   - Success: "Te mandamos otro código", and landing on My games.
 - **Sizes:**
   - Phone at 375 px wide, which also works at 320 px.

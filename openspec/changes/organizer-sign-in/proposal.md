@@ -24,9 +24,8 @@ against a real local Supabase.
   - at most 30 a day across the app;
   - at most 20 of those to emails with no account yet, so someone flooding the app
     can block new sign-ups for a day, but never existing accounts (decided
-    2026-12-14). When that share is used up, a new email gets the same answer as
-    any other, but no email is sent, so the answer never shows which emails have
-    accounts (decided 2026-12-14).
+    2026-12-14). When that share is used up, a new email is told to try later. That
+    shows which emails have accounts, which the maintainer accepted (2026-12-14).
 - Remembered devices: a device stays signed in, with no new code, until the
   person signs out, or until it goes unused for more than 400 days.
 - Signing out of this device, or of every device at once.
@@ -56,8 +55,8 @@ None. These are the first specs.
   - Codes are checked on the server only.
   - Device session secrets are random (256 bits) and stored only as hashes.
   - The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`.
-  - Asking for a code answers the same, and takes at least the same 1.5 seconds,
-    whether or not the email has an account.
+  - Asking for a code answers the same whether or not the email has an account,
+    except when the new emails' daily share is used up (accepted, see above).
   - All limits are enforced on the server.
   - A security review is required (auth, personal data, new dependencies).
 - **Privacy:**
@@ -67,6 +66,9 @@ None. These are the first specs.
   - Kept for:
     - counters: 24 hours;
     - device sessions: until signed out, or 400 days unused;
+    - in both cases, expired rows are deleted by the next request that touches the
+      table, so in idle months they wait for it. Once the daily job exists, it
+      deletes them every day;
     - Supabase Auth's copy of an email that never signed in: until a day after its
       last code. Removal runs with each code request until the daily job exists.
   - Supabase Auth also keeps each account's email and sign-in times, for as long as

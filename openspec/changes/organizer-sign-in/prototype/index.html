@@ -59,7 +59,7 @@
          background: var(--accent); color: #fff; border: 0; }
   .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
   .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
-  .btn[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
   .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
   .row { display: flex; gap: 16px; flex-wrap: wrap; }
   .field { display: grid; gap: 6px; }
@@ -105,7 +105,7 @@
 </div>
 <script>
 const EMAIL = "ana@example.com";
-const S = { screen: "home", email: "", emailErr: "", codeErr: "", notice: "", sending: false, dialog: false, size: "phone" };
+const S = { screen: "home", email: "", emailErr: "", codeErr: "", notice: "", sending: false, busy: "", dialog: false, size: "phone" };
 
 const STATES = [
   ["Inicio", [
@@ -119,10 +119,14 @@ const STATES = [
     ["email-network", "Muchos pedidos desde esta conexión", { screen: "email", email: EMAIL, notice: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
     ["email-daily", "Cupo diario agotado", { screen: "email", email: EMAIL, notice: "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." }],
     ["email-late", "Volver después de 15 minutos", { screen: "email", email: EMAIL, notice: "Pasó mucho tiempo. Escribí tu email de nuevo." }],
+    ["email-oops", "Algo salió mal", { screen: "email", email: EMAIL, notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
     ["email-fail", "No se pudo mandar", { screen: "email", email: EMAIL, notice: "No pudimos mandar el código. Probá de nuevo en unos minutos." }],
   ]],
   ["Paso 2: código", [
     ["code", "Esperando el código", { screen: "code", email: EMAIL }],
+    ["code-checking", "Revisando (cargando)", { screen: "code", email: EMAIL, busy: "check" }],
+    ["code-resending", "Mandando otro (cargando)", { screen: "code", email: EMAIL, busy: "resend" }],
+    ["code-unknown", "No sabemos si salió", { screen: "code", email: EMAIL, notice: "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro." }],
     ["code-wrong", "Código incorrecto", { screen: "code", email: EMAIL, codeErr: "Ese código no es correcto. Te quedan 4 intentos." }],
     ["code-last", "Queda 1 intento", { screen: "code", email: EMAIL, codeErr: "Ese código no es correcto. Te queda 1 intento." }],
     ["code-short", "No son 6 números", { screen: "code", email: EMAIL, codeErr: "El código tiene 6 números." }],
@@ -130,6 +134,8 @@ const STATES = [
     ["code-tries", "Quinto intento, o más", { screen: "code", email: EMAIL, codeErr: "Probaste demasiadas veces con este código. Pedí uno nuevo." }],
     ["code-network", "Muchos códigos mal desde esta conexión", { screen: "code", email: EMAIL, codeErr: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
     ["code-unchecked", "No se pudo revisar", { screen: "code", email: EMAIL, codeErr: "No pudimos revisar el código. Probá de nuevo en unos minutos." }],
+    ["code-oops", "Algo salió mal", { screen: "code", email: EMAIL, codeErr: "Algo salió mal. Probá de nuevo en unos minutos." }],
+    ["code-oops-used", "Algo salió mal después de aceptar el código", { screen: "code", email: EMAIL, codeErr: "Algo salió mal. Pedí un código nuevo." }],
     ["code-resent", "Otro código mandado", { screen: "code", email: EMAIL, notice: "Te mandamos otro código. Usá el último que te llegue." }],
     ["code-soon", "Otro código, demasiado pronto", { screen: "code", email: EMAIL, notice: "Esperá un minuto para pedir otro código." }],
     ["code-hour", "Otro código, 5 en una hora", { screen: "code", email: EMAIL, notice: "Ya pediste varios códigos. Probá de nuevo en una hora." }],
@@ -141,12 +147,15 @@ const STATES = [
   ["Con sesión", [
     ["games", "Mis juegos, vacío", { screen: "games" }],
     ["account", "Mi cuenta", { screen: "account" }],
+    ["account-signing-out", "Cerrando sesión (cargando)", { screen: "account", busy: "signout" }],
     ["account-confirm", "Confirmar cerrar en todos", { screen: "account", dialog: true }],
+    ["account-confirm-busy", "Cerrando en todos (cargando)", { screen: "account", dialog: true, busy: "all" }],
   ]],
 ];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const reset = () => Object.assign(S, { emailErr: "", codeErr: "", notice: "", sending: false, dialog: false });
+const reset = () => Object.assign(S, { emailErr: "", codeErr: "", notice: "", sending: false, busy: "", dialog: false });
+const busy = (k, label, idle) => S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`;
 const header = (title, { back, account } = {}) => `<header class="hdr">
   ${back ? `<button class="ib" data-go="${back}" aria-label="Volver">←</button>` : ""}
   <h2 tabindex="-1">${title}</h2>
@@ -188,9 +197,9 @@ const V = {
         ${S.codeErr ? 'aria-invalid="true" aria-describedby="code-err"' : ""}>
       ${S.codeErr ? `<p class="err" id="code-err" role="alert">${S.codeErr}</p>` : ""}
     </form>
-    <div class="row"><button class="link" data-act="resend">Mandame otro código</button><button class="link" data-go="email">Usar otro email</button></div>
+    <div class="row"><button class="link" data-act="resend" ${busy("resend", "Mandando…", "Mandame otro código")}</button><button class="link" data-go="email">Usar otro email</button></div>
     <div class="push"></div>
-    <button class="btn" form="codeForm">Entrar</button>
+    <button class="btn" form="codeForm" ${busy("check", "Revisando…", "Entrar")}</button>
   </main>`,
 
   mail: () => `<div class="mail" style="display:contents">${header("Email recibido", { back: "code" })}<main>
@@ -216,13 +225,13 @@ const V = {
   account: () => `${header("Mi cuenta", { back: "games" })}<main>
     <div class="li"><span>Email</span><span class="muted">${EMAIL}</span></div>
     <div class="push"></div>
-    <button class="btn ghost" data-act="signout">Cerrar sesión</button>
+    <button class="btn ghost" data-act="signout" ${busy("signout", "Cerrando sesión…", "Cerrar sesión")}</button>
     <button class="btn danger" data-act="ask-all">Cerrar sesión en todos los dispositivos</button>
   </main>
   ${S.dialog ? `<div class="dialog-back"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
     <p class="big" id="dlg-t">¿Cerrar sesión en todos tus dispositivos?</p>
     <p class="muted" id="dlg-d">Vas a tener que pedir un código para volver a entrar en cada uno, también en este.</p>
-    <button class="btn" data-act="signout">Cerrar en todos</button>
+    <button class="btn" data-act="signout" ${busy("all", "Cerrando sesión…", "Cerrar en todos")}</button>
     <button class="btn ghost" data-act="cancel">Cancelar</button>
   </div></div>` : ""}`,
 };
