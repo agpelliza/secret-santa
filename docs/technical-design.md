@@ -64,7 +64,7 @@ inactivity pausing, which the daily job handles.
 | App | Next.js (App Router), React, TypeScript, server actions for writes | Already chosen; one codebase for pages and server logic; Vercel runs it with no setup | Remix or SvelteKit: no gain worth leaving the allowed stack |
 | Hosting | Vercel Hobby | Free for personal, non-commercial projects; preview deploy per branch | Cloudflare: not in the allowed services, and would mean leaving Next.js |
 | Data | Supabase Free Postgres, reached only from the server through the connection pooler | Row-level security as a second check behind the app's own | Firebase: not allowed, weaker for relational data such as exclusions |
-| Sign-in codes | Supabase Auth, used only to send and verify the 6-digit code | Ready-made code expiry and attempt limits | Writing our own: small, but security code we'd have to get right |
+| Sign-in codes | Supabase Auth, used only to send and verify the 6-digit code | Ready-made code sending and expiry. Its attempt limits count per IP address, and every call comes from our server, so the app adds its own (see [Identity](#identity)) | Writing our own: small, but security code we'd have to get right |
 | Sessions | The app's own device sessions (see [Identity](#identity)) | One mechanism for links and accounts; survives installing on iPhone | Supabase sessions: single-use refresh tokens break when Safari and the installed app share them |
 | Email | Resend, also as Supabase Auth's SMTP | Already chosen; Supabase's built-in email is for testing only | Brevo: not allowed, and rewrites Gmail senders |
 | Region | Supabase in São Paulo (`sa-east-1`); Vercel functions in São Paulo (`gru1`) | Closest to Argentina; the data stays in one region | US regions: slower for every request |
@@ -142,6 +142,15 @@ Both ways in end the same way: a **device session** the app issues itself.
   the server verifies it. The app then creates its own device session and
   discards Supabase's. Each remembered device stays signed in, so no new code is
   needed until the person signs out (accounts decision, 2026-12-13).
+- **Guessing codes:** Supabase limits verifications per IP address, and every
+  verification comes from our server, so that limit would be shared by everyone.
+  The app counts wrong codes itself, per email and per device: after 5 wrong
+  tries the code stops working and the person asks for a new one. Codes expire
+  after 10 minutes.
+- **No public sign-up.** Supabase's own sign-up is turned off, so nobody can
+  create a user, with a password or otherwise, by calling Supabase directly. The
+  first time an email is used, the server creates the account with the admin API,
+  then asks Supabase to send the code.
 - **Moving to an account** (D13): the participant verifies an email code, and the
   server ties their game membership to the account. Their device session carries
   on.
@@ -297,7 +306,7 @@ asymmetric signing keys from the start.
 | Rehearsal | Monthly, a scheduled workflow plays a whole game on production, then deletes it. See T9 |
 | Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November |
 | Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
-| Abuse | Supabase's limits on sign-in codes; the outbox's daily budget; per-person and per-game limits |
+| Abuse | The app's own limit on wrong sign-in codes, per email and per device; Supabase's limits on sending codes; the outbox's daily budget; per-person and per-game limits |
 | Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
 | Shutdown | A script deletes every game and account, then the projects |
 
@@ -340,14 +349,16 @@ Decided on 2026-12-13:
 - One public repository for everything, with the daily job and the health
   check watching each other (T8).
 - The rehearsal runs monthly (T9).
+- The app runs natively and only Supabase runs in Docker, so `local: native`
+  stays (T2).
+- A GitHub Actions workflow runs the type check and tests on every pull request
+  and on main (T3).
 
 Still open:
 
 | # | Decision | Recommendation |
 |---|---|---|
 | T1 | Which domain, and the subdomain's name (ties to U1) | After the product name. `cost.mode: free` can stay, since the domain is the maintainer's, not this project's; the maintainer decides |
-| T2 | Local Supabase runs in Docker, while `harness.yaml` says `local: native` | Keep the app native and run only Supabase in Docker. Change `local` if the harness counts that as compose |
-| T3 | A GitHub Actions workflow that runs the tests on pull requests (a CI change) | Yes; unattended updates depend on it |
 | T4 | Unattended merging of patch and minor updates (D17); needs a change to `docs/process.md` | Yes, once T3 exists |
 | T5 | Backups | Weekly, `age`-encrypted, kept 7 days as a workflow artifact |
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |

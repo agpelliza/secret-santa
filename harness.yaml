@@ -17,3 +17,9 @@ cost:
     - supabase
     - resend
     - vercel
+tests:
+  setup: npm ci --no-audit --no-fund && npx playwright install chromium
+  run: npm test
+  report: test-results
+  paths: [tests]
+  timeout_minutes: 15
