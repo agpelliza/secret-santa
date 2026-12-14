@@ -38,7 +38,8 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-in-with-the-code#too-many-wrong-tries | Quinto intento, o más |
 | accounts/sign-in-with-the-code#code-can-t-be-checked | No se pudo revisar |
 | accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code | Algo salió mal (paso 1) |
-| accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent | Algo salió mal (paso 1) |
+| accounts/failures-on-the-app-s-side#failure-that-can-t-be-undone | Algo salió mal (paso 1), then Código vencido |
+| accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent | Algo salió mal (paso 1), then Código vencido |
 | accounts/failures-on-the-app-s-side#failure-while-opening-a-page | Algo salió mal al abrir una página |
 | accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted | Algo salió mal después de aceptar el código |
 | accounts/failures-on-the-app-s-side#pressing-twice | Revisando (cargando) |
@@ -52,6 +53,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share | Not a screen: Paso 1 "Vacío", then "Esperando el código" |
 | accounts/limits-on-sign-in-codes#daily-email-budget-used-up | Cupo diario agotado |
 | accounts/limits-on-sign-in-codes#sending-takes-too-long | No sabemos si salió |
+| accounts/limits-on-sign-in-codes#tries-after-a-send-that-took-too-long | No sabemos si salió, then Código incorrecto |
 | accounts/limits-on-sign-in-codes#refused-requests-keep-nothing | Not a screen |
 | accounts/limits-on-sign-in-codes#email-can-t-be-sent | No se pudo mandar |
 | accounts/remember-the-device#reopen-the-app | Not a screen: lands on "Mis juegos, vacío" |

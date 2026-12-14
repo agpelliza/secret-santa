@@ -108,27 +108,40 @@ in short transactions around the Auth calls:
    in the spec's order and answers `refused`, with the limit, or `ok`.
    - **On `refused`:** only the network address's keyed hash is counted. Nothing
      about the email is stored, and nothing else runs.
-   - **On `ok`:** the request is recorded as pending, with the email's keyed hash,
-     and `prune_unverified` runs.
+   - **On `ok`:** the request is recorded as pending, with the email's keyed hash.
+     The email's `codes` row is marked *replacing* (created, with no `sent_at`, if
+     there was none), so no code for the email signs in until the send is settled.
+     A row already marked by an earlier request that never settled is reset to no
+     code first, since nobody knows which code is live. Then `prune_unverified`
+     runs.
 
    It commits, releasing its advisory locks.
 3. On `ok`, the app finds the Auth user (through `auth_user_id(email)`), or creates
    one, and records its id on the pending request. Then Auth sends the code.
 4. **Second transaction**, depending on Auth's answer:
-   - **Sent, or no answer in time:** `code_sent` replaces the email's `codes` row
-     (fresh `sent_at`, 0 tries used, the Auth user id) and marks the request sent.
-   - **Failed:** `undo_code` deletes the pending request, and a user created in
-     step 3 is deleted through the admin API. The earlier `codes` row was never
-     touched, so an earlier code keeps its tries and expiry, and nothing is counted.
+   - **Sent:** `code_sent` gives the email's `codes` row a fresh `sent_at`, 0 tries
+     used and the Auth user id, clears the mark, and marks the request sent.
+   - **No answer in time:** the same, except the tries used carry over from the
+     earlier code if it was still live (under 10 minutes, tries left). Auth may hold
+     either code; Auth still expires the earlier one at its own 10 minutes.
+   - **Failed:** `undo_code` deletes the pending request and clears the mark,
+     deleting the row if it had no earlier code. Its `sent_at` and tries were never
+     changed, so an earlier code keeps its tries and expiry, and nothing is counted.
+     A user created in step 3 is deleted through the admin API.
 5. **If the app itself fails:**
-   - **Before Auth is called:** the first transaction rolls back, or its pending
-     request is removed by `undo_code`, so nothing is counted.
-   - **After Auth sent the code** (the second transaction fails): the pending
-     request stays and counts toward the limits, as the spec says. The `codes` row
-     still describes the earlier code, so the emailed code can't sign in. The app
-     shows "Algo salió mal".
-   - **Left pending:** a request still pending after 2 minutes counts as sent, for
-     every limit.
+   - **In the first transaction:** it rolls back, so nothing is counted and the
+     earlier code is as it was.
+   - **After it committed, before Auth sends:** the app calls `undo_code` as for a
+     failed send. If that also fails, the pending request stays and counts toward
+     the limits, and the row stays marked, so no code signs in until a new one is
+     sent. A user created in step 3 is left for `prune_unverified`.
+   - **After Auth sent the code** (the second transaction fails): the same. The
+     request counts, and the marked row means neither the emailed code nor the
+     earlier one signs in.
+   - The app shows "Algo salió mal" in each case.
+   - **Left pending:** a pending request counts toward every limit's window like a
+     sent one. After 2 minutes it no longer protects its Auth user from
+     `prune_unverified`; that is all the 2 minutes change.
 
 A code check works the same way:
 1. **First transaction:** `take_try`, which counts the try and commits.
@@ -172,7 +185,7 @@ Schema `app`, created by the first migration:
 |---|---|---|
 | `accounts` | Auth user id (unique), email (lower case, unique), created | `sign_in`; then RLS: own row only |
 | `sessions` | id, SHA-256 of the secret, account, created, last used | the definer functions below; RLS lets an account delete its own rows |
-| `codes` | keyed hash of the email, Auth user id, when the latest code was sent, tries used | definer functions only |
+| `codes` | keyed hash of the email, Auth user id, when the latest code was sent, tries used, whether a send is unsettled (*replacing*) | definer functions only |
 | `code_events` | kind (refused, pending, sent, failed check), keyed hash of the network address, keyed hash of the email (never on refusals), Auth user id (on pending), whether the email had an account, time | definer functions only |
 
 The functions run as their owner (`security definer`) with a fixed `search_path`,
@@ -187,9 +200,10 @@ and `app` may only execute them:
 
   Pending and completed sends both count toward the limits. Its locks last only for
   its own short transaction.
-- **`code_sent(email_key)`** marks the pending request as sent, and replaces the
-  `codes` row as step 5 says.
-- **`undo_code(...)`** deletes the pending request only.
+- **`code_sent(email_key, timed_out)`** marks the pending request as sent, and
+  settles the `codes` row as step 4 says.
+- **`undo_code(...)`** deletes the pending request and settles the row back, as
+  step 4 says.
 - **`sign_in(user_id, email)`** creates the account if there is none and returns its
   id:
   - `accounts` is unique on the Auth user id and on the email;
@@ -198,8 +212,9 @@ and `app` may only execute them:
 - **`take_try(email_key, network_key)`** runs before the app asks Auth. It locks the
   email's `codes` row (`SELECT ... FOR UPDATE`), and returns one of:
   - `network`: too many failed checks from the address. Nothing is counted.
-  - `none` (no row), `expired` or `used_up`. Each records a failed check for the
-    network, and Auth isn't called. `none` is answered with "Pasó mucho tiempo",
+  - `none` (no row), `expired` (also when the row is marked *replacing*) or
+    `used_up`. Each records a failed check for the network, and Auth isn't
+    called. `none` is answered with "Pasó mucho tiempo",
     since the code step is over.
   - `ok`. The same statement adds the try and records a failed check for the network.
 
@@ -214,7 +229,8 @@ and `app` may only execute them:
   judge the 15-minute code step.
 - **`prune_unverified(except_user)`** deletes up to 20 Auth users from `auth.users`
   that were created more than an hour ago, and have no account, no pending request
-  and no code sent in the last 24 hours. It never deletes the
+  and no code sent in the last 24 hours, and no request pending for under 2
+  minutes. It never deletes the
   user being signed in. It also deletes Auth audit log entries older than 24 hours.
   It is owned by `postgres`, which may delete from the `auth` schema.
 - **`start_session(account_id, secret_hash)`** creates a session, and deletes every
@@ -280,7 +296,8 @@ A unit test covers the grouping.
   server actions. Errors come back through `useActionState`. Plural messages use
   ICU plurals ("Te queda 1 intento." / "Te quedan {n} intentos.").
 - **Between the two steps:** a cookie `__Host-sign-in` (`HttpOnly`, `Secure`,
-  `SameSite=Lax`, 15 minutes) holds the email and which step to show. The email is
+  `SameSite=Lax`, 1 hour) holds the email and which step to show. It outlives the
+  15 minutes, so the server, not the browser, ends the code step. The email is
   never in the address bar, so personal data never goes in URLs.
   - It is set to the code step with each code sent, set to the email step by "Usar
     otro email" and by the header's back button (both server actions), and deleted
@@ -289,7 +306,11 @@ A unit test covers the grouping.
     `code_step` says the latest code is under 15 minutes old. Otherwise it shows the
     email step, filled in from the cookie if there is one.
   - Typing a code or asking for another more than 15 minutes on shows the email step
-    with "Pasó mucho tiempo".
+    with "Pasó mucho tiempo", filled in.
+  - Either action arriving without the cookie (it expired after its hour, or the
+    person cleared it) shows the empty email step with "Pasó mucho tiempo". The
+    test for `code-step-after-15-minutes` covers both, deleting the cookie in
+    Playwright for the second.
   - So the server, not the cookie's expiry, judges the 15 minutes, and tests move
     that time in the database like any other.
 - **Codes as typed:** spaces anywhere are removed before the 6-digit check.
@@ -315,15 +336,17 @@ A unit test covers the grouping.
   - "Revisando…" when checking a code;
   - "Cerrando sesión…" when signing out.
 
-  A disabled button can't be pressed again, so a double tap sends one request. If
-  two requests do arrive, each is counted, so nothing gets past the limits.
+  Once the page has loaded, a disabled button can't be pressed again, so a double
+  tap sends one request. Before that, the plain form can send twice, and each
+  request counts like any other, so nothing gets past the limits.
 - **Failures on the app's side:** every action catches database errors and unknown
   exceptions, and answers with the spec's "Algo salió mal" messages, following the
   transaction steps above.
 - **Error pages:** `src/app/not-found.tsx` and `src/app/error.tsx` (plus
   `global-error.tsx`), in Spanish from the messages, replace Next.js's English ones.
-  `error.tsx` shows "Algo salió mal" with "Reintentar", which calls Next.js's
-  `reset()`. My games and My account let a database failure reach it.
+  `error.tsx` shows "Algo salió mal" with "Reintentar", which calls the error
+  boundary's `retry()`: in Next.js 16.5 it fetches the page again, while `reset()`
+  would only re-render it. My games and My account let a database failure reach it.
 - **Caching:** `/sign-in`, `/games` and `/account` are dynamic and sent with
   `Cache-Control: private, no-store`.
 - **Email validation:** a deliberately simple check (something@something.something,
@@ -362,7 +385,11 @@ same on the hosted project: there every call comes from one server address.
   `tests/unit/`.
 - **`harness test` and the local database:** the env script lives under `tests/`, so
   the gate's red run carries it into main's code too, and red proof stays strong.
-  Locally, `supabase start` reuses a running stack. `harness test` resets the local
+  Locally, `supabase start` reuses a running stack, and a running stack keeps the
+  Auth settings it started with. So `tests/support/env.mjs` checks the running
+  Auth's settings (the raised `email_sent` limit) and, if they differ from
+  `supabase/config.jsonc`, stops with "Supabase is running with old settings: run
+  npm run db:stop". `harness test` resets the local
   database in each run, and its last run uses main's code, so afterwards the local
   database has main's schema. `npm run db:reset` brings the branch's back, and
   CLAUDE.md's command table says so.
@@ -374,6 +401,10 @@ same on the hosted project: there every call comes from one server address.
   - two devices verifying the first code at once;
   - a failed resend after 3 wrong tries, which keeps 2 tries left;
   - a try with no `codes` row, which never reaches Auth but counts for the network;
+  - a resend whose second transaction fails, run against the real functions: neither
+    the earlier code nor the new one gets past `take_try`, and the request counts;
+  - a resend that times out after 3 wrong tries, which leaves 2;
+  - an undo that fails after `begin_code` committed, which leaves the row marked;
   - that every refusal leaves the stored state unchanged except the network counter;
   - that pruning spares a user whose code is recent, and one created a moment ago by
     a request still in flight.
@@ -386,6 +417,10 @@ same on the hosted project: there every call comes from one server address.
   - Each test uses its own email address and its own `X-Real-IP`, and empties
     `code_events` before it starts.
   - Codes are read from the email catcher's API.
+  - **A failing database for one test:** as `postgres`, the test revokes `app`'s
+    right to execute `session_account`, and grants it back in a `finally` block and
+    in a global teardown, so a crashed test can't leave it broken. The test then
+    restores it, taps "Reintentar", and checks that My games renders.
   - Each page also gets an automated accessibility check with
     `@axe-core/playwright`, using the rule tags `wcag2a`, `wcag2aa`, `wcag21a`,
     `wcag21aa`, `wcag22aa` and `best-practice`.

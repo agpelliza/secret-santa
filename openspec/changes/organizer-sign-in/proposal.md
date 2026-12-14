@@ -73,6 +73,10 @@ None. These are the first specs.
       last code. Removal runs with each code request until the daily job exists.
   - Supabase Auth also keeps each account's email and sign-in times, for as long as
     the account exists. Its audit log is cleared after 24 hours.
+  - Resend, which sends the code emails, keeps a copy of each (the address and the
+    subject with the code) for 30 days on every plan, per its documentation. The
+    code is useless after 10 minutes. The deployment chore confirms the period on
+    the account.
   - No analytics, no third-party scripts.
 - **Accessibility:** WCAG 2.2 AA.
   - Errors are announced and tied to their field.

@@ -25,7 +25,9 @@ case. It SHALL email a 6-digit code to that address, then ask for the code, show
 where it was sent. The answer SHALL be the same whether or not an account exists for
 the address, except when the new emails' daily share is used up (see Limits on
 sign-in codes). A new code that is sent SHALL make any earlier code for that address
-stop working, and SHALL get its own 5 tries; a request for another code that is
+stop working, and SHALL get its own 5 tries, except after a send that took too
+long: then the person can't tell which code is live, so whichever one they type has
+only the tries the earlier code had left. A request for another code that is
 refused or fails SHALL leave the earlier code as it was. The code step SHALL last 15
 minutes after the latest code was sent, judged by the server, for typing a code and
 for asking for another; while it lasts, reopening the sign-in page SHALL show it,
@@ -141,21 +143,28 @@ count.
 When something fails in the app itself, such as its database, while asking for or
 checking a code, the app SHALL show "Algo salió mal. Probá de nuevo en unos
 minutos." and SHALL leave the device signed out. A failure before any email is sent
-or any code is checked SHALL NOT count a try or use up a limit. A failure after the
-email was sent SHALL count the request toward the limits, since the email went out,
-and the code it carried SHALL NOT sign in. A failure after the sign-in service
+or any code is checked SHALL NOT count a try or use up a limit, as long as the app
+can undo what it recorded. When it can't, because the failure is in the app's own
+database, or when the failure comes after the email was sent, the request SHALL
+count toward the limits, and no code for that email SHALL sign in until a new one is
+sent; typing one shows "Este código venció. Pedí uno nuevo." A failure after the sign-in service
 accepted a code means that code is used up: the app SHALL show "Algo salió mal. Pedí
 un código nuevo." If opening My games or My account fails, the app SHALL show an
-error page in Spanish with a way to try again. Every button that sends a form SHALL
-show that it is working and SHALL NOT send it twice.
+error page in Spanish with a way to try again. Once a page has loaded, every button
+that sends a form SHALL show that it is working and SHALL NOT send it twice; before
+that, a second request counts like any other.
 
 #### Scenario: Failure while asking for a code
-- **WHEN** the app's database fails while a code is being asked for
-- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", sends nothing, and no limit is used up
+- **WHEN** the app's database fails before it has recorded the request for a code
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", sends nothing, no limit is used up, and an earlier code still signs in, with the tries it had left
+
+#### Scenario: Failure that can't be undone
+- **WHEN** the app recorded a request for another code, and its database then fails before the email is sent and while it tries to undo the request
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", sends nothing, the request counts toward the limits, and typing the earlier code shows "Este código venció. Pedí uno nuevo."
 
 #### Scenario: Failure after the code was sent
 - **WHEN** the email service sends a code but the app then fails to record it
-- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", the request counts toward the limits, and the code that was emailed doesn't sign in
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", the request counts toward the limits, and typing the code that was emailed, or an earlier one, shows "Este código venció. Pedí uno nuevo."
 
 #### Scenario: Failure while opening a page
 - **WHEN** the app's database fails while a signed-in device opens My games
@@ -166,7 +175,7 @@ show that it is working and SHALL NOT send it twice.
 - **THEN** the app shows "Algo salió mal. Pedí un código nuevo.", and the device stays signed out
 
 #### Scenario: Pressing twice
-- **WHEN** a person taps "Entrar" twice quickly
+- **WHEN** a person taps "Entrar" twice quickly on a page that has loaded
 - **THEN** the button shows "Revisando…" and only one try is counted
 
 ### Requirement: Limits on sign-in codes
@@ -237,6 +246,10 @@ count the code as sent.
 #### Scenario: Sending takes too long
 - **WHEN** the email service doesn't answer within 10 seconds
 - **THEN** the app shows the code step with "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro.", and counts the code as sent
+
+#### Scenario: Tries after a send that took too long
+- **WHEN** a person made 3 wrong tries, asked for another code, and the email service didn't answer within 10 seconds
+- **THEN** whichever code they type next has 2 tries left
 
 ### Requirement: Remember the device
 A signed-in device SHALL stay signed in, with no new code, until the person signs
