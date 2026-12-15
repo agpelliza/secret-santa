@@ -113,8 +113,16 @@ describe("checking a code when the database fails", () => {
 
   it("[accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted]", async () => {
     const { email, signIn } = await earlierCode();
-    const result = await checkCode("123456", signIn, "10.5.0.5", { sql: failingWhen(app, /start_session/), auth: fakeAuth().auth, key: key(), log: quiet });
+    const { auth, calls } = fakeAuth({ verifyCode: () => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "accepted-token", user: { id: crypto.randomUUID() } } }) });
+    const result = await checkCode("123456", signIn, "10.5.0.5", { sql: failingWhen(app, /start_session/), auth, key: key(), log: quiet });
     expect(result).toEqual({ ok: false, error: "accepted_failed" });
     expect(await pg`select 1 from app.accounts where email = ${email}`).toHaveLength(0);
+    // The code is used up: Auth's session is ended and the code's row is gone, so typing
+    // it again is never counted as a wrong try.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.find((c) => c.name === "logout")?.args).toEqual(["accepted-token"]);
+    expect(await pg`select 1 from app.codes where email_key = ${keyedHash(key(), email)}::bytea`).toHaveLength(0);
+    const again = await checkCode("123456", signIn, "10.5.0.5", { sql: app, auth: fakeAuth({ verifyCode: () => answer(403, "otp_expired") }).auth, key: key(), log: quiet });
+    expect(again).toEqual({ ok: false, error: "late" });
   });
 });

@@ -65,6 +65,10 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
     return triesLeft > 0 ? { ok: false, error: "wrong", triesLeft } : { ok: false, error: "used_up" };
   }
 
+  // The app's device session replaces Auth's, so Auth's ends either way (best effort).
+  const endAuthSession = () => {
+    if (typeof verified.body.access_token === "string") void deps.auth.logout(verified.body.access_token).catch(() => {});
+  };
   const user = verified.body.user as { id?: string } | undefined;
   const authUserId = user?.id ?? (taken!.auth_user_id as string);
   const sessionSecret = randomSecret();
@@ -75,10 +79,12 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
       await tx`select app.start_session(${account!.id}::uuid, ${sha256(sessionSecret)}::bytea)`;
     });
   } catch (error) {
-    // Auth accepted the code, so it is used up; the device stays signed out.
+    // Auth accepted the code, so it is used up: its row goes (best effort), Auth's
+    // session ends, and the device stays signed out.
+    endAuthSession();
+    await deps.sql`select app.code_used_up(${emailKey}::bytea)`.catch((cleanup: unknown) => log(`sign-in: deleting a used-up code failed: ${String(cleanup)}`));
     return failed("signing in after Auth accepted the code", error, "accepted_failed");
   }
-  // The app's device session replaces Auth's, so Auth's ends here (best effort).
-  if (typeof verified.body.access_token === "string") void deps.auth.logout(verified.body.access_token).catch(() => {});
+  endAuthSession();
   return { ok: true, sessionSecret };
 }
