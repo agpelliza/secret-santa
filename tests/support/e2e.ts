@@ -95,3 +95,8 @@ export async function moveTimeBack(email: string, seconds: number) {
   await db()`update app.codes set sent_at = sent_at - make_interval(secs => ${seconds}::int) where email_key = ${key}::bytea`;
   await db()`update app.code_events set created_at = created_at - make_interval(secs => ${seconds}::int) where email_key = ${key}::bytea`;
 }
+
+/** Deletes a __Host- cookie in the browser, as if it had expired or been cleared. */
+export async function dropCookie(context: BrowserContext, name: string) {
+  await context.clearCookies({ name });
+}

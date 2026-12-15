@@ -12,11 +12,13 @@ import {
   SESSION_MAX_AGE,
   SIGN_IN_COOKIE,
   SIGN_IN_MAX_AGE,
+  type SignIn,
 } from "@/server/cookies";
 import { db } from "@/server/db";
 import { limitsKey } from "@/server/env";
 import { networkAddress } from "@/server/network";
 import { checkCode } from "@/server/sign-in/check-code";
+import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode } from "@/server/sign-in/request-code";
 
 export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | null };
@@ -40,10 +42,26 @@ export async function codeStepAction(previous: CodeStepState, form: FormData): P
   return form.get("intent") === "resend" ? askForAnother() : checkCodeAction(form);
 }
 
+/**
+ * The code step is over (15 minutes, another device, or no sign-in cookie): back to the
+ * email step, filled in when the address is known, with "Pasó mucho tiempo".
+ */
+async function codeStepOver(signIn: SignIn | null): Promise<never> {
+  const jar = await cookies();
+  if (signIn) jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: signIn.email, step: "email", value: null }), cookieOptions(SIGN_IN_MAX_AGE));
+  redirect("/sign-in?late");
+}
+
+/** The sign-in cookie, if this device's code step is still open; otherwise the step ends. */
+async function openCodeStep(): Promise<SignIn> {
+  const signIn = decodeSignIn((await cookies()).get(SIGN_IN_COOKIE)?.value);
+  if (!signIn || !(await codeStepOpen(db(), limitsKey(), signIn))) return codeStepOver(signIn);
+  return signIn;
+}
+
 async function askForAnother(): Promise<CodeStepState> {
   const jar = await cookies();
-  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
-  if (!signIn || signIn.step !== "code") return { error: "late" };
+  const signIn = await openCodeStep();
   const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
   if (!result.ok) return { error: null, notice: "cant_send" };
   jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
@@ -52,13 +70,13 @@ async function askForAnother(): Promise<CodeStepState> {
 
 async function checkCodeAction(form: FormData): Promise<CodeStepState> {
   const jar = await cookies();
-  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
-  if (!signIn || signIn.step !== "code") return { error: "late" };
+  const signIn = await openCodeStep();
   const result = await checkCode(String(form.get("code") ?? ""), signIn, networkAddress(await headers()), {
     sql: db(),
     auth: createAuth(),
     key: limitsKey(),
   });
+  if (!result.ok && result.error === "late") return codeStepOver(signIn);
   if (!result.ok) return result.error === "wrong" ? { error: "wrong", triesLeft: result.triesLeft } : { error: result.error };
   jar.set(SIGN_IN_COOKIE, "", expired());
   jar.set(SESSION_COOKIE, result.sessionSecret, cookieOptions(SESSION_MAX_AGE));
