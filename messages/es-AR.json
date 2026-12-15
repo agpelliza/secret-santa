@@ -63,5 +63,10 @@
     "heading": "Algo salió mal",
     "body": "Probá de nuevo en unos minutos.",
     "retry": "Reintentar"
+  },
+  "notFound": {
+    "heading": "No encontramos esta página",
+    "body": "Puede que el link esté incompleto.",
+    "home": "Ir al inicio"
   }
 }
