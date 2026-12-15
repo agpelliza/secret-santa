@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { askForCode, freshAddress, freshEmail, typeCode, wrongCode } from "../support/e2e";
+import { askForCode, freshAddress, freshEmail, moveTimeBack, typeCode, wrongCode } from "../support/e2e";
 
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "X-Real-IP": freshAddress() });
@@ -45,5 +45,28 @@ test("[accounts/sign-in-with-the-code#too-many-wrong-tries]", async ({ page, con
   await typeCode(page, code);
   await expect(page.getByText(usedUp)).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
+  expect((await context.cookies()).find((c) => c.name === "__Host-session")).toBeUndefined();
+});
+
+test("[accounts/sign-in-with-the-code#code-pasted-with-spaces]", async ({ page }) => {
+  const code = await askForCode(page, freshEmail("spaces"));
+  await typeCode(page, ` ${code.slice(0, 3)} ${code.slice(3)} `);
+  await expect(page).toHaveURL(/\/games$/);
+});
+
+test("[accounts/sign-in-with-the-code#not-six-digits]", async ({ page }) => {
+  const code = await askForCode(page, freshEmail("five"));
+  await typeCode(page, "12345");
+  await expect(page.getByText("El código tiene 6 números.")).toBeVisible();
+  await typeCode(page, wrongCode(code));
+  await expect(page.getByText("Ese código no es correcto. Te quedan 4 intentos.")).toBeVisible();
+});
+
+test("[accounts/sign-in-with-the-code#expired-code]", async ({ page, context }) => {
+  const email = freshEmail("expired");
+  const code = await askForCode(page, email);
+  await moveTimeBack(email, 10 * 60 + 1);
+  await typeCode(page, code);
+  await expect(page.getByText("Este código venció. Pedí uno nuevo.")).toBeVisible();
   expect((await context.cookies()).find((c) => c.name === "__Host-session")).toBeUndefined();
 });

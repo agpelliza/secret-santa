@@ -27,7 +27,9 @@
     "another": "Mandame otro código",
     "otherEmail": "Usar otro email",
     "resent": "Te mandamos otro código. Usá el último que te llegue.",
-    "usedUp": "Probaste demasiadas veces con este código. Pedí uno nuevo."
+    "usedUp": "Probaste demasiadas veces con este código. Pedí uno nuevo.",
+    "expired": "Este código venció. Pedí uno nuevo.",
+    "notSix": "El código tiene 6 números."
   },
   "games": {
     "title": "Mis juegos",

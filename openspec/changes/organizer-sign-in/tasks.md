@@ -24,7 +24,7 @@
 
 - [x] 4.1 Write failing tests for accounts/sign-in-with-the-code#correct-code, accounts/sign-in-with-the-code#wrong-code and accounts/sign-in-with-the-code#last-try-left; implement `take_try`, `code_right` and the code step; verify they pass
 - [x] 4.2 Write failing tests for accounts/sign-in-with-the-code#fifth-wrong-try, accounts/sign-in-with-the-code#too-many-wrong-tries and accounts/sign-in-with-the-code#tries-sent-at-the-same-time (a database test on concurrent connections); implement the row lock; verify they pass
-- [ ] 4.3 Write failing tests for accounts/sign-in-with-the-code#code-pasted-with-spaces, accounts/sign-in-with-the-code#not-six-digits and accounts/sign-in-with-the-code#expired-code; implement; verify they pass
+- [x] 4.3 Write failing tests for accounts/sign-in-with-the-code#code-pasted-with-spaces, accounts/sign-in-with-the-code#not-six-digits and accounts/sign-in-with-the-code#expired-code; implement; verify they pass
 - [ ] 4.4 Write failing unit tests for accounts/sign-in-with-the-code#code-can-t-be-checked (Auth answering 5xx, 429, a network error, or timing out) and accounts/sign-in-with-the-code#unrecognized-answer-counts-as-a-wrong-try (a 4xx with an unknown error code, which is also logged); implement `give_back_try`; verify they pass
 
 ## 5. Limits

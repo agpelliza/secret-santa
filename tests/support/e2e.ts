@@ -81,7 +81,11 @@ export const wrongCode = (code: string, n = 0) => {
 /** Types a code on the code step and taps "Entrar". */
 export async function typeCode(page: import("@playwright/test").Page, code: string) {
   await page.getByLabel("Código de 6 números").fill(code);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  // Waits for the check's answer, so the next try isn't typed into a form being reset.
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/sign-in"),
+    page.getByRole("button", { name: "Entrar" }).click(),
+  ]);
 }
 
 /** The email's keyed hash, as the app computes it with the test run's LIMITS_KEY. */

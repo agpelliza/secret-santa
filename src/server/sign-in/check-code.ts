@@ -10,7 +10,7 @@ export type CheckCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (m
 export type CheckCodeResult =
   | { ok: true; sessionSecret: string }
   | { ok: false; error: "wrong"; triesLeft: number }
-  | { ok: false; error: "late" | "used_up" | "cant_check" };
+  | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "cant_check" };
 
 export const TRIES_PER_CODE = 5;
 
@@ -20,13 +20,16 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
     log("sign-in: LIMITS_KEY is missing or shorter than 32 bytes; refusing to check codes");
     return { ok: false, error: "cant_check" };
   }
-  const code = rawCode;
+  // Spaces anywhere are ignored; anything else that isn't 6 digits isn't a try.
+  const code = rawCode.replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: "not_six" };
   const emailKey = keyedHash(deps.key, signIn.email);
   const networkKey = keyedHash(deps.key, network);
   const deviceHash = sha256(signIn.value ?? "");
 
   const [taken] = await deps.sql`select * from app.take_try(${emailKey}::bytea, ${networkKey}::bytea, ${deviceHash}::bytea)`;
   if (taken!.outcome === "used_up") return { ok: false, error: "used_up" };
+  if (taken!.outcome === "expired") return { ok: false, error: "expired" };
   if (taken!.outcome !== "ok") return { ok: false, error: "late" };
 
   const verified = await deps.auth.verifyCode(signIn.email, code);

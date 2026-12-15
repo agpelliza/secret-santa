@@ -14,6 +14,8 @@ export function CodeStep({ email }: { email: string }) {
     state.error === "wrong" ? t("wrong", { left: state.triesLeft ?? 0 })
     : state.error === "late" ? t("late")
     : state.error === "used_up" ? t("usedUp")
+    : state.error === "expired" ? t("expired")
+    : state.error === "not_six" ? t("notSix")
     : state.error === "cant_check" ? t("cantCheck")
     : null;
   return (
