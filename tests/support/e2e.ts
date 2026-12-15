@@ -1,6 +1,6 @@
 // Helpers for end-to-end tests: a signed-in device made directly in the database,
 // a network address per test, and codes read from the email catcher.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { BrowserContext } from "@playwright/test";
 import { admin, unique } from "./db";
 
@@ -82,4 +82,16 @@ export const wrongCode = (code: string, n = 0) => {
 export async function typeCode(page: import("@playwright/test").Page, code: string) {
   await page.getByLabel("Código de 6 números").fill(code);
   await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+/** The email's keyed hash, as the app computes it with the test run's LIMITS_KEY. */
+export function emailKey(email: string): Buffer {
+  return createHmac("sha256", Buffer.from(process.env.LIMITS_KEY!, "base64url")).update(email.toLowerCase(), "utf8").digest();
+}
+
+/** Moves an email's codes and requests back in time, as if `seconds` had passed. */
+export async function moveTimeBack(email: string, seconds: number) {
+  const key = emailKey(email);
+  await db()`update app.codes set sent_at = sent_at - make_interval(secs => ${seconds}::int) where email_key = ${key}::bytea`;
+  await db()`update app.code_events set created_at = created_at - make_interval(secs => ${seconds}::int) where email_key = ${key}::bytea`;
 }

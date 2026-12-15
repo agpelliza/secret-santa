@@ -23,7 +23,10 @@
     "enter": "Entrar",
     "wrong": "Ese código no es correcto. {left, plural, one {Te queda # intento.} other {Te quedan # intentos.}}",
     "late": "Pasó mucho tiempo. Escribí tu email de nuevo.",
-    "cantCheck": "No pudimos revisar el código. Probá de nuevo en unos minutos."
+    "cantCheck": "No pudimos revisar el código. Probá de nuevo en unos minutos.",
+    "another": "Mandame otro código",
+    "otherEmail": "Usar otro email",
+    "resent": "Te mandamos otro código. Usá el último que te llegue."
   },
   "games": {
     "title": "Mis juegos"

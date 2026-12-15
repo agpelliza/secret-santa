@@ -29,9 +29,28 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
   return { email: result.email, error: null };
 }
 
-export type CodeStepState = { error: "wrong" | "late" | "cant_check" | null; triesLeft?: number };
+export type CodeStepState = {
+  error: "wrong" | "late" | "cant_check" | null;
+  triesLeft?: number;
+  notice?: "resent" | "cant_send" | null;
+};
 
-export async function checkCodeAction(_previous: CodeStepState, form: FormData): Promise<CodeStepState> {
+/** The code step's one form action: "check" a code, or "resend" another. */
+export async function codeStepAction(previous: CodeStepState, form: FormData): Promise<CodeStepState> {
+  return form.get("intent") === "resend" ? askForAnother() : checkCodeAction(form);
+}
+
+async function askForAnother(): Promise<CodeStepState> {
+  const jar = await cookies();
+  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
+  if (!signIn || signIn.step !== "code") return { error: "late" };
+  const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
+  if (!result.ok) return { error: null, notice: "cant_send" };
+  jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
+  return { error: null, notice: "resent" };
+}
+
+async function checkCodeAction(form: FormData): Promise<CodeStepState> {
   const jar = await cookies();
   const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
   if (!signIn || signIn.step !== "code") return { error: "late" };
@@ -44,4 +63,11 @@ export async function checkCodeAction(_previous: CodeStepState, form: FormData):
   jar.set(SIGN_IN_COOKIE, "", expired());
   jar.set(SESSION_COOKIE, result.sessionSecret, cookieOptions(SESSION_MAX_AGE));
   redirect("/games");
+}
+
+/** "Usar otro email" and the header's back button: the email step, filled in. */
+export async function useOtherEmail(): Promise<void> {
+  const jar = await cookies();
+  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
+  if (signIn) jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: signIn.email, step: "email", value: null }), cookieOptions(SIGN_IN_MAX_AGE));
 }
