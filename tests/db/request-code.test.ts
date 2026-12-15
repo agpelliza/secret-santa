@@ -1,14 +1,15 @@
 // Asking for a code with a fake Auth, against the local database as `app`.
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { limitsKey } from "@/server/env";
 import { keyedHash, sha256 } from "@/server/keys";
 import { requestCode } from "@/server/sign-in/request-code";
-import { admin, asApp, unique } from "../support/db";
+import { admin, asApp, freshLimits, unique } from "../support/db";
 import { answer, fakeAuth } from "../support/fake-auth";
 
 const pg = admin();
 const app = asApp();
 afterAll(() => Promise.all([pg.end(), app.end()]));
+beforeEach(() => freshLimits(pg));
 
 const key = () => limitsKey()!;
 const events = async (email: string) =>

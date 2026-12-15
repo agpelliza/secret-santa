@@ -32,3 +32,22 @@ describe("take_try", () => {
     expect(row?.tries_used).toBe(5);
   });
 });
+
+describe("failed checks for the network", () => {
+  it("[accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network] counts checks with no code, an expired code or a used-up code", async () => {
+    const network = randomBytes(32);
+    const expired = randomBytes(32);
+    const usedUp = randomBytes(32);
+    await pg`insert into app.codes (email_key, auth_user_id, sent_at, tries_used, device_hash) values
+      (${expired}::bytea, gen_random_uuid(), now() - interval '11 minutes', 0, ${device}::bytea),
+      (${usedUp}::bytea, gen_random_uuid(), now(), 5, ${device}::bytea)`;
+    const outcomes = [];
+    for (const emailKey of [randomBytes(32), expired, usedUp]) {
+      const [row] = await many`select outcome from app.take_try(${emailKey}::bytea, ${network}::bytea, ${device}::bytea)`;
+      outcomes.push(row?.outcome);
+    }
+    expect(outcomes).toEqual(["none", "expired", "used_up"]);
+    const [checks] = await pg`select count(*)::int as n from app.code_events where kind = 'failed_check' and network_key = ${network}::bytea`;
+    expect(checks?.n).toBe(3);
+  });
+});

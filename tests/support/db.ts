@@ -25,3 +25,6 @@ export function asAccount<T>(sql: Sql, accountId: string | null, fn: (tx: Sql) =
 }
 
 export const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Empties the limit counters, so tests that send codes don't add up toward the daily limits. */
+export const freshLimits = (sql: Sql) => sql`delete from app.code_events`;

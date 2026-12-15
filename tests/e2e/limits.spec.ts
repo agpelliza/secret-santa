@@ -1,5 +1,5 @@
 import { expect, test } from "../support/test";
-import { askForCode, db, emailKey, freshEmail, mailCount, mailsTo, pastRequests, typeCode } from "../support/e2e";
+import { askForCode, db, emailKey, freshEmail, mailCount, mailsTo, moveTimeBack, pastRequests, typeCode } from "../support/e2e";
 
 
 async function askOnEmailStep(page: import("@playwright/test").Page, email: string) {
@@ -87,5 +87,50 @@ test("[accounts/limits-on-sign-in-codes#code-request-after-many-failed-checks]",
   const before = await mailCount();
   await askOnEmailStep(page, freshEmail("after-checks"));
   await expect(page.getByText(busyNetwork)).toBeVisible();
+  expect(await mailCount()).toBe(before);
+});
+
+const busyDay = "Hoy se mandaron muchos códigos. Probá de nuevo más tarde.";
+
+/** Earlier code emails across the app, to other emails, each from its own network. */
+const sentToday = (count: number, hadAccount: boolean) =>
+  pastRequests(Array.from({ length: count }, (_, i) => ({
+    kind: "sent" as const,
+    email: freshEmail(`day-${i}`),
+    network: `10.254.${Math.floor(i / 200)}.${i % 200}`,
+    hadAccount,
+    secondsAgo: 3600 + i * 600,
+  })));
+
+test("[accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up]", async ({ page }) => {
+  await sentToday(20, false);
+  const before = await mailCount();
+  await askOnEmailStep(page, freshEmail("new-today"));
+  await expect(page.getByText(busyDay)).toBeVisible();
+  expect(await mailCount()).toBe(before);
+});
+
+test("[accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share]", async ({ page, browser }) => {
+  const email = freshEmail("has-account");
+  const earlier = await browser.newContext({ extraHTTPHeaders: { "X-Real-IP": "10.253.0.1" } });
+  const first = await earlier.newPage();
+  await typeCode(first, await askForCode(first, email));
+  await expect(first).toHaveURL(/\/games$/);
+  await earlier.close();
+  await moveTimeBack(email, 61);
+
+  await sentToday(20, false);
+  await page.waitForTimeout(1100);
+  const code = await askForCode(page, email);
+  expect(code).toMatch(/^\d{6}$/);
+});
+
+test("[accounts/limits-on-sign-in-codes#daily-email-budget-used-up]", async ({ page }) => {
+  const email = freshEmail("budget");
+  await db()`insert into app.accounts (auth_user_id, email) values (gen_random_uuid(), ${email})`;
+  await sentToday(30, true);
+  const before = await mailCount();
+  await askOnEmailStep(page, email);
+  await expect(page.getByText(busyDay)).toBeVisible();
   expect(await mailCount()).toBe(before);
 });
