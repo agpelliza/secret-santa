@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { admin } from "../support/db";
 
 const pg = admin();
-const many = postgres(process.env.DATABASE_URL!, { prepare: false, max: 10, onnotice: () => {} });
+const many = postgres(process.env.DATABASE_URL!, { prepare: false, max: 20, onnotice: () => {} });
 afterAll(() => Promise.all([pg.end(), many.end()]));
 
 const device = createHash("sha256").update("device").digest();
@@ -49,5 +49,29 @@ describe("failed checks for the network", () => {
     expect(outcomes).toEqual(["none", "expired", "used_up"]);
     const [checks] = await pg`select count(*)::int as n from app.code_events where kind = 'failed_check' and network_key = ${network}::bytea`;
     expect(checks?.n).toBe(3);
+  });
+});
+
+describe("failed checks for the network, at the same time", () => {
+  it("[accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network] lets one check through at 29, however many arrive at once", async () => {
+    const network = randomBytes(32);
+    await pg`insert into app.code_events (kind, network_key)
+      select 'failed_check', ${network}::bytea from generate_series(1, 29)`;
+    const emails = Array.from({ length: 20 }, () => randomBytes(32));
+    for (const emailKey of emails) {
+      await pg`insert into app.codes (email_key, auth_user_id, sent_at, tries_used, device_hash)
+        values (${emailKey}::bytea, gen_random_uuid(), now(), 0, ${device}::bytea)`;
+    }
+    const outcomes = await Promise.all(
+      emails.map((emailKey) =>
+        many.begin(async (tx) => {
+          const [row] = await tx`select outcome from app.take_try(${emailKey}::bytea, ${network}::bytea, ${device}::bytea)`;
+          await tx`select pg_sleep(0.02)`;
+          return row?.outcome as string;
+        }),
+      ),
+    );
+    expect(outcomes.filter((o) => o === "ok")).toHaveLength(1);
+    expect(outcomes.filter((o) => o === "network")).toHaveLength(19);
   });
 });

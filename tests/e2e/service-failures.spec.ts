@@ -1,7 +1,7 @@
 // What people see when Supabase or the app's database fails, on the step they asked from.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
-import { askForCode, db, freshEmail, moveTimeBack, SESSION_COOKIE, typeCode, withService } from "../support/e2e";
+import { askForCode, codeIn, db, nextMail, freshEmail, moveTimeBack, SESSION_COOKIE, typeCode, withService } from "../support/e2e";
 
 const emailStep = "¿Cuál es tu email?";
 const codeStep = "Escribí el código que te mandamos";
@@ -123,4 +123,9 @@ test("[accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted]"
   });
   await expect(heading(page)).toHaveText(codeStep);
   expect((await context.cookies()).some((c) => c.name === SESSION_COOKIE)).toBe(false);
+  // As the message says: another code, from the same code step.
+  await askForAnother(page, email);
+  await expect(heading(page)).toHaveText(codeStep);
+  await typeCode(page, codeIn(await nextMail(email, 1))!);
+  await expect(page).toHaveURL(/\/games$/);
 });

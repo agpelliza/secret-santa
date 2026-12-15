@@ -5,6 +5,7 @@ import type { SignIn } from "@/server/cookies";
 import { limitsKey } from "@/server/env";
 import { keyedHash, sha256 } from "@/server/keys";
 import { checkCode } from "@/server/sign-in/check-code";
+import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode } from "@/server/sign-in/request-code";
 import { admin, asApp, failingWhen, freshLimits, unique } from "../support/db";
 import { answer, fakeAuth } from "../support/fake-auth";
@@ -117,12 +118,12 @@ describe("checking a code when the database fails", () => {
     const result = await checkCode("123456", signIn, "10.5.0.5", { sql: failingWhen(app, /start_session/), auth, key: key(), log: quiet });
     expect(result).toEqual({ ok: false, error: "accepted_failed" });
     expect(await pg`select 1 from app.accounts where email = ${email}`).toHaveLength(0);
-    // The code is used up: Auth's session is ended and the code's row is gone, so typing
-    // it again is never counted as a wrong try.
+    // The code is used up and Auth's session is ended, so typing it again is never counted
+    // as a wrong try; the code step stays open for "Mandame otro código".
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls.find((c) => c.name === "logout")?.args).toEqual(["accepted-token"]);
-    expect(await pg`select 1 from app.codes where email_key = ${keyedHash(key(), email)}::bytea`).toHaveLength(0);
+    expect(await codeStepOpen(app, key(), signIn)).toBe(true);
     const again = await checkCode("123456", signIn, "10.5.0.5", { sql: app, auth: fakeAuth({ verifyCode: () => answer(403, "otp_expired") }).auth, key: key(), log: quiet });
-    expect(again).toEqual({ ok: false, error: "late" });
+    expect(again).toEqual({ ok: false, error: "used_up" });
   });
 });

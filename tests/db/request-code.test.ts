@@ -119,10 +119,24 @@ describe("when the email service fails or takes too long", () => {
     expect(next).toMatchObject({ outcome: "ok", tries_used: 4 });
   });
 
-  it("starts with 5 tries when the earlier code had expired or was used up", async () => {
+  it("[accounts/limits-on-sign-in-codes#tries-after-a-send-that-took-too-long] keeps a used-up earlier code used up", async () => {
+    const email = `slow-used-up-${unique()}@example.com`;
+    const network = `10.6.${unique()}`;
+    const first = await requestCode(email, network, deps(() => answer(200)));
+    if (!first.ok) throw new Error("the first code wasn't sent");
+    await pg`update app.codes set tries_used = 5 where email_key = ${keyedHash(key(), email)}::bytea`;
+    await minuteLater(email);
+    const second = await requestCode(email, network, deps(() => ({ kind: "timeout" })));
+    if (!second.ok) throw new Error("the slow code wasn't counted as sent");
+    // Auth may still hold the earlier code, so neither code gets more tries.
+    expect(await codeRow(email)).toMatchObject({ tries_used: 5 });
+    const [next] = await take(email, second.deviceValue, network);
+    expect(next).toMatchObject({ outcome: "used_up" });
+  });
+
+  it("starts with 5 tries when the earlier code had expired", async () => {
     for (const [what, arrange] of [
       ["expired", (k: Buffer) => pg`update app.codes set sent_at = now() - interval '11 minutes', tries_used = 2 where email_key = ${k}::bytea`],
-      ["used up", (k: Buffer) => pg`update app.codes set tries_used = 5 where email_key = ${k}::bytea`],
     ] as const) {
       const email = `slow-${what.replace(" ", "-")}-${unique()}@example.com`;
       const network = `10.6.${unique()}`;
