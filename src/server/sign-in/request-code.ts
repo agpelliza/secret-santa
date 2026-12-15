@@ -29,13 +29,13 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   const emailKey = keyedHash(deps.key, email);
   const networkKey = keyedHash(deps.key, network);
 
-  const [hasAccountRow] = await deps.sql`select app.has_account(${email}) as yes`;
-  const [begun] = await deps.sql`select * from app.begin_code(${emailKey}::bytea, ${networkKey}::bytea, ${hasAccountRow!.yes}::boolean)`;
+  const [found] = await deps.sql`select app.has_account(${email}) as has_account, app.auth_user_id(${email}) as auth_user_id`;
+  // The email's Auth user, if it has one, is passed so the pruning begin_code runs spares it.
+  let authUserId = found!.auth_user_id as string | null;
+  const [begun] = await deps.sql`select * from app.begin_code(${emailKey}::bytea, ${networkKey}::bytea, ${found!.has_account}::boolean, ${authUserId}::uuid)`;
   if (begun!.outcome !== "ok") return { ok: false, error: "refused", limit: begun!.outcome as Limit };
   const requestId = begun!.request_id as string;
 
-  const [existing] = await deps.sql`select app.auth_user_id(${email}) as id`;
-  let authUserId = existing!.id as string | null;
   const createdHere = !authUserId;
   if (!authUserId) {
     const created = await deps.auth.createUser(email);
