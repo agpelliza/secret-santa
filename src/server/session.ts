@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "./cookies";
 import { db } from "./db";
 import { sha256 } from "./keys";
@@ -9,4 +10,16 @@ export async function currentAccount(): Promise<string | null> {
   if (!secret) return null;
   const [row] = await db()`select app.session_account(${sha256(secret)}::bytea) as id`;
   return (row?.id as string | null) ?? null;
+}
+
+/**
+ * The signed-in account, for pages for signed-in people. A device with no session cookie
+ * goes to sign in; one whose session no longer works goes to /session/expired, since a
+ * page can't delete the cookie while it renders.
+ */
+export async function requireAccount(): Promise<string> {
+  const hasCookie = (await cookies()).has(SESSION_COOKIE);
+  const accountId = hasCookie ? await currentAccount() : null;
+  if (accountId) return accountId;
+  redirect(hasCookie ? "/session/expired" : "/sign-in");
 }

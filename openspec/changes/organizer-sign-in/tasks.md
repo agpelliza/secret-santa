@@ -38,9 +38,9 @@
 
 ## 6. Remembered devices
 
-- [ ] 6.1 Write failing tests for accounts/remember-the-device#reopen-the-app and accounts/remember-the-device#two-devices; implement `start_session`, `session_account` and the cookie renewal in the proxy; verify they pass
-- [ ] 6.2 Write failing tests for accounts/remember-the-device#back-after-months and accounts/remember-the-device#unused-for-over-400-days; implement; verify they pass
-- [ ] 6.3 Write failing tests for accounts/remember-the-device#signed-out-device-opens-my-games and accounts/remember-the-device#signed-in-device-opens-sign-in; implement; verify they pass
+- [x] 6.1 Write failing tests for accounts/remember-the-device#reopen-the-app and accounts/remember-the-device#two-devices; implement `start_session`, `session_account` and the cookie renewal in the proxy; verify they pass
+- [x] 6.2 Write failing tests for accounts/remember-the-device#back-after-months and accounts/remember-the-device#unused-for-over-400-days; implement; verify they pass
+- [x] 6.3 Write failing tests for accounts/remember-the-device#signed-out-device-opens-my-games and accounts/remember-the-device#signed-in-device-opens-sign-in; implement; verify they pass
 
 ## 7. Signing out, failures, My games, language
 

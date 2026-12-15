@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Header } from "@/components/Header";
 import { db } from "@/server/db";
-import { currentAccount } from "@/server/session";
+import { requireAccount } from "@/server/session";
 
 export default async function Account() {
-  const accountId = await currentAccount();
-  if (!accountId) redirect("/sign-in");
+  const accountId = await requireAccount();
   const [row] = await db()`select app.account_email(${accountId}::uuid) as email`;
   const t = await getTranslations("account");
   return (
