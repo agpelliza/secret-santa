@@ -5,7 +5,7 @@
 - [ ] 1.3 Add tests/support/env.mjs (writing DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, a fresh LIMITS_KEY and TRUST_PROXY_HEADERS, and stopping with a clear message when the running Auth has older settings than supabase/config.jsonc), include tests/db in vitest.config.ts, start Supabase in harness.yaml `tests.setup` and in .github/workflows/test.yml, run Playwright with one worker, and note in CLAUDE.md that `harness test` leaves the local database at main's schema and `npm run db:reset` restores it; verify `harness test` reports strong red proof and the CI run starts Supabase
 - [ ] 1.4 Write the first migration with only the schema `app`, the role `app`, the tables and row-level security, and database tests for the role and its policies; verify they fail before the migration and pass after
 - [ ] 1.5 Add the database client, the Auth client, keyed hashing (refusing to run without a valid LIMITS_KEY) and the messages and cookie helpers, with unit tests; verify they pass
-- [ ] 1.6 Add the design tokens and the components the prototype lists, including pending buttons; verify the home page test from the scaffold still passes
+- [ ] 1.6 Add the design tokens and the components the prototype lists, without pending states (task 7.2 adds them); verify the home page test from the scaffold still passes
 
 ## 2. Home page
 
@@ -13,10 +13,10 @@
 
 ## 3. Ask for a sign-in code
 
-- [ ] 3.1 Write failing tests for accounts/ask-for-a-sign-in-code#valid-email and accounts/ask-for-a-sign-in-code#incomplete-email; implement `begin_code`, `code_sent` and the email step; verify they pass
-- [ ] 3.2 Write failing tests for accounts/ask-for-a-sign-in-code#code-email-content and localization/spanish-argentina#emails-in-spanish, reading the caught email; implement; verify they pass
+- [ ] 3.1 Write failing tests for accounts/ask-for-a-sign-in-code#valid-email and accounts/ask-for-a-sign-in-code#incomplete-email; implement `begin_code` with no limits yet (each limit is added in its 5.x task, after that test fails), `code_sent`, the sign-in cookie with its sign-in value, and the email step; verify they pass
+- [ ] 3.2 Write failing tests for accounts/ask-for-a-sign-in-code#address-the-sign-in-service-rejects (a unit test with a fake Auth answering 400 validation_failed), accounts/ask-for-a-sign-in-code#code-email-content and localization/spanish-argentina#emails-in-spanish, reading the caught email; implement; verify they pass
 - [ ] 3.3 Write failing tests for accounts/ask-for-a-sign-in-code#ask-for-another-code, accounts/ask-for-a-sign-in-code#new-code-new-tries and accounts/ask-for-a-sign-in-code#change-the-email (including the header's back button and a reload afterwards); implement; verify they pass
-- [ ] 3.4 Write failing tests for accounts/ask-for-a-sign-in-code#code-step-after-15-minutes (by moving time in the database, and by deleting the sign-in cookie), accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes, accounts/ask-for-a-sign-in-code#reopen-the-code-step and accounts/ask-for-a-sign-in-code#empty-after-signing-out; implement `code_step` and the cookie's lifetime; verify they pass
+- [ ] 3.4 Write failing tests for accounts/ask-for-a-sign-in-code#code-step-after-15-minutes (by moving time in the database, and by deleting the sign-in cookie), accounts/ask-for-a-sign-in-code#another-device-asked-later (two browser contexts, plus a database test that a different device hash spends no try), accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes, accounts/ask-for-a-sign-in-code#reopen-the-code-step and accounts/ask-for-a-sign-in-code#empty-after-signing-out; implement `code_step` and the cookie's lifetime; verify they pass
 - [ ] 3.5 Write failing tests for accounts/ask-for-a-sign-in-code#another-code-refused (end to end), and for accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (unit with a fake Auth, plus a database test that `undo_code` keeps the earlier code's tries); implement `undo_code`; verify they pass
 - [ ] 3.6 Write a failing test for accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case; implement `sign_in`, with a database test of two first sign-ins at once; verify they pass
 
@@ -25,7 +25,7 @@
 - [ ] 4.1 Write failing tests for accounts/sign-in-with-the-code#correct-code, accounts/sign-in-with-the-code#wrong-code and accounts/sign-in-with-the-code#last-try-left; implement `take_try`, `code_right` and the code step; verify they pass
 - [ ] 4.2 Write failing tests for accounts/sign-in-with-the-code#fifth-wrong-try, accounts/sign-in-with-the-code#too-many-wrong-tries and accounts/sign-in-with-the-code#tries-sent-at-the-same-time (a database test on concurrent connections); implement the row lock; verify they pass
 - [ ] 4.3 Write failing tests for accounts/sign-in-with-the-code#code-pasted-with-spaces, accounts/sign-in-with-the-code#not-six-digits and accounts/sign-in-with-the-code#expired-code; implement; verify they pass
-- [ ] 4.4 Write a failing unit test for accounts/sign-in-with-the-code#code-can-t-be-checked with Auth answering an error, an unexpected answer, or timing out; implement `give_back_try`; verify it passes
+- [ ] 4.4 Write failing unit tests for accounts/sign-in-with-the-code#code-can-t-be-checked (Auth answering 5xx, 429, a network error, or timing out) and accounts/sign-in-with-the-code#unrecognized-answer-counts-as-a-wrong-try (a 4xx with an unknown error code, which is also logged); implement `give_back_try`; verify they pass
 
 ## 5. Limits
 
@@ -44,18 +44,18 @@
 
 ## 7. Signing out, failures, My games, language
 
-- [ ] 7.1 Write failing tests for accounts/sign-out#sign-out-of-this-device, accounts/sign-out#sign-out-of-every-device, accounts/sign-out#the-other-device-afterwards (checking there is no redirect loop) and accounts/sign-out#cancel-signing-out-everywhere; implement the sign-outs and `/session/expired`; verify they pass
-- [ ] 7.2 Write failing unit tests for accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code, accounts/failures-on-the-app-s-side#failure-that-can-t-be-undone, accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent (plus database tests driving the real functions through each) and accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted, and end-to-end tests for accounts/failures-on-the-app-s-side#pressing-twice and accounts/failures-on-the-app-s-side#failure-while-opening-a-page (revoking and restoring `app`'s right to run `session_account`); implement the transaction steps and the error page; verify they pass
+- [ ] 7.1 Write failing tests for accounts/sign-out#sign-out-of-this-device, accounts/sign-out#sign-out-of-every-device, accounts/sign-out#the-other-device-afterwards (checking there is no redirect loop) and accounts/sign-out#cancel-signing-out-everywhere, and accounts/sign-out#signing-out-fails (revoking and restoring `app`'s right to delete sessions); implement the sign-outs, deleting the cookie only after the rows, and `/session/expired`; verify they pass
+- [ ] 7.2 Write failing unit tests for accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code, accounts/failures-on-the-app-s-side#failure-that-can-t-be-undone, accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent (plus database tests driving the real functions through each), accounts/failures-on-the-app-s-side#failure-while-checking-a-code, accounts/failures-on-the-app-s-side#failure-while-giving-a-try-back and accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted, and end-to-end tests for accounts/failures-on-the-app-s-side#pressing-twice and accounts/failures-on-the-app-s-side#failure-while-opening-a-page (revoking and restoring `app`'s right to run `session_account`); implement the transaction steps, the pending buttons and the error page; verify they pass
 - [ ] 7.3 Write a failing test for accounts/my-games#no-games; implement; verify it passes
 - [ ] 7.4 Write failing tests for localization/spanish-argentina#pages-declare-spanish covering every page, with an accessibility check on each, and for localization/spanish-argentina#page-not-found-in-spanish; implement the not-found page; verify they pass
 
 ## 8. Docs
 
-- [ ] 8.1 Update docs/product/capabilities.md and docs/product/ux.md (U1 decided, C1's specs written) and docs/technical-design.md (limits per network address, the daily split, the accepted risks); verify the links resolve
+- [ ] 8.1 Update docs/product/capabilities.md and docs/product/ux.md (U1 decided, C1's specs written) and docs/technical-design.md (limits per network address, the daily split, the accepted risks; in Identity, that an Auth user is created before the code is verified and the account only after, and that unverified Auth users are pruned; in Abuse, that limits count per email and per network address, with Supabase's own limits raised above the app's); verify the links resolve
 
 ## 9. Finish
 
-- [ ] 9.1 Run `harness check`, `harness test` and the code review; resolve blocking findings and record all findings in records/organizer-sign-in.yaml
+- [ ] 9.1 Run `harness check`, `harness test` and the code review, including the security reviewer; resolve blocking findings and record all findings in records/organizer-sign-in.yaml
 - [ ] 9.2 Run the app against local Supabase, sign in, sign out, and walk every error state; record evidence in records/organizer-sign-in.yaml
 - [ ] 9.3 Compare each screen with the approved prototype at phone and desktop sizes, and do a VoiceOver pass; record the result
 - [ ] 9.4 Record what was learned, and archive the change with `openspec archive organizer-sign-in`

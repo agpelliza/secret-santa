@@ -19,6 +19,8 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/ask-for-a-sign-in-code#code-email-content | El email con el código |
 | accounts/ask-for-a-sign-in-code#ask-for-another-code | Otro código mandado |
 | accounts/ask-for-a-sign-in-code#new-code-new-tries | Otro código mandado, then Código incorrecto (4 tries left again) |
+| accounts/ask-for-a-sign-in-code#address-the-sign-in-service-rejects | Email incompleto |
+| accounts/ask-for-a-sign-in-code#another-device-asked-later | Volver después de 15 minutos |
 | accounts/ask-for-a-sign-in-code#change-the-email | "Usar otro email", or the header's back button, on any code state returns to the email step, filled in |
 | accounts/ask-for-a-sign-in-code#another-code-refused | Otro código, demasiado pronto; Otro código, 5 en una hora; Otro código, muchos pedidos desde esta conexión; Otro código, cupo diario agotado |
 | accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent | Otro código, no se pudo mandar |
@@ -32,14 +34,17 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-in-with-the-code#last-try-left | Queda 1 intento |
 | accounts/sign-in-with-the-code#fifth-wrong-try | Quinto intento, o más |
 | accounts/sign-in-with-the-code#code-pasted-with-spaces | Not a screen: lands on "Mis juegos, vacío" |
+| accounts/sign-in-with-the-code#unrecognized-answer-counts-as-a-wrong-try | Código incorrecto |
 | accounts/sign-in-with-the-code#not-six-digits | No son 6 números |
 | accounts/sign-in-with-the-code#expired-code | Código vencido |
 | accounts/sign-in-with-the-code#tries-sent-at-the-same-time | Not a screen: each answer is "Quinto intento, o más" or "Código incorrecto" |
 | accounts/sign-in-with-the-code#too-many-wrong-tries | Quinto intento, o más |
 | accounts/sign-in-with-the-code#code-can-t-be-checked | No se pudo revisar |
-| accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code | Algo salió mal (paso 1) |
-| accounts/failures-on-the-app-s-side#failure-that-can-t-be-undone | Algo salió mal (paso 1), then Código vencido |
-| accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent | Algo salió mal (paso 1), then Código vencido |
+| accounts/failures-on-the-app-s-side#failure-while-asking-for-a-code | Paso 1: Algo salió mal |
+| accounts/failures-on-the-app-s-side#failure-that-can-t-be-undone | Otro código, algo salió mal; then Código vencido |
+| accounts/failures-on-the-app-s-side#failure-after-the-code-was-sent | Paso 1: Algo salió mal, or Otro código, algo salió mal; then Código vencido |
+| accounts/failures-on-the-app-s-side#failure-while-checking-a-code | Paso 2: Algo salió mal |
+| accounts/failures-on-the-app-s-side#failure-while-giving-a-try-back | Paso 2: Algo salió mal |
 | accounts/failures-on-the-app-s-side#failure-while-opening-a-page | Algo salió mal al abrir una página |
 | accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted | Algo salió mal después de aceptar el código |
 | accounts/failures-on-the-app-s-side#pressing-twice | Revisando (cargando) |
@@ -65,6 +70,7 @@ the right code. Choose "Computadora" to see the large-screen layout.
 | accounts/sign-out#sign-out-of-this-device | Mi cuenta, "Cerrar sesión", then Inicio |
 | accounts/sign-out#sign-out-of-every-device | Confirmar cerrar en todos, "Cerrar en todos", then Inicio |
 | accounts/sign-out#the-other-device-afterwards | Not a screen: lands on Paso 1 "Vacío" |
+| accounts/sign-out#signing-out-fails | No se pudo cerrar sesión |
 | accounts/sign-out#cancel-signing-out-everywhere | Confirmar cerrar en todos, "Cancelar" |
 | accounts/my-games#no-games | Mis juegos, vacío |
 | localization/spanish-argentina#pages-declare-spanish | Every screen (`lang="es-AR"`) |

@@ -141,6 +141,7 @@ const STATES = [
     ["code-hour", "Otro código, 5 en una hora", { screen: "code", email: EMAIL, notice: "Ya pediste varios códigos. Probá de nuevo en una hora." }],
     ["code-net", "Otro código, muchos pedidos desde esta conexión", { screen: "code", email: EMAIL, notice: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
     ["code-daily", "Otro código, cupo diario agotado", { screen: "code", email: EMAIL, notice: "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." }],
+    ["code-resend-oops", "Otro código, algo salió mal", { screen: "code", email: EMAIL, notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
     ["code-fail", "Otro código, no se pudo mandar", { screen: "code", email: EMAIL, notice: "No pudimos mandar el código. Probá de nuevo en unos minutos." }],
     ["mail", "El email con el código", { screen: "mail" }],
   ]],
@@ -150,6 +151,7 @@ const STATES = [
     ["account-signing-out", "Cerrando sesión (cargando)", { screen: "account", busy: "signout" }],
     ["account-confirm", "Confirmar cerrar en todos", { screen: "account", dialog: true }],
     ["account-confirm-busy", "Cerrando en todos (cargando)", { screen: "account", dialog: true, busy: "all" }],
+    ["account-oops", "No se pudo cerrar sesión", { screen: "account", notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
     ["oops", "Algo salió mal al abrir una página", { screen: "oops" }],
   ]],
   ["Otras", [
@@ -247,6 +249,7 @@ const V = {
 
   account: () => `${header("Mi cuenta", { back: "games", main: true })}<main>
     <div class="li"><span>Email</span><span class="muted">${EMAIL}</span></div>
+    ${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}
     <div class="push"></div>
     <button class="btn ghost" data-act="signout" ${busy("signout", "Cerrando sesión…", "Cerrar sesión")}</button>
     <button class="btn danger" data-act="ask-all">Cerrar sesión en todos los dispositivos</button>

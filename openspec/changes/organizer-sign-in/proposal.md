@@ -33,7 +33,9 @@ against a real local Supabase.
 - My account, showing the account's email and the sign-out actions.
 - Every page and the code email in Spanish (Argentina). English comes in C12.
 - The working product name is **Amigo invisible** (U1, decided 2026-12-14). It
-  lives only in the messages file, so a later name is a text change.
+  lives in the messages file, the code email's template and the email sender name
+  (locally in `supabase/config.jsonc`, in production in the hosted project's SMTP
+  settings), so a later name is a text change in those three places.
 - Tests run against local Supabase: `harness.yaml`'s `tests.setup` and the CI
   workflow start it before `npm test` (approved by the maintainer 2026-12-14).
 

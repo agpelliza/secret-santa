@@ -28,11 +28,15 @@ sign-in codes). A new code that is sent SHALL make any earlier code for that add
 stop working, and SHALL get its own 5 tries, except after a send that took too
 long: then the person can't tell which code is live, so whichever one they type has
 only the tries the earlier code had left. A request for another code that is
-refused or fails SHALL leave the earlier code as it was. The code step SHALL last 15
+refused, or that the email service fails to send, SHALL leave the earlier code as it
+was; a failure in the app itself is covered by Failures on the app's side. The code step SHALL last 15
 minutes after the latest code was sent, judged by the server, for typing a code and
 for asking for another; while it lasts, reopening the sign-in page SHALL show it,
 unless the person chose "Usar otro email" or went back, and after that the sign-in
-page SHALL show the email step. Signing in or out SHALL make the device forget the address, so the
+page SHALL show the email step. A code SHALL be accepted only on the device that
+asked for it; on any other device, typing it or asking for another SHALL show the
+email step with "Pasó mucho tiempo. Escribí tu email de nuevo." without counting a
+try. Signing in or out SHALL make the device forget the address, so the
 next sign-in starts from an empty email step.
 
 #### Scenario: Valid email
@@ -42,6 +46,10 @@ next sign-in starts from an empty email step.
 #### Scenario: Incomplete email
 - **WHEN** a visitor types "ana@" and taps "Mandame el código"
 - **THEN** the app shows "Escribí un email completo, como ana@ejemplo.com." next to the field and sends no email
+
+#### Scenario: Address the sign-in service rejects
+- **WHEN** a person asks for a code for an address the app's own check accepts but the sign-in service rejects as invalid, such as "ana@ejemplo..com"
+- **THEN** the app shows "Escribí un email completo, como ana@ejemplo.com.", sends nothing, and no limit is used up
 
 #### Scenario: Code email content
 - **WHEN** a code email is sent
@@ -71,6 +79,10 @@ next sign-in starts from an empty email step.
 - **WHEN** a person submits a code, or asks for another, more than 15 minutes after the latest code was sent to them
 - **THEN** the app returns to the email step and shows "Pasó mucho tiempo. Escribí tu email de nuevo."
 
+#### Scenario: Another device asked later
+- **WHEN** a person asks for a code on one device, then for another on a second device, and types the second code on the first device
+- **THEN** the first device shows the email step with "Pasó mucho tiempo. Escribí tu email de nuevo.", and the second code still signs in on the second device with all 5 tries
+
 #### Scenario: Another code restarts the 15 minutes
 - **WHEN** a person asks for another code 14 minutes after the first, and types the new code 3 minutes later
 - **THEN** the device is signed in
@@ -95,9 +107,11 @@ all, counted when the try is made, so tries sent at the same time cannot get pas
 the limit. A wrong try SHALL say how many tries are left; the fifth wrong try, and
 any try after it, SHALL say the code is used up, even if the right code is typed.
 Spaces anywhere in a typed or pasted code SHALL be ignored. Input that isn't 6 digits
-after that SHALL NOT count as a try. If the code can't be checked
-because the sign-in service fails or answers in an unexpected way, the try SHALL NOT
-count.
+after that SHALL NOT count as a try. If the sign-in service can't be reached, doesn't
+answer in time, or reports a failure on its own side, the code can't be checked and
+the try SHALL NOT count. Any other answer that isn't a success, including one the
+app doesn't recognize, SHALL count as a wrong try, so a change in the service can
+never lift the limits.
 
 #### Scenario: Correct code
 - **WHEN** a person types the code they were sent, within 10 minutes
@@ -136,18 +150,29 @@ count.
 - **THEN** the app shows "Este código venció. Pedí uno nuevo.", and the device stays signed out
 
 #### Scenario: Code can't be checked
-- **WHEN** the sign-in service fails, can't be reached, or answers in an unexpected way while a code is being checked
+- **WHEN** the sign-in service can't be reached, doesn't answer within 10 seconds, or reports a failure on its own side while a code is being checked
 - **THEN** the app shows "No pudimos revisar el código. Probá de nuevo en unos minutos.", the device stays signed out, and the tries left do not change
+
+#### Scenario: Unrecognized answer counts as a wrong try
+- **WHEN** the sign-in service turns down a code with an answer the app doesn't recognize, on the code's first try
+- **THEN** the app shows "Ese código no es correcto. Te quedan 4 intentos."
 
 ### Requirement: Failures on the app's side
 When something fails in the app itself, such as its database, while asking for or
 checking a code, the app SHALL show "Algo salió mal. Probá de nuevo en unos
-minutos." and SHALL leave the device signed out. A failure before any email is sent
-or any code is checked SHALL NOT count a try or use up a limit, as long as the app
-can undo what it recorded. When it can't, because the failure is in the app's own
-database, or when the failure comes after the email was sent, the request SHALL
-count toward the limits, and no code for that email SHALL sign in until a new one is
-sent; typing one shows "Este código venció. Pedí uno nuevo." A failure after the sign-in service
+minutos.", SHALL stay on the step it was asked from, and SHALL leave the device
+signed out.
+- **Asking for a code:** a failure before any email is sent SHALL NOT use up a
+  limit, as long as the app can undo what it recorded. When it can't, because the
+  failure is in the app's own database, or when the failure comes after the email
+  was sent, the request SHALL count toward the limits, and no code for that email
+  SHALL sign in until a new one is sent; typing one shows "Este código venció. Pedí
+  uno nuevo."
+- **Checking a code:** a failure before the try is counted SHALL NOT count it, and
+  the code SHALL keep working. A try the app has counted SHALL stay counted if the
+  app then can't give it back.
+
+A failure after the sign-in service
 accepted a code means that code is used up: the app SHALL show "Algo salió mal. Pedí
 un código nuevo." If opening My games or My account fails, the app SHALL show an
 error page in Spanish with a way to try again. Once a page has loaded, every button
@@ -165,6 +190,14 @@ that, a second request counts like any other.
 #### Scenario: Failure after the code was sent
 - **WHEN** the email service sends a code but the app then fails to record it
 - **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", the request counts toward the limits, and typing the code that was emailed, or an earlier one, shows "Este código venció. Pedí uno nuevo."
+
+#### Scenario: Failure while checking a code
+- **WHEN** the app's database fails before it has counted a try for a typed code
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", the tries left do not change, and the code still signs in
+
+#### Scenario: Failure while giving a try back
+- **WHEN** the sign-in service can't check a code, and the app's database then fails while giving the try back
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos.", and that try stays counted
 
 #### Scenario: Failure while opening a page
 - **WHEN** the app's database fails while a signed-in device opens My games
@@ -287,7 +320,10 @@ to My games.
 My account SHALL show the account's email and offer "Cerrar sesión", which signs out
 only this device, and "Cerrar sesión en todos los dispositivos", which first asks
 for confirmation and then signs out every device of the account, this one included.
-After signing out, the device SHALL show the home page. A device signed out from
+After signing out, the device SHALL show the home page. If the app can't sign out,
+the device SHALL stay signed in, on My account, and show "Algo salió mal. Probá de
+nuevo en unos minutos."; it SHALL NOT look signed out while any of its sessions
+still works. A device signed out from
 another device SHALL be taken to the sign-in page the next time it opens the home
 page, the sign-in page or any signed-in page, and SHALL then stay there.
 
@@ -302,6 +338,10 @@ page, the sign-in page or any signed-in page, and SHALL then stay there.
 #### Scenario: The other device afterwards
 - **WHEN** a device signed out from another device then opens the home page, the sign-in page and My games
 - **THEN** each time it ends on the sign-in page, which stays put
+
+#### Scenario: Signing out fails
+- **WHEN** the app's database fails while a person signed in on two devices signs out of every device
+- **THEN** My account shows "Algo salió mal. Probá de nuevo en unos minutos.", and both devices are still signed in
 
 #### Scenario: Cancel signing out everywhere
 - **WHEN** a person taps "Cerrar sesión en todos los dispositivos" and then "Cancelar"

@@ -78,11 +78,19 @@ The server calls Auth's HTTP API with `fetch`:
 The app's device session replaces Auth's, so nothing of Auth's reaches the browser.
 
 How Auth's answers are read:
-- **When checking a code:**
-  - a 4xx answer whose error code says the code is invalid or expired
-    (`otp_expired`) is a wrong try;
-  - any other answer that isn't success, or no answer within 10 seconds, is "can't be
-    checked", and the try is given back.
+- **When checking a code** (failing closed, so a change in Auth can't lift the
+  limits):
+  - no answer within 10 seconds, a network error, a 5xx or a 429 is "can't be
+    checked", and the try is given back;
+  - any other answer that isn't success is a wrong try. `otp_expired` is the
+    expected one; any other is also logged, so a change in Auth shows up.
+- **When creating the Auth user** (only for an email with none):
+  - 400 `validation_failed` (checked: Auth rejects addresses such as
+    `ana@ejemplo..com`) means the address is invalid: `undo_code`, and the
+    incomplete-email message;
+  - any other failure: `undo_code`, and "can't be sent";
+  - no answer within 10 seconds: the same. A user Auth may have created anyway is
+    left for `prune_unverified`.
 - **When sending a code:**
   - an answer that isn't success is "can't be sent", and nothing is counted;
   - no answer within 10 seconds means the app can't tell whether it was sent, so it
@@ -117,7 +125,9 @@ in short transactions around the Auth calls:
 
    It commits, releasing its advisory locks.
 3. On `ok`, the app finds the Auth user (through `auth_user_id(email)`), or creates
-   one, and records its id on the pending request. Then Auth sends the code.
+   one as read above, and records its id on the pending request in its own short
+   transaction. Then Auth sends the code. If finding or recording the id fails, the
+   app handles it as a failure before Auth sends (step 5).
 4. **Second transaction**, depending on Auth's answer:
    - **Sent:** `code_sent` gives the email's `codes` row a fresh `sent_at`, 0 tries
      used and the Auth user id, clears the mark, and marks the request sent.
@@ -138,7 +148,8 @@ in short transactions around the Auth calls:
    - **After Auth sent the code** (the second transaction fails): the same. The
      request counts, and the marked row means neither the emailed code nor the
      earlier one signs in.
-   - The app shows "Algo salió mal" in each case.
+   - The app shows "Algo salió mal" in each case, on the step it was asked from,
+     and the sign-in cookie is left as it was.
    - **Left pending:** a pending request counts toward every limit's window like a
      sent one. After 2 minutes it no longer protects its Auth user from
      `prune_unverified`; that is all the 2 minutes change.
@@ -150,6 +161,10 @@ A code check works the same way:
    - **Accepted:** `code_right`, `sign_in` and `start_session`;
    - **Rejected:** nothing more to do;
    - **Can't be checked:** `give_back_try`.
+
+   If `take_try` itself fails, nothing was counted and the code keeps working. If
+   `give_back_try` fails, the try stays counted, as the spec says. Either way the
+   app shows "Algo salió mal. Probá de nuevo en unos minutos."
 
    If this transaction fails after Auth accepted the code, the try stays counted.
    The app then deletes the `codes` row with a fresh transaction (best effort), logs
@@ -185,7 +200,7 @@ Schema `app`, created by the first migration:
 |---|---|---|
 | `accounts` | Auth user id (unique), email (lower case, unique), created | `sign_in`; then RLS: own row only |
 | `sessions` | id, SHA-256 of the secret, account, created, last used | the definer functions below; RLS lets an account delete its own rows |
-| `codes` | keyed hash of the email, Auth user id, when the latest code was sent, tries used, whether a send is unsettled (*replacing*) | definer functions only |
+| `codes` | keyed hash of the email, Auth user id, when the latest code was sent, tries used, whether a send is unsettled (*replacing*), SHA-256 of the asking device's sign-in value | definer functions only |
 | `code_events` | kind (refused, pending, sent, failed check), keyed hash of the network address, keyed hash of the email (never on refusals), Auth user id (on pending), whether the email had an account, time | definer functions only |
 
 The functions run as their owner (`security definer`) with a fixed `search_path`,
@@ -209,9 +224,12 @@ and `app` may only execute them:
   - `accounts` is unique on the Auth user id and on the email;
   - it inserts `on conflict do nothing`, then selects;
   - so two devices verifying the first code at once get the same account.
-- **`take_try(email_key, network_key)`** runs before the app asks Auth. It locks the
-  email's `codes` row (`SELECT ... FOR UPDATE`), and returns one of:
+- **`take_try(email_key, network_key, device_hash)`** runs before the app asks Auth.
+  It locks the email's `codes` row (`SELECT ... FOR UPDATE`), and returns one of:
   - `network`: too many failed checks from the address. Nothing is counted.
+  - `other_device`: the row's device hash differs. It records a failed check for the
+    network but no try, Auth isn't called, and the app answers "Pasó mucho tiempo",
+    the same as `none`.
   - `none` (no row), `expired` (also when the row is marked *replacing*) or
     `used_up`. Each records a failed check for the network, and Auth isn't
     called. `none` is answered with "Pasó mucho tiempo",
@@ -225,8 +243,9 @@ and `app` may only execute them:
   row and that failed check.
 - **`give_back_try(...)`**, when Auth can't be checked, undoes the try and the failed
   check.
-- **`code_step(email_key)`** returns when the latest code was sent, so the server can
-  judge the 15-minute code step.
+- **`code_step(email_key, device_hash)`** returns when the latest code was sent, if
+  this device asked for it, so the server can judge the 15-minute code step.
+  `code_sent` stores the device hash with each code.
 - **`prune_unverified(except_user)`** deletes up to 20 Auth users from `auth.users`
   that were created more than an hour ago, and have no account, no pending request
   and no code sent in the last 24 hours, and no request pending for under 2
@@ -280,9 +299,12 @@ A unit test covers the grouping.
 - **Renewal:** Next.js's request proxy (`src/proxy.ts`) sets the same cookie
   again, with a fresh `Max-Age`, on every page request that carries it.
 - **Signing out:**
-  - "Cerrar sesión" deletes this session's row and the cookie.
+  - "Cerrar sesión" deletes this session's row, then the cookie.
   - "Cerrar sesión en todos los dispositivos" deletes every row of the account
-    (allowed by RLS), and the cookie.
+    (allowed by RLS), then the cookie.
+  - The cookie is deleted only after the rows are. If deleting them fails, the
+    cookie stays and My account shows "Algo salió mal", so the device never looks
+    signed out while a session still works.
 - Chromium treats `http://localhost` as secure, so the same cookie works in tests.
 
 ### The sign-in flow and redirects
@@ -296,8 +318,15 @@ A unit test covers the grouping.
   server actions. Errors come back through `useActionState`. Plural messages use
   ICU plurals ("Te queda 1 intento." / "Te quedan {n} intentos.").
 - **Between the two steps:** a cookie `__Host-sign-in` (`HttpOnly`, `Secure`,
-  `SameSite=Lax`, 1 hour) holds the email and which step to show. It outlives the
-  15 minutes, so the server, not the browser, ends the code step. The email is
+  `SameSite=Lax`, 1 hour) holds the email, which step to show, and a random 32-byte
+  sign-in value, fresh with each code sent. It outlives the 15 minutes, so the
+  server, not the browser, ends the code step.
+  - **Integrity:** the cookie isn't signed; it doesn't need to be. The `codes` row
+    keeps the SHA-256 of the value, and `take_try` and `code_step` compare it. A
+    cookie edited to someone else's email lacks their value, so every answer is
+    "Pasó mucho tiempo", whether or not that email asked for a code: no try is
+    spent, no Auth call is made, and nothing about the email's activity shows.
+    Each such attempt still counts toward the network's 30 failed checks. The email is
   never in the address bar, so personal data never goes in URLs.
   - It is set to the code step with each code sent, set to the email step by "Usar
     otro email" and by the header's back button (both server actions), and deleted
@@ -370,7 +399,9 @@ same on the hosted project: there every call comes from one server address.
 ### Messages and look
 
 - **Text:** every visible string goes in `messages/es-AR.json`. The name "Amigo
-  invisible" appears only there and in the email template.
+  invisible" appears only there, in the email template, and in the SMTP sender
+  name (`supabase/config.jsonc` locally; the hosted project's SMTP settings, set by
+  the deployment chore).
 - **Tokens:** the prototype's become CSS custom properties in `globals.css`.
 - **Components:** the few components the prototype lists, as plain React and CSS,
   with no UI library.
