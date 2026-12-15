@@ -6,6 +6,8 @@ const port = 3100;
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
+  // One at a time: the tests share one local database and email catcher.
+  workers: 1,
   retries: 0,
   reporter: [["list"], ["junit", { outputFile: "test-results/e2e.xml" }]],
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },

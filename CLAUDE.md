@@ -13,6 +13,9 @@ Process: `docs/process.md`. Behavior: `openspec/specs`. Limits: `harness.yaml`.
 | `npm test` | Run tests (`npm run test:unit`, `npm run test:e2e`); `npm run typecheck` checks types |
 | `node checks/harness.mjs check` and `node checks/harness.mjs test` | Run every gate |
 | `npm run db:start` / `npm run db:reset` / `npm run db:stop` | Start, reset or stop local Supabase (needs Docker running) |
+| `node tests/support/env.mjs` | Write `.env.local` for tests from the running local Supabase |
+
+`harness test` resets the local database, and its last run uses main's code, so afterwards the local database has main's schema: `npm run db:reset` restores the branch's. Supabase keeps the Auth settings it started with: after changing `supabase/config.jsonc`, run `npm run db:stop` and start it again.
 
 ## Working rules
 

@@ -18,7 +18,7 @@ cost:
     - resend
     - vercel
 tests:
-  setup: npm ci --no-audit --no-fund && npx playwright install chromium
+  setup: npm ci --no-audit --no-fund && npx playwright install chromium && npx supabase start -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor && npx supabase db reset && node tests/support/env.mjs
   run: npm test
   report: test-results
   paths: [tests]
