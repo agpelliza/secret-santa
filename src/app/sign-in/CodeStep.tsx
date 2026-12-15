@@ -9,9 +9,9 @@ import { codeStepAction, useOtherEmail, type CodeStepState } from "./actions";
 
 const notices = { cant_send: "cantSend", too_soon: "tooSoon", email_hour: "emailHour", network: "network", daily: "daily" } as const;
 
-export function CodeStep({ email }: { email: string }) {
+export function CodeStep({ email, unsure = false }: { email: string; unsure?: boolean }) {
   const t = useTranslations("signIn");
-  const [state, action] = useActionState<CodeStepState, FormData>(codeStepAction, { error: null });
+  const [state, action] = useActionState<CodeStepState, FormData>(codeStepAction, { error: null, notice: unsure ? "unsure" : null });
   const error =
     state.error === "wrong" ? t("wrong", { left: state.triesLeft ?? 0 })
     : state.error === "late" ? t("late")
@@ -26,7 +26,8 @@ export function CodeStep({ email }: { email: string }) {
       <h1 className="big" tabIndex={-1}>{t("codeHeading")}</h1>
       <p className="muted">{t.rich("codeLede", { email, b: (chunks) => <b>{chunks}</b> })}</p>
       {state.notice === "resent" ? <Notice tone="ok">{t("resent")}</Notice> : null}
-      {state.notice && state.notice !== "resent" ? <Notice tone="stop">{t(notices[state.notice])}</Notice> : null}
+      {state.notice === "unsure" ? <Notice tone="stop">{t("unsure")}</Notice> : null}
+      {state.notice && state.notice !== "resent" && state.notice !== "unsure" ? <Notice tone="stop">{t(notices[state.notice])}</Notice> : null}
       <form id="code-form" action={action} noValidate>
         <input type="hidden" name="intent" value="check" />
         <CodeField id="code" name="code" label={t("codeLabel")} error={error} />

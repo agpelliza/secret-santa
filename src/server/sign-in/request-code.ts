@@ -11,7 +11,7 @@ const describe = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a
 export type RequestCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (message: string) => void };
 
 export type RequestCodeResult =
-  | { ok: true; email: string; deviceValue: string }
+  | { ok: true; email: string; deviceValue: string; unsure: boolean }
   | { ok: false; error: "incomplete" | "cant_send" }
   | { ok: false; error: "refused"; limit: Limit };
 
@@ -51,7 +51,11 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   await deps.sql`select app.record_auth_user(${requestId}::bigint, ${authUserId}::uuid)`;
 
   const sent = await deps.auth.sendCode(email);
-  if (sent.kind !== "answer" || sent.status >= 300) {
+  // No answer (in time, or at all): the app can't tell whether the code left, so it
+  // counts it as sent.
+  const unsure = sent.kind !== "answer";
+  if (unsure) log(`sign-in: sending a code got no answer: ${describe(sent)}`);
+  if (!unsure && sent.status >= 300) {
     // Auth answered with a failure: nothing was sent, and the earlier code is untouched.
     log(`sign-in: sending a code failed: ${describe(sent)}`);
     await deps.sql`select app.undo_code(${requestId}::bigint)`;
@@ -60,6 +64,6 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   }
 
   const deviceValue = randomSecret();
-  await deps.sql`select app.code_sent(${requestId}::bigint, ${emailKey}::bytea, ${authUserId}::uuid, ${sha256(deviceValue)}::bytea, false)`;
-  return { ok: true, email, deviceValue };
+  await deps.sql`select app.code_sent(${requestId}::bigint, ${emailKey}::bytea, ${authUserId}::uuid, ${sha256(deviceValue)}::bytea, ${unsure}::boolean)`;
+  return { ok: true, email, deviceValue, unsure };
 }

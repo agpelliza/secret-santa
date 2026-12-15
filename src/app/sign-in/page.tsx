@@ -13,13 +13,14 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
   const t = await getTranslations("signIn");
   const signIn = decodeSignIn((await cookies()).get(SIGN_IN_COOKIE)?.value);
   const codeStep = signIn?.step === "code" && (await codeStepOpen(db(), limitsKey(), signIn));
-  const late = "late" in (await searchParams);
+  const params = await searchParams;
+  const late = "late" in params;
   return (
     <div className="screen">
       <Header title={t("title")} back={codeStep ? { label: t("back"), action: useOtherEmail } : { label: t("back"), href: "/" }} />
       <main>
         {codeStep ? (
-          <CodeStep email={signIn!.email} />
+          <CodeStep email={signIn!.email} unsure={"unsure" in params} />
         ) : (
           <EmailStep email={signIn?.email ?? ""} late={late} />
         )}

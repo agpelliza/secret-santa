@@ -33,7 +33,8 @@
     "tooSoon": "Esperá un minuto para pedir otro código.",
     "emailHour": "Ya pediste varios códigos. Probá de nuevo en una hora.",
     "network": "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora.",
-    "daily": "Hoy se mandaron muchos códigos. Probá de nuevo más tarde."
+    "daily": "Hoy se mandaron muchos códigos. Probá de nuevo más tarde.",
+    "unsure": "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro."
   },
   "games": {
     "title": "Mis juegos",

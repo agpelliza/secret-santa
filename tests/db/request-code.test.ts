@@ -2,6 +2,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { limitsKey } from "@/server/env";
 import { keyedHash, sha256 } from "@/server/keys";
+import type { AuthAnswer } from "@/server/auth";
 import { requestCode } from "@/server/sign-in/request-code";
 import { admin, asApp, freshLimits, unique } from "../support/db";
 import { answer, fakeAuth } from "../support/fake-auth";
@@ -62,5 +63,81 @@ describe("a code that can't be sent", () => {
     expect(calls.find((c) => c.name === "deleteUser")?.args).toEqual([userId]);
     expect(await codeRow(email)).toBeUndefined();
     expect(await events(email)).toHaveLength(0);
+  });
+});
+
+describe("when the email service fails or takes too long", () => {
+  const deps = (sendCode: () => AuthAnswer) => ({ sql: app, auth: fakeAuth({ sendCode }).auth, key: key(), log: () => {} });
+  const networkEvents = (network: string) =>
+    pg`select kind from app.code_events where network_key = ${keyedHash(key(), network)}::bytea`;
+  const codeRow = async (email: string) =>
+    (await pg`select tries_used, sent_at, device_hash from app.codes where email_key = ${keyedHash(key(), email)}::bytea`)[0];
+  const take = (email: string, deviceValue: string, network: string) =>
+    app`select * from app.take_try(${keyedHash(key(), email)}::bytea, ${keyedHash(key(), network)}::bytea, ${sha256(deviceValue)}::bytea)`;
+  const minuteLater = (email: string) =>
+    pg`update app.code_events set created_at = created_at - interval '61 seconds' where email_key = ${keyedHash(key(), email)}::bytea`;
+
+  for (const [what, failure] of [
+    ["refuses (4xx)", () => answer(400, "email_address_invalid")],
+    ["fails (5xx)", () => answer(500, "unexpected_failure")],
+    ["is busy (429)", () => answer(429, "over_email_send_rate_limit")],
+  ] as [string, () => AuthAnswer][]) {
+    it(`[accounts/limits-on-sign-in-codes#email-can-t-be-sent] when it ${what}, using up none of the limits`, async () => {
+      const email = `not-sent-${unique()}@example.com`;
+      const network = `10.6.${unique()}`;
+      expect(await requestCode(email, network, deps(failure))).toEqual({ ok: false, error: "cant_send" });
+      expect(await events(email)).toHaveLength(0);
+      expect(await networkEvents(network)).toHaveLength(0);
+      // Not "too soon": the failed request didn't count.
+      expect((await requestCode(email, network, deps(() => answer(200)))).ok).toBe(true);
+    });
+  }
+
+  it("[accounts/limits-on-sign-in-codes#sending-takes-too-long] counts the code as sent and says so", async () => {
+    const email = `slow-${unique()}@example.com`;
+    const network = `10.6.${unique()}`;
+    const result = await requestCode(email, network, deps(() => ({ kind: "timeout" })));
+    expect(result).toMatchObject({ ok: true, email, unsure: true });
+    expect((await events(email)).map((e) => e.kind)).toEqual(["sent"]);
+    expect((await networkEvents(network)).map((e) => e.kind)).toEqual(["sent"]);
+    expect(await codeRow(email)).toMatchObject({ tries_used: 0 });
+  });
+
+  it("[accounts/limits-on-sign-in-codes#tries-after-a-send-that-took-too-long] carries the earlier code's tries over", async () => {
+    const email = `slow-tries-${unique()}@example.com`;
+    const network = `10.6.${unique()}`;
+    const first = await requestCode(email, network, deps(() => answer(200)));
+    if (!first.ok) throw new Error("the first code wasn't sent");
+    for (let i = 0; i < 3; i++) await take(email, first.deviceValue, network);
+    await minuteLater(email);
+
+    const second = await requestCode(email, network, deps(() => ({ kind: "timeout" })));
+    if (!second.ok) throw new Error("the slow code wasn't counted as sent");
+    expect(await codeRow(email)).toMatchObject({ tries_used: 3 });
+    // Whichever code is typed next has 2 tries left.
+    const [next] = await take(email, second.deviceValue, network);
+    expect(next).toMatchObject({ outcome: "ok", tries_used: 4 });
+  });
+
+  it("starts with 5 tries when the earlier code had expired or was used up", async () => {
+    for (const [what, arrange] of [
+      ["expired", (k: Buffer) => pg`update app.codes set sent_at = now() - interval '11 minutes', tries_used = 2 where email_key = ${k}::bytea`],
+      ["used up", (k: Buffer) => pg`update app.codes set tries_used = 5 where email_key = ${k}::bytea`],
+    ] as const) {
+      const email = `slow-${what.replace(" ", "-")}-${unique()}@example.com`;
+      const network = `10.6.${unique()}`;
+      expect((await requestCode(email, network, deps(() => answer(200)))).ok).toBe(true);
+      await arrange(keyedHash(key(), email));
+      await minuteLater(email);
+      expect((await requestCode(email, network, deps(() => ({ kind: "timeout" })))).ok).toBe(true);
+      expect(await codeRow(email), what).toMatchObject({ tries_used: 0 });
+    }
+  });
+
+  it("treats a network error while sending like no answer: it can't tell whether the code left", async () => {
+    const email = `cut-${unique()}@example.com`;
+    const result = await requestCode(email, `10.6.${unique()}`, deps(() => ({ kind: "network" })));
+    expect(result).toMatchObject({ ok: true, unsure: true });
+    expect((await events(email)).map((e) => e.kind)).toEqual(["sent"]);
   });
 });

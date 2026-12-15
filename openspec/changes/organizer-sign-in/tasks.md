@@ -33,7 +33,7 @@
 - [x] 5.2 Write failing tests for accounts/limits-on-sign-in-codes#too-many-requests-from-one-network, accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block and accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network (counting expired, used-up and no-code checks too) and accounts/limits-on-sign-in-codes#code-request-after-many-failed-checks; implement network address grouping and the per-network counts; verify they pass
 - [x] 5.3 Write failing tests for accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up, accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share and accounts/limits-on-sign-in-codes#daily-email-budget-used-up; implement; verify they pass
 - [x] 5.4 Write a failing database test for accounts/limits-on-sign-in-codes#refused-requests-keep-nothing, comparing stored state before and after each refusal; implement; verify it passes
-- [ ] 5.5 Write failing unit tests for accounts/limits-on-sign-in-codes#email-can-t-be-sent, accounts/limits-on-sign-in-codes#sending-takes-too-long and accounts/limits-on-sign-in-codes#tries-after-a-send-that-took-too-long with a fake Auth, and database tests for the carried-over tries; implement; verify they pass
+- [x] 5.5 Write failing unit tests for accounts/limits-on-sign-in-codes#email-can-t-be-sent, accounts/limits-on-sign-in-codes#sending-takes-too-long and accounts/limits-on-sign-in-codes#tries-after-a-send-that-took-too-long with a fake Auth, and database tests for the carried-over tries; implement; verify they pass
 - [ ] 5.6 Write a failing database test that pruning spares a user created a moment ago by a request in flight and a user with a recent code; implement `prune_unverified`; verify it passes
 
 ## 6. Remembered devices

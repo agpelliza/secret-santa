@@ -28,13 +28,14 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
   const result = await requestCode(raw, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
   if (!result.ok) return { email: raw, error: result.error === "refused" ? result.limit : result.error };
   (await cookies()).set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
-  return { email: result.email, error: null };
+  // A clean address for the code step, so no earlier step's notice comes back on reload.
+  redirect(result.unsure ? "/sign-in?unsure" : "/sign-in");
 }
 
 export type CodeStepState = {
   error: "wrong" | "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" | null;
   triesLeft?: number;
-  notice?: "resent" | "cant_send" | Limit | null;
+  notice?: "resent" | "unsure" | "cant_send" | Limit | null;
 };
 
 /** The code step's one form action: "check" a code, or "resend" another. */
@@ -65,7 +66,7 @@ async function askForAnother(): Promise<CodeStepState> {
   const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
   if (!result.ok) return { error: null, notice: result.error === "refused" ? result.limit : "cant_send" };
   jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
-  return { error: null, notice: "resent" };
+  return { error: null, notice: result.unsure ? "unsure" : "resent" };
 }
 
 async function checkCodeAction(form: FormData): Promise<CodeStepState> {
@@ -88,4 +89,5 @@ export async function useOtherEmail(): Promise<void> {
   const jar = await cookies();
   const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
   if (signIn) jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: signIn.email, step: "email", value: null }), cookieOptions(SIGN_IN_MAX_AGE));
+  redirect("/sign-in");
 }
