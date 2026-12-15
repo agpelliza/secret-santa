@@ -57,6 +57,13 @@ describe("checking a code", () => {
     expect(logged.join("\n")).toContain("some_new_error");
   });
 
+  it("[accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network] leaves a correct code out of the network's failed checks", async () => {
+    const live = await liveCode();
+    const result = await check(() => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "t", user: { id: randomUUID() } } }), live);
+    expect(result.ok).toBe(true);
+    expect((await live.state()).failedChecks).toBe(0);
+  });
+
   it("counts Auth's usual wrong-code answer without logging it", async () => {
     const live = await liveCode();
     const logged: string[] = [];

@@ -52,6 +52,23 @@ describe("prune_unverified", () => {
     expect((await remaining([...spared, ...pruned])).sort()).toEqual([...spared].sort());
   });
 
+  it("spares a user created under an hour ago that no request names yet", async () => {
+    const justCreated = await authUser("just-created", 0);
+    const signingIn = await authUser("someone-else", 2);
+    await begin(signingIn);
+    expect(await remaining([justCreated])).toEqual([justCreated]);
+  });
+
+  it("spares the Auth user of a request in flight from another request's pruning", async () => {
+    const old = await authUser("in-flight-race", 2);
+    // Request A has passed begin_code but not yet recorded its Auth user.
+    const [a] = await app`select * from app.begin_code(${randomBytes(32)}::bytea, ${randomBytes(32)}::bytea, false, ${old}::uuid)`;
+    expect(a?.outcome).toBe("ok");
+    // Another request prunes meanwhile.
+    await begin(null);
+    expect(await remaining([old])).toEqual([old]);
+  });
+
   it("deletes at most 20 users at a time", async () => {
     await pg`delete from auth.users u where u.created_at < now() - interval '1 hour'
       and not exists (select 1 from app.accounts a where a.auth_user_id = u.id)`;
@@ -88,5 +105,15 @@ describe("expired rows", () => {
     const codes = await pg`select email_key from app.codes where email_key in (${oldKey}::bytea, ${recentKey}::bytea)`;
     expect(events.map((r) => Buffer.from(r.network_key).equals(recentKey))).toEqual([true]);
     expect(codes.map((r) => Buffer.from(r.email_key).equals(recentKey))).toEqual([true]);
+  });
+
+  it("include a code row whose request never settled, 24 hours on", async () => {
+    const stuck = randomBytes(32);
+    const recent = randomBytes(32);
+    await pg`insert into app.codes (email_key, replacing, updated_at) values
+      (${stuck}::bytea, true, now() - interval '25 hours'), (${recent}::bytea, true, now() - interval '23 hours')`;
+    await begin(null);
+    const left = await pg`select email_key from app.codes where email_key in (${stuck}::bytea, ${recent}::bytea)`;
+    expect(left.map((r) => Buffer.from(r.email_key).equals(recent))).toEqual([true]);
   });
 });
