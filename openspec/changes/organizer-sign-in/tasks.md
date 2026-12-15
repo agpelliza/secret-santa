@@ -17,7 +17,7 @@
 - [x] 3.2 Write failing tests for accounts/ask-for-a-sign-in-code#address-the-sign-in-service-rejects (a unit test with a fake Auth answering 400 validation_failed), accounts/ask-for-a-sign-in-code#code-email-content and localization/spanish-argentina#emails-in-spanish, reading the caught email; implement; verify they pass
 - [x] 3.3 Write failing tests for accounts/ask-for-a-sign-in-code#ask-for-another-code, accounts/ask-for-a-sign-in-code#new-code-new-tries and accounts/ask-for-a-sign-in-code#change-the-email (including the header's back button and a reload afterwards); implement; verify they pass
 - [ ] 3.4 Write failing tests for accounts/ask-for-a-sign-in-code#code-step-after-15-minutes (by moving time in the database, and by deleting the sign-in cookie), accounts/ask-for-a-sign-in-code#another-device-asked-later (two browser contexts, plus a database test that a different device hash spends no try), accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes, accounts/ask-for-a-sign-in-code#reopen-the-code-step and accounts/ask-for-a-sign-in-code#empty-after-signing-out; implement `code_step` and the cookie's lifetime; verify they pass
-- [ ] 3.5 Write failing tests for accounts/ask-for-a-sign-in-code#another-code-refused (end to end), and for accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (unit with a fake Auth, plus a database test that `undo_code` keeps the earlier code's tries); implement `undo_code`; verify they pass
+- [x] 3.5 Write failing tests for accounts/ask-for-a-sign-in-code#another-code-refused (end to end), and for accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (unit with a fake Auth, plus a database test that `undo_code` keeps the earlier code's tries); implement `undo_code`; verify they pass
 - [x] 3.6 Write a failing test for accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case; implement `sign_in`, with a database test of two first sign-ins at once; verify they pass
 
 ## 4. Sign in with the code
@@ -29,7 +29,7 @@
 
 ## 5. Limits
 
-- [ ] 5.1 Write failing tests for accounts/limits-on-sign-in-codes#too-soon-for-another-code and accounts/limits-on-sign-in-codes#too-many-codes-for-one-email; implement; verify they pass
+- [x] 5.1 Write failing tests for accounts/limits-on-sign-in-codes#too-soon-for-another-code and accounts/limits-on-sign-in-codes#too-many-codes-for-one-email; implement; verify they pass
 - [ ] 5.2 Write failing tests for accounts/limits-on-sign-in-codes#too-many-requests-from-one-network, accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block and accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network (counting expired, used-up and no-code checks too) and accounts/limits-on-sign-in-codes#code-request-after-many-failed-checks; implement network address grouping and the per-network counts; verify they pass
 - [ ] 5.3 Write failing tests for accounts/limits-on-sign-in-codes#new-emails-daily-share-used-up, accounts/limits-on-sign-in-codes#existing-accounts-keep-their-share and accounts/limits-on-sign-in-codes#daily-email-budget-used-up; implement; verify they pass
 - [ ] 5.4 Write a failing database test for accounts/limits-on-sign-in-codes#refused-requests-keep-nothing, comparing stored state before and after each refusal; implement; verify it passes

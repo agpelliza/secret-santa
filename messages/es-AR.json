@@ -29,7 +29,11 @@
     "resent": "Te mandamos otro código. Usá el último que te llegue.",
     "usedUp": "Probaste demasiadas veces con este código. Pedí uno nuevo.",
     "expired": "Este código venció. Pedí uno nuevo.",
-    "notSix": "El código tiene 6 números."
+    "notSix": "El código tiene 6 números.",
+    "tooSoon": "Esperá un minuto para pedir otro código.",
+    "emailHour": "Ya pediste varios códigos. Probá de nuevo en una hora.",
+    "network": "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora.",
+    "daily": "Hoy se mandaron muchos códigos. Probá de nuevo más tarde."
   },
   "games": {
     "title": "Mis juegos",

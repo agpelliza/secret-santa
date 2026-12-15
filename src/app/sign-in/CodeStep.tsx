@@ -7,6 +7,8 @@ import { Notice } from "@/components/Notice";
 import { CodeField } from "@/components/TextField";
 import { codeStepAction, useOtherEmail, type CodeStepState } from "./actions";
 
+const notices = { cant_send: "cantSend", too_soon: "tooSoon", email_hour: "emailHour", network: "network", daily: "daily" } as const;
+
 export function CodeStep({ email }: { email: string }) {
   const t = useTranslations("signIn");
   const [state, action] = useActionState<CodeStepState, FormData>(codeStepAction, { error: null });
@@ -23,7 +25,7 @@ export function CodeStep({ email }: { email: string }) {
       <h1 className="big" tabIndex={-1}>{t("codeHeading")}</h1>
       <p className="muted">{t.rich("codeLede", { email, b: (chunks) => <b>{chunks}</b> })}</p>
       {state.notice === "resent" ? <Notice tone="ok">{t("resent")}</Notice> : null}
-      {state.notice === "cant_send" ? <Notice tone="stop">{t("cantSend")}</Notice> : null}
+      {state.notice && state.notice !== "resent" ? <Notice tone="stop">{t(notices[state.notice])}</Notice> : null}
       <form id="code-form" action={action} noValidate>
         <input type="hidden" name="intent" value="check" />
         <CodeField id="code" name="code" label={t("codeLabel")} error={error} />

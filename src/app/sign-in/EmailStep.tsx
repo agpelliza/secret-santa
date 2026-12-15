@@ -7,6 +7,8 @@ import { Notice } from "@/components/Notice";
 import { TextField } from "@/components/TextField";
 import { askForCode, type EmailStepState } from "./actions";
 
+const notices = { cant_send: "cantSend", too_soon: "tooSoon", email_hour: "emailHour", network: "network", daily: "daily" } as const;
+
 export function EmailStep({ email, late }: { email: string; late?: boolean }) {
   const t = useTranslations("signIn");
   const [state, action] = useActionState<EmailStepState, FormData>(askForCode, { email, error: null });
@@ -14,7 +16,7 @@ export function EmailStep({ email, late }: { email: string; late?: boolean }) {
     <>
       <h1 className="big" tabIndex={-1}>{t("emailHeading")}</h1>
       <p className="muted">{t("emailLede")}</p>
-      {state.error === "cant_send" ? <Notice tone="stop">{t("cantSend")}</Notice> : null}
+      {state.error && state.error !== "incomplete" ? <Notice tone="stop">{t(notices[state.error])}</Notice> : null}
       {late && !state.error ? <Notice tone="stop">{t("late")}</Notice> : null}
       <form id="email-form" action={action} noValidate>
         <TextField

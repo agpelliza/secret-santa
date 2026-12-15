@@ -19,14 +19,14 @@ import { limitsKey } from "@/server/env";
 import { networkAddress } from "@/server/network";
 import { checkCode } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
-import { requestCode } from "@/server/sign-in/request-code";
+import { requestCode, type Limit } from "@/server/sign-in/request-code";
 
-export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | null };
+export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | Limit | null };
 
 export async function askForCode(_previous: EmailStepState, form: FormData): Promise<EmailStepState> {
   const raw = String(form.get("email") ?? "");
   const result = await requestCode(raw, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
-  if (!result.ok) return { email: raw, error: result.error };
+  if (!result.ok) return { email: raw, error: result.error === "refused" ? result.limit : result.error };
   (await cookies()).set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
   return { email: result.email, error: null };
 }
@@ -34,7 +34,7 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
 export type CodeStepState = {
   error: "wrong" | "late" | "used_up" | "expired" | "not_six" | "cant_check" | null;
   triesLeft?: number;
-  notice?: "resent" | "cant_send" | null;
+  notice?: "resent" | "cant_send" | Limit | null;
 };
 
 /** The code step's one form action: "check" a code, or "resend" another. */
@@ -63,7 +63,7 @@ async function askForAnother(): Promise<CodeStepState> {
   const jar = await cookies();
   const signIn = await openCodeStep();
   const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
-  if (!result.ok) return { error: null, notice: "cant_send" };
+  if (!result.ok) return { error: null, notice: result.error === "refused" ? result.limit : "cant_send" };
   jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
   return { error: null, notice: "resent" };
 }

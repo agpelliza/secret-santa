@@ -12,7 +12,11 @@ export type RequestCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: 
 
 export type RequestCodeResult =
   | { ok: true; email: string; deviceValue: string }
-  | { ok: false; error: "incomplete" | "cant_send" };
+  | { ok: false; error: "incomplete" | "cant_send" }
+  | { ok: false; error: "refused"; limit: Limit };
+
+/** The limit that refused a request, as begin_code names it. */
+export type Limit = "too_soon" | "email_hour" | "network" | "daily";
 
 export async function requestCode(rawEmail: string, network: string, deps: RequestCodeDeps): Promise<RequestCodeResult> {
   const log = deps.log ?? console.error;
@@ -27,6 +31,7 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
 
   const [hasAccountRow] = await deps.sql`select app.has_account(${email}) as yes`;
   const [begun] = await deps.sql`select * from app.begin_code(${emailKey}::bytea, ${networkKey}::bytea, ${hasAccountRow!.yes}::boolean)`;
+  if (begun!.outcome !== "ok") return { ok: false, error: "refused", limit: begun!.outcome as Limit };
   const requestId = begun!.request_id as string;
 
   const [existing] = await deps.sql`select app.auth_user_id(${email}) as id`;

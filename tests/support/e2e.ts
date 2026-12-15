@@ -104,3 +104,18 @@ export async function moveTimeBack(email: string, seconds: number) {
 export async function dropCookie(context: BrowserContext, name: string) {
   await context.clearCookies({ name });
 }
+
+/** The network address's keyed hash, as the app computes it. */
+export function networkKey(address: string): Buffer {
+  return createHmac("sha256", Buffer.from(process.env.LIMITS_KEY!, "base64url")).update(address, "utf8").digest();
+}
+
+/** Records earlier requests as if they had happened, for testing limits without sending emails. */
+export async function pastRequests(rows: { kind: "sent" | "refused" | "failed_check"; email?: string; network?: string; hadAccount?: boolean; secondsAgo: number }[]) {
+  for (const r of rows) {
+    const email = r.kind === "refused" || !r.email ? null : emailKey(r.email);
+    await db()`insert into app.code_events (kind, network_key, email_key, had_account, created_at)
+      values (${r.kind}, ${networkKey(r.network ?? "10.255.255.255")}::bytea, ${email}::bytea, ${r.hadAccount ?? null}::boolean,
+              now() - make_interval(secs => ${r.secondsAgo}::int))`;
+  }
+}
