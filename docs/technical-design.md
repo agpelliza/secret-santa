@@ -168,7 +168,10 @@ Both ways in end the same way: a **device session** the app issues itself.
 - **Accepted risks** (maintainer, 2026-12-14): when the new emails' daily share is
   used up, the answer shows whether an email has an account; someone who knows an
   email can use up its codes for an hour, or, with several network addresses, the
-  day's codes; a stolen device cookie works until its owner signs out everywhere.
+  day's codes (to be fixed by design later, T10); a code guessed directly on Auth's
+  `/verify` uses up someone's code but gives nothing the app accepts (to be fixed by
+  design later, T11); a stolen device cookie works until its owner signs out
+  everywhere.
   Remembered devices mean most people rarely need a code. organizer-sign-in's
   design lists them in full.
 - **Moving to an account** (D13): the participant verifies an email code, and the
@@ -326,7 +329,7 @@ asymmetric signing keys from the start.
 | Rehearsal | Monthly, a scheduled workflow plays a whole game on production, then deletes it. See T9 |
 | Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November |
 | Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
-| Abuse | The app's own limits on sign-in codes, per email and per network address, and a daily budget split between new and existing accounts (see [Identity](#identity)). Supabase's own limits are raised above the app's, since every call comes from the server's one address; the outbox's daily budget; per-person and per-game limits |
+| Abuse | The app's own limits on sign-in codes, per email and per network address, and a daily budget split between new and existing accounts (see [Identity](#identity)). Supabase's own limits are raised above the app's, since every call comes from the server's one address, and no public Supabase key is distributed, so Auth can't be asked for codes around the app; the outbox's daily budget; per-person and per-game limits |
 | Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
 | Shutdown | A script deletes every game and account, then the projects |
 
@@ -382,6 +385,8 @@ Still open:
 | T4 | Unattended merging of patch and minor updates (D17); needs a change to `docs/process.md` | Yes, once T3 exists |
 | T5 | Backups | Weekly, `age`-encrypted, kept 7 days as a workflow artifact |
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |
+| T10 | Sign-in codes for existing accounts can be used up for a day by someone who knows a few of their emails (accepted for now, 2026-12-15) | Find a fix by design, not a cap per account |
+| T11 | Auth's `/verify` can be called directly, outside the app's limits (accepted for now, 2026-12-15) | Find a fix by design |
 
 ### T8: one repository or two (decided: one)
 

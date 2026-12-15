@@ -23,9 +23,14 @@ against a real local Supabase.
   and game emails need the rest:
   - at most 30 a day across the app;
   - at most 20 of those to emails with no account yet, so someone flooding the app
-    can block new sign-ups for a day, but never existing accounts (decided
-    2026-12-14). When that share is used up, a new email is told to try later. That
-    shows which emails have accounts, which the maintainer accepted (2026-12-14).
+    with new emails can block new sign-ups for a day, but not existing accounts
+    (decided 2026-12-14). When that share is used up, a new email is told to try
+    later. That shows which emails have accounts, which the maintainer accepted
+    (2026-12-14).
+  - Someone who knows the emails of a few existing accounts can still use up the
+    day's codes, so people who need a code can't get one until the next day. Devices
+    already signed in keep working. The maintainer accepted this for now
+    (2026-12-15) and wants it fixed by design later, not with a cap per account.
 - Remembered devices: a device stays signed in, with no new code, until the
   person signs out, or until it goes unused for more than 400 days.
 - Signing out of this device, or of every device at once.

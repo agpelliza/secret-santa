@@ -394,7 +394,18 @@ sends through the email catcher's SMTP with the sender name "Amigo invisible", a
 production will through Resend. Local Auth limits (`email_sent`,
 `sign_in_sign_ups`, `token_verifications`) are raised well above the app's own, so
 the app's limits are the ones the tests exercise. The deployment chore must do the
-same on the hosted project: there every call comes from one server address.
+same on the hosted project, where every call comes from one server address.
+
+The app's limits hold only for calls that go through the app, so the hosted project
+also keeps Auth from being used directly:
+- **No public key:** no publishable or legacy anon key is distributed. None is set in
+  Vercel or put in browser code, and the legacy keys are turned off. The app uses
+  only the secret key, on the server.
+- **A deployment check:** `POST /auth/v1/otp` without a key answers 401, so nobody can
+  have Auth send a code around the app's limits and its daily email budget.
+- **`/auth/v1/verify` stays open:** Supabase's gateway serves it without a key, for
+  email links. A code guessed there gives only an Auth session, which the app never
+  accepts. The harm is using up someone's live code (see Risks).
 
 ### Messages and look
 
@@ -415,7 +426,16 @@ same on the hosted project: there every call comes from one server address.
   `SUPABASE_SECRET_KEY`), with a fresh `LIMITS_KEY` and `TRUST_PROXY_HEADERS=1`. `vitest.config.ts` includes `tests/db/` alongside
   `tests/unit/`.
 - **`harness test` and the local database:** the env script lives under `tests/`, so
-  the gate's red run carries it into main's code too, and red proof stays strong.
+  the gate's red run carries it into main's code too.
+- **Weak red proof for this change:** the red run uses main's package scripts and test
+  configs, and main has only the scaffold's. There, `vitest.config.ts` includes only
+  `tests/unit`, the branch's unit tests fail to load, and `npm test` (`test:unit &&
+  test:e2e`) stops before the end-to-end tests. So no scenario test runs on main's
+  code, and `harness test` reports weak red proof for every scenario. The maintainer
+  accepted this for this change (2026-12-15). Test-first is shown instead by each
+  scenario's test failing before its code, and by mutation checks (a line broken on
+  purpose, the test seen failing, the line restored), listed in the record. Once this
+  change is on main, later changes can get strong red proof.
   Locally, `supabase start` reuses a running stack, and a running stack keeps the
   Auth settings it started with. So `tests/support/env.mjs` checks the running
   Auth's settings (the raised `email_sent` limit) and, if they differ from
@@ -499,8 +519,17 @@ and the dialog.
   person rarely needs a code at all. Accepted by the maintainer (2026-12-14); revisit
   if it happens.
 - **Someone floods the app with known emails:** they need 2 or more network
-  addresses and the emails of existing accounts. → It would block sign-ins for the
-  rest of that day. Accepted: remembered devices mean most people don't need a code.
+  addresses and the emails of a few existing accounts. → It blocks sign-ins that need
+  a code for the rest of that day. Accepted for now (2026-12-14, confirmed
+  2026-12-15): remembered devices mean most people don't need a code. The maintainer
+  wants a fix by design later; a cap per account would only raise the number of
+  emails needed (technical design, T10).
+- **Calling Auth directly:** `/auth/v1/verify` is open without a key, outside the
+  app's limits, and Auth's own per-address limits are raised for the app's server. →
+  A guessed code gives only an Auth session, which the app never accepts, so the harm
+  is using up someone's live code. With no public key, Auth can't be asked to send
+  codes directly. Accepted for now (2026-12-15); the maintainer wants a fix by design
+  later (technical design, T11).
 - **Auth's per-address limits in production:** they count our server's address,
   for everyone. → The deployment chore raises them above the app's limits. This is
   recorded there.
@@ -521,6 +550,8 @@ deployment chore will:
 - set the secrets: `app`'s password (in `DATABASE_URL`), `SUPABASE_SECRET_KEY` and
   `LIMITS_KEY`;
 - set the Auth limits and the SMTP;
+- turn off the legacy keys, distribute no publishable key, and check that
+  `POST /auth/v1/otp` without a key answers 401;
 - push the migrations;
 - measure the speed target.
 
