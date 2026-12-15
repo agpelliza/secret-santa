@@ -7,5 +7,17 @@
     "lede": "Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.",
     "signIn": "Ingresar",
     "noPasswords": "Sin contraseñas: te mandamos un código por email."
+  },
+  "signIn": {
+    "title": "Ingresar",
+    "back": "Volver",
+    "emailHeading": "¿Cuál es tu email?",
+    "emailLede": "Te mandamos un código para entrar. No hace falta contraseña.",
+    "emailLabel": "Email",
+    "send": "Mandame el código",
+    "incomplete": "Escribí un email completo, como ana@ejemplo.com.",
+    "cantSend": "No pudimos mandar el código. Probá de nuevo en unos minutos.",
+    "codeHeading": "Escribí el código que te mandamos",
+    "codeLede": "Lo mandamos a <b>{email}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde."
   }
 }

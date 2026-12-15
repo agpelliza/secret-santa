@@ -1,0 +1,36 @@
+"use client";
+
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/Button";
+import { Notice } from "@/components/Notice";
+import { TextField } from "@/components/TextField";
+import { askForCode, type EmailStepState } from "./actions";
+
+export function EmailStep({ email }: { email: string }) {
+  const t = useTranslations("signIn");
+  const [state, action] = useActionState<EmailStepState, FormData>(askForCode, { email, error: null });
+  return (
+    <>
+      <h1 className="big" tabIndex={-1}>{t("emailHeading")}</h1>
+      <p className="muted">{t("emailLede")}</p>
+      {state.error === "cant_send" ? <Notice tone="stop">{t("cantSend")}</Notice> : null}
+      <form id="email-form" action={action} noValidate>
+        <TextField
+          id="email"
+          name="email"
+          label={t("emailLabel")}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={state.email}
+          error={state.error === "incomplete" ? t("incomplete") : null}
+        />
+      </form>
+      <div className="push" />
+      <Button form="email-form">{t("send")}</Button>
+    </>
+  );
+}
