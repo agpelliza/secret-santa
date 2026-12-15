@@ -42,7 +42,9 @@
   },
   "games": {
     "title": "Mis juegos",
-    "account": "Mi cuenta"
+    "account": "Mi cuenta",
+    "empty": "Todavía no tenés juegos.",
+    "emptyLede": "Cuando organices o te sumes a un juego, va a aparecer acá."
   },
   "account": {
     "title": "Mi cuenta",
