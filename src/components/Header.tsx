@@ -1,0 +1,30 @@
+import Link from "next/link";
+
+type Props = {
+  title: string;
+  /** Whether the title is the page's main heading (h1). */
+  main?: boolean;
+  back?: { label: string } & ({ href: string } | { action: () => Promise<void> });
+  account?: { label: string; href: string; initial: string };
+};
+
+/** The screen header: an optional back button, the title, and an optional account button. */
+export function Header({ title, main, back, account }: Props) {
+  return (
+    <header className="hdr">
+      {back && "href" in back ? (
+        <Link className="ib" href={back.href} aria-label={back.label}>←</Link>
+      ) : back ? (
+        <form action={back.action}>
+          <button className="ib" type="submit" aria-label={back.label}>←</button>
+        </form>
+      ) : null}
+      {main ? <h1 className="title" tabIndex={-1}>{title}</h1> : <p className="title">{title}</p>}
+      {account ? (
+        <Link className="ib" href={account.href} aria-label={account.label}>
+          <span className="av" aria-hidden="true">{account.initial}</span>
+        </Link>
+      ) : null}
+    </header>
+  );
+}
