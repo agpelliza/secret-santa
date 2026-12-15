@@ -32,7 +32,7 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
 }
 
 export type CodeStepState = {
-  error: "wrong" | "late" | "cant_check" | null;
+  error: "wrong" | "late" | "used_up" | "cant_check" | null;
   triesLeft?: number;
   notice?: "resent" | "cant_send" | null;
 };

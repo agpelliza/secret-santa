@@ -29,3 +29,21 @@ test("[accounts/sign-in-with-the-code#last-try-left]", async ({ page }) => {
   for (let i = 0; i < 4; i++) await typeCode(page, wrongCode(code, i));
   await expect(page.getByText("Ese código no es correcto. Te queda 1 intento.")).toBeVisible();
 });
+
+const usedUp = "Probaste demasiadas veces con este código. Pedí uno nuevo.";
+
+test("[accounts/sign-in-with-the-code#fifth-wrong-try]", async ({ page, context }) => {
+  const code = await askForCode(page, freshEmail("fifth"));
+  for (let i = 0; i < 5; i++) await typeCode(page, wrongCode(code, i));
+  await expect(page.getByText(usedUp)).toBeVisible();
+  expect((await context.cookies()).find((c) => c.name === "__Host-session")).toBeUndefined();
+});
+
+test("[accounts/sign-in-with-the-code#too-many-wrong-tries]", async ({ page, context }) => {
+  const code = await askForCode(page, freshEmail("too-many"));
+  for (let i = 0; i < 5; i++) await typeCode(page, wrongCode(code, i));
+  await typeCode(page, code);
+  await expect(page.getByText(usedUp)).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
+  expect((await context.cookies()).find((c) => c.name === "__Host-session")).toBeUndefined();
+});

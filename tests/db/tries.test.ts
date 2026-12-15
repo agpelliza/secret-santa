@@ -1,0 +1,34 @@
+// Tries are counted as they are made, so tries at the same time can't get past 5
+// (organizer-sign-in, task 4.2).
+import { createHash, randomBytes } from "node:crypto";
+import postgres from "postgres";
+import { afterAll, describe, expect, it } from "vitest";
+import { admin } from "../support/db";
+
+const pg = admin();
+const many = postgres(process.env.DATABASE_URL!, { prepare: false, max: 10, onnotice: () => {} });
+afterAll(() => Promise.all([pg.end(), many.end()]));
+
+const device = createHash("sha256").update("device").digest();
+
+describe("take_try", () => {
+  it("[accounts/sign-in-with-the-code#tries-sent-at-the-same-time]", async () => {
+    const emailKey = randomBytes(32);
+    await pg`insert into app.codes (email_key, auth_user_id, sent_at, tries_used, device_hash)
+      values (${emailKey}::bytea, gen_random_uuid(), now(), 0, ${device}::bytea)`;
+    // Ten connections, each holding its transaction open briefly after counting.
+    const outcomes = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        many.begin(async (tx) => {
+          const [row] = await tx`select outcome from app.take_try(${emailKey}::bytea, ${randomBytes(32)}::bytea, ${device}::bytea)`;
+          await tx`select pg_sleep(0.02)`;
+          return row?.outcome as string;
+        }),
+      ),
+    );
+    expect(outcomes.filter((o) => o === "ok")).toHaveLength(5);
+    expect(outcomes.filter((o) => o === "used_up")).toHaveLength(5);
+    const [row] = await pg`select tries_used from app.codes where email_key = ${emailKey}::bytea`;
+    expect(row?.tries_used).toBe(5);
+  });
+});

@@ -26,7 +26,8 @@
     "cantCheck": "No pudimos revisar el código. Probá de nuevo en unos minutos.",
     "another": "Mandame otro código",
     "otherEmail": "Usar otro email",
-    "resent": "Te mandamos otro código. Usá el último que te llegue."
+    "resent": "Te mandamos otro código. Usá el último que te llegue.",
+    "usedUp": "Probaste demasiadas veces con este código. Pedí uno nuevo."
   },
   "games": {
     "title": "Mis juegos",
