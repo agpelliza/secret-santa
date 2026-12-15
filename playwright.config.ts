@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+// Test helpers reach the local database with the settings tests/support/env.mjs wrote.
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const port = 3100;
 

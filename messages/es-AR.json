@@ -1,6 +1,11 @@
 {
   "app": {
-    "name": "Amigo invisible",
-    "comingSoon": "Estamos preparando todo. Muy pronto vas a poder armar tu amigo invisible acá."
+    "name": "Amigo invisible"
+  },
+  "home": {
+    "tagline": "Organizá tu amigo invisible sin papelitos.",
+    "lede": "Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.",
+    "signIn": "Ingresar",
+    "noPasswords": "Sin contraseñas: te mandamos un código por email."
   }
 }

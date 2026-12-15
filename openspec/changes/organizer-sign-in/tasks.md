@@ -9,7 +9,7 @@
 
 ## 2. Home page
 
-- [ ] 2.1 Write failing tests for accounts/home-page#signed-out-visitor and accounts/home-page#signed-in-visitor; implement the page and the proxy's redirect; verify they pass
+- [x] 2.1 Write failing tests for accounts/home-page#signed-out-visitor and accounts/home-page#signed-in-visitor; implement the page and the proxy's redirect; verify they pass
 
 ## 3. Ask for a sign-in code
 
