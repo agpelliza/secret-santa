@@ -43,6 +43,13 @@
   "account": {
     "title": "Mi cuenta",
     "back": "Volver",
-    "email": "Email"
+    "email": "Email",
+    "signOut": "Cerrar sesión",
+    "signOutEverywhere": "Cerrar sesión en todos los dispositivos",
+    "confirmTitle": "¿Cerrar sesión en todos tus dispositivos?",
+    "confirmDescription": "Vas a tener que pedir un código para volver a entrar en cada uno, también en este.",
+    "confirm": "Cerrar en todos",
+    "cancel": "Cancelar",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
   }
 }

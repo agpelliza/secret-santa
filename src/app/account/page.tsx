@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Header } from "@/components/Header";
 import { db } from "@/server/db";
 import { requireAccount } from "@/server/session";
+import { SignOut } from "./SignOut";
 
 export default async function Account() {
   const accountId = await requireAccount();
@@ -15,6 +16,7 @@ export default async function Account() {
           <span>{t("email")}</span>
           <span className="muted">{row?.email as string}</span>
         </div>
+        <SignOut />
       </main>
     </div>
   );
