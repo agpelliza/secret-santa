@@ -18,6 +18,14 @@
     "incomplete": "Escribí un email completo, como ana@ejemplo.com.",
     "cantSend": "No pudimos mandar el código. Probá de nuevo en unos minutos.",
     "codeHeading": "Escribí el código que te mandamos",
-    "codeLede": "Lo mandamos a <b>{email}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde."
+    "codeLede": "Lo mandamos a <b>{email}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde.",
+    "codeLabel": "Código de 6 números",
+    "enter": "Entrar",
+    "wrong": "Ese código no es correcto. {left, plural, one {Te queda # intento.} other {Te quedan # intentos.}}",
+    "late": "Pasó mucho tiempo. Escribí tu email de nuevo.",
+    "cantCheck": "No pudimos revisar el código. Probá de nuevo en unos minutos."
+  },
+  "games": {
+    "title": "Mis juegos"
   }
 }

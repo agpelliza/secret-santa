@@ -32,3 +32,6 @@ export function decodeSignIn(raw: string | undefined): SignIn | null {
     return null;
   }
 }
+
+/** Deletes a __Host- cookie: browsers only accept it with Secure and Path=/. */
+export const expired = () => ({ ...cookieOptions(0), expires: new Date(0) });

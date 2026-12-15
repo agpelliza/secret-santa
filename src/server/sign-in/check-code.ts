@@ -1,0 +1,47 @@
+// Checking a code, in the order the design gives: the try is counted first, then
+// Auth checks the code with no transaction held, then the result is recorded.
+import type { Sql } from "postgres";
+import type { Auth } from "../auth";
+import type { SignIn } from "../cookies";
+import { keyedHash, randomSecret, sha256 } from "../keys";
+
+export type CheckCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (message: string) => void };
+
+export type CheckCodeResult =
+  | { ok: true; sessionSecret: string }
+  | { ok: false; error: "wrong"; triesLeft: number }
+  | { ok: false; error: "late" | "cant_check" };
+
+export const TRIES_PER_CODE = 5;
+
+export async function checkCode(rawCode: string, signIn: SignIn, network: string, deps: CheckCodeDeps): Promise<CheckCodeResult> {
+  const log = deps.log ?? console.error;
+  if (!deps.key) {
+    log("sign-in: LIMITS_KEY is missing or shorter than 32 bytes; refusing to check codes");
+    return { ok: false, error: "cant_check" };
+  }
+  const code = rawCode;
+  const emailKey = keyedHash(deps.key, signIn.email);
+  const networkKey = keyedHash(deps.key, network);
+  const deviceHash = sha256(signIn.value ?? "");
+
+  const [taken] = await deps.sql`select * from app.take_try(${emailKey}::bytea, ${networkKey}::bytea, ${deviceHash}::bytea)`;
+  if (taken!.outcome !== "ok") return { ok: false, error: "late" };
+
+  const verified = await deps.auth.verifyCode(signIn.email, code);
+  if (verified.kind !== "answer" || verified.status >= 300) {
+    return { ok: false, error: "wrong", triesLeft: TRIES_PER_CODE - (taken!.tries_used as number) };
+  }
+
+  const user = verified.body.user as { id?: string } | undefined;
+  const authUserId = user?.id ?? (taken!.auth_user_id as string);
+  const sessionSecret = randomSecret();
+  await deps.sql.begin(async (tx) => {
+    await tx`select app.code_right(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
+    const [account] = await tx`select app.sign_in(${authUserId}::uuid, ${signIn.email}) as id`;
+    await tx`select app.start_session(${account!.id}::uuid, ${sha256(sessionSecret)}::bytea)`;
+  });
+  // The app's device session replaces Auth's, so Auth's ends here (best effort).
+  if (typeof verified.body.access_token === "string") void deps.auth.logout(verified.body.access_token).catch(() => {});
+  return { ok: true, sessionSecret };
+}

@@ -61,3 +61,25 @@ export async function mailCount(): Promise<number> {
   const res = await fetch(`${mailpit()}/api/v1/messages?limit=1`);
   return ((await res.json()) as { messages_count: number }).messages_count;
 }
+
+/** Asks for a code on the sign-in page and returns it, read from the email catcher. */
+export async function askForCode(page: import("@playwright/test").Page, email: string): Promise<string> {
+  const before = (await mailsTo(email)).length;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Mandame el código" }).click();
+  await page.getByRole("heading", { level: 1, name: "Escribí el código que te mandamos" }).waitFor();
+  return codeIn(await nextMail(email, before))!;
+}
+
+/** A 6-digit code that isn't `code`. */
+export const wrongCode = (code: string, n = 0) => {
+  const candidate = String((Number(code) + 1 + n) % 1_000_000).padStart(6, "0");
+  return candidate === code ? String((Number(code) + 2 + n) % 1_000_000).padStart(6, "0") : candidate;
+};
+
+/** Types a code on the code step and taps "Entrar". */
+export async function typeCode(page: import("@playwright/test").Page, code: string) {
+  await page.getByLabel("Código de 6 números").fill(code);
+  await page.getByRole("button", { name: "Entrar" }).click();
+}
