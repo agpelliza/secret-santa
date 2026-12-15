@@ -57,6 +57,25 @@ test("[accounts/ask-for-a-sign-in-code#another-device-asked-later]", async ({ pa
   await other.close();
 });
 
+test("[accounts/ask-for-a-sign-in-code#another-device-asked-later] asking for another on the first device", async ({ page, browser }) => {
+  const email = freshEmail("two-devices-again");
+  await askForCode(page, email);
+  await moveTimeBack(email, 61);
+  const other = await browser.newContext({ extraHTTPHeaders: { "X-Real-IP": freshAddress() } });
+  const second = await other.newPage();
+  await second.waitForTimeout(1100);
+  await askForCode(second, email);
+  await moveTimeBack(email, 61);
+  const before = (await mailsTo(email)).length;
+
+  await page.waitForTimeout(1100);
+  await page.getByRole("button", { name: "Mandame otro código" }).click();
+  await expect(page.getByText(late)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Cuál es tu email?");
+  expect((await mailsTo(email)).length).toBe(before);
+  await other.close();
+});
+
 test("[accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes]", async ({ page }) => {
   const email = freshEmail("restart");
   await askForCode(page, email);

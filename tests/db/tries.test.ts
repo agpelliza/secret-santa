@@ -33,6 +33,16 @@ describe("take_try", () => {
   });
 });
 
+describe("a code's 10 minutes", () => {
+  it("[accounts/sign-in-with-the-code#correct-code] can still be typed just before they end", async () => {
+    const emailKey = randomBytes(32);
+    await pg`insert into app.codes (email_key, auth_user_id, sent_at, tries_used, device_hash)
+      values (${emailKey}::bytea, gen_random_uuid(), now() - interval '9 minutes 50 seconds', 0, ${device}::bytea)`;
+    const [row] = await many`select outcome from app.take_try(${emailKey}::bytea, ${randomBytes(32)}::bytea, ${device}::bytea)`;
+    expect(row?.outcome).toBe("ok");
+  });
+});
+
 describe("failed checks for the network", () => {
   it("[accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network] counts checks with no code, an expired code or a used-up code", async () => {
     const network = randomBytes(32);

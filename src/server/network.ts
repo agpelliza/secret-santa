@@ -10,9 +10,13 @@ export function networkOf(address: string): string {
   const ip = address.trim();
   if (isIPv4(ip)) return ip;
   if (!isIPv6(ip)) return "unknown";
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
-  if (mapped && isIPv4(mapped[1]!)) return mapped[1]!;
-  return `${expandIPv6(ip).slice(0, 4).join(":")}::/64`;
+  const groups = expandIPv6(ip);
+  // IPv4-mapped (::ffff:a.b.c.d), however it is written.
+  if (groups.slice(0, 5).every((g) => g === "0") && groups[5] === "ffff") {
+    const [high, low] = [parseInt(groups[6]!, 16), parseInt(groups[7]!, 16)];
+    return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+  }
+  return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
 /** The eight groups of an IPv6 address, lower case, without leading zeros. */

@@ -14,6 +14,9 @@ async function accessible(page: Page) {
 async function inSpanish(page: Page, heading: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+  // After a server action's redirect, Next.js streams the new page's <title> in just after
+  // its content; the page must get one, and axe then checks the page whole.
+  await expect(page).toHaveTitle(/\S/);
   await accessible(page);
 }
 

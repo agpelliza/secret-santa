@@ -14,6 +14,8 @@ describe("network address", () => {
   it("uses IPv4 addresses whole, including IPv4-mapped IPv6", () => {
     expect(networkOf("203.0.113.7")).toBe("203.0.113.7");
     expect(networkOf("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(networkOf("0:0:0:0:0:ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(networkOf("::FFFF:cb00:7107")).toBe("203.0.113.7");
   });
 
   it("puts anything unreadable under one shared key", () => {
