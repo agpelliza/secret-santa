@@ -1,14 +1,11 @@
 // Asking for a code, in the order the design gives ("Order of a code request").
 // No database transaction is held while Auth is called.
-import type { Sql } from "postgres";
-import type { Auth } from "../auth";
+import { logFailure, type SignInDeps } from "./deps";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 import { looksLikeEmail, normalizeEmail } from "../email";
-import type { AuthAnswer } from "../auth";
+import { describeAnswer } from "../auth";
 
-const describe = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
-
-export type RequestCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (message: string) => void };
+export type RequestCodeDeps = SignInDeps;
 
 export type RequestCodeResult =
   | { ok: true; email: string; deviceValue: string; unsure: boolean }
@@ -30,7 +27,7 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   const networkKey = keyedHash(deps.key, network);
 
   const failed = (step: string, error: unknown): RequestCodeResult => {
-    log(`sign-in: the app failed ${step}: ${error instanceof Error ? error.message : String(error)}`);
+    logFailure(log, step, error);
     return { ok: false, error: "failed" };
   };
 
@@ -62,7 +59,7 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
         // Nothing was sent. A user Auth created anyway, after a timeout, is left for pruning.
         await undo();
         const invalid = created.kind === "answer" && created.status === 400 && created.errorCode === "validation_failed";
-        if (!invalid) log(`sign-in: creating the Auth user failed: ${describe(created)}`);
+        if (!invalid) log(`sign-in: creating the Auth user failed: ${describeAnswer(created)}`);
         return { ok: false, error: invalid ? "incomplete" : "cant_send" };
       }
       authUserId = created.body.id;
@@ -77,10 +74,10 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   // No answer (in time, or at all): the app can't tell whether the code left, so it
   // counts it as sent.
   const unsure = sent.kind !== "answer";
-  if (unsure) log(`sign-in: sending a code got no answer: ${describe(sent)}`);
+  if (unsure) log(`sign-in: sending a code got no answer: ${describeAnswer(sent)}`);
   if (!unsure && sent.status >= 300) {
     // Auth answered with a failure: nothing was sent, and the earlier code is untouched.
-    log(`sign-in: sending a code failed: ${describe(sent)}`);
+    log(`sign-in: sending a code failed: ${describeAnswer(sent)}`);
     try {
       await undo();
     } catch (error) {

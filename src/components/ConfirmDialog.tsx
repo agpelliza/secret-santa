@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, type FormEvent } from "react";
 import { SubmitButton } from "./SubmitButton";
-import { buttonClass, type Variant } from "./Button";
+import { buttonClass } from "./Button";
 
 type Props = {
   trigger: string;
-  triggerVariant?: Variant;
   title: string;
   description: string;
   confirm: string;
@@ -27,7 +26,7 @@ type Props = {
  * A button that asks for confirmation before running a server action. Uses the native
  * modal dialog, which traps focus and closes on Escape; focus starts on Cancel.
  */
-export function ConfirmDialog({ trigger, triggerVariant = "danger", title, description, confirm, cancel, action, onSubmit, pending = false, pendingLabel, fields = {}, closeOn }: Props) {
+export function ConfirmDialog({ trigger, title, description, confirm, cancel, action, onSubmit, pending = false, pendingLabel, fields = {}, closeOn }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -37,7 +36,7 @@ export function ConfirmDialog({ trigger, triggerVariant = "danger", title, descr
     <>
       <button
         type="button"
-        className={buttonClass(triggerVariant)}
+        className={buttonClass("danger")}
         onClick={() => {
           dialog.current?.showModal();
           cancelButton.current?.focus();

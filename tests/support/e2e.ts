@@ -1,10 +1,14 @@
 // Helpers for end-to-end tests: a signed-in device made directly in the database,
 // a network address per test, and codes read from the email catcher.
-import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { BrowserContext } from "@playwright/test";
+import { SESSION_COOKIE } from "../../src/server/cookies";
+import { limitsKey as appLimitsKey } from "../../src/server/env";
+import { keyedHash, randomSecret, sha256 } from "../../src/server/keys";
 import { admin, unique } from "./db";
 
-export const SESSION_COOKIE = "__Host-session";
+export { SESSION_COOKIE };
+const limitsKey = () => appLimitsKey()!;
 
 let pg: ReturnType<typeof admin> | undefined;
 export const db = () => (pg ??= admin());
@@ -20,8 +24,8 @@ export function freshAddress(): string {
 
 /** Creates an account and a device session for it, and gives the browser its cookie. */
 export async function signedInDevice(context: BrowserContext, email = freshEmail("signed-in"), baseURL = "http://localhost:3100") {
-  const secret = randomBytes(32).toString("base64url");
-  const hash = createHash("sha256").update(secret).digest();
+  const secret = randomSecret();
+  const hash = sha256(secret);
   const [account] = await db()`
     insert into app.accounts (auth_user_id, email) values (${randomUUID()}::uuid, ${email})
     on conflict (email) do update set email = excluded.email returning id`;
@@ -90,7 +94,7 @@ export async function typeCode(page: import("@playwright/test").Page, code: stri
 
 /** The email's keyed hash, as the app computes it with the test run's LIMITS_KEY. */
 export function emailKey(email: string): Buffer {
-  return createHmac("sha256", Buffer.from(process.env.LIMITS_KEY!, "base64url")).update(email.toLowerCase(), "utf8").digest();
+  return keyedHash(limitsKey(), email.toLowerCase());
 }
 
 /** Moves an email's codes and requests back in time, as if `seconds` had passed. */
@@ -107,7 +111,7 @@ export async function dropCookie(context: BrowserContext, name: string) {
 
 /** The network address's keyed hash, as the app computes it. */
 export function networkKey(address: string): Buffer {
-  return createHmac("sha256", Buffer.from(process.env.LIMITS_KEY!, "base64url")).update(address, "utf8").digest();
+  return keyedHash(limitsKey(), address);
 }
 
 /** Records earlier requests as if they had happened, for testing limits without sending emails. */

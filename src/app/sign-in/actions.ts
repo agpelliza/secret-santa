@@ -21,6 +21,14 @@ import { checkCode } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode, type Limit } from "@/server/sign-in/request-code";
 
+/** What requestCode and checkCode need, for this request. */
+const signInDeps = () => ({ sql: db(), auth: createAuth(), key: limitsKey() });
+
+/** Sets the sign-in cookie to a step, for an email. */
+async function setSignIn(email: string, step: SignIn["step"], value: string | null) {
+  (await cookies()).set(SIGN_IN_COOKIE, encodeSignIn({ email, step, value }), cookieOptions(SIGN_IN_MAX_AGE));
+}
+
 export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | "failed" | Limit | null };
 
 /** Runs a step; if the app itself fails (not a redirect), logs it and answers `failed`. */
@@ -40,9 +48,9 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
 }
 
 async function askForCodeStep(raw: string): Promise<EmailStepState> {
-  const result = await requestCode(raw, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
+  const result = await requestCode(raw, networkAddress(await headers()), signInDeps());
   if (!result.ok) return { email: raw, error: result.error === "refused" ? result.limit : result.error };
-  (await cookies()).set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
+  await setSignIn(result.email, "code", result.deviceValue);
   // A clean address for the code step, so no earlier step's notice comes back on reload.
   redirect(result.unsure ? "/sign-in?unsure" : "/sign-in");
 }
@@ -65,8 +73,7 @@ export async function codeStepAction(previous: CodeStepState, form: FormData): P
  * email step, filled in when the address is known, with "Pasó mucho tiempo".
  */
 async function codeStepOver(signIn: SignIn | null): Promise<never> {
-  const jar = await cookies();
-  if (signIn) jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: signIn.email, step: "email", value: null }), cookieOptions(SIGN_IN_MAX_AGE));
+  if (signIn) await setSignIn(signIn.email, "email", null);
   redirect("/sign-in?late");
 }
 
@@ -78,22 +85,17 @@ async function openCodeStep(): Promise<SignIn> {
 }
 
 async function askForAnother(): Promise<CodeStepState> {
-  const jar = await cookies();
   const signIn = await openCodeStep();
-  const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
+  const result = await requestCode(signIn.email, networkAddress(await headers()), signInDeps());
   if (!result.ok) return { error: null, notice: result.error === "refused" ? result.limit : result.error === "failed" ? "failed" : "cant_send" };
-  jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
+  await setSignIn(result.email, "code", result.deviceValue);
   return { error: null, notice: result.unsure ? "unsure" : "resent" };
 }
 
 async function checkCodeAction(form: FormData): Promise<CodeStepState> {
   const jar = await cookies();
   const signIn = await openCodeStep();
-  const result = await checkCode(String(form.get("code") ?? ""), signIn, networkAddress(await headers()), {
-    sql: db(),
-    auth: createAuth(),
-    key: limitsKey(),
-  });
+  const result = await checkCode(String(form.get("code") ?? ""), signIn, networkAddress(await headers()), signInDeps());
   if (!result.ok && result.error === "late") return codeStepOver(signIn);
   if (!result.ok) return result.error === "wrong" ? { error: "wrong", triesLeft: result.triesLeft } : { error: result.error };
   jar.set(SIGN_IN_COOKIE, "", expired());
@@ -103,8 +105,7 @@ async function checkCodeAction(form: FormData): Promise<CodeStepState> {
 
 /** "Usar otro email" and the header's back button: the email step, filled in. */
 export async function useOtherEmail(): Promise<void> {
-  const jar = await cookies();
-  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
-  if (signIn) jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: signIn.email, step: "email", value: null }), cookieOptions(SIGN_IN_MAX_AGE));
+  const signIn = decodeSignIn((await cookies()).get(SIGN_IN_COOKIE)?.value);
+  if (signIn) await setSignIn(signIn.email, "email", null);
   redirect("/sign-in");
 }

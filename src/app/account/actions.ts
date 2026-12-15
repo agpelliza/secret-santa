@@ -25,8 +25,7 @@ export async function signOut(_previous: SignOutState, form: FormData): Promise<
         if (everywhere) {
           await tx`delete from app.sessions where account_id = ${accountId}::uuid`;
         } else {
-          const [row] = await tx`select app.session_id(${sha256(secret!)}::bytea) as id`;
-          await tx`delete from app.sessions where id = ${row!.id}::uuid`;
+          await tx`delete from app.sessions where id = app.session_id(${sha256(secret!)}::bytea)`;
         }
       });
     }

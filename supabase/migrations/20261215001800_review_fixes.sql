@@ -96,3 +96,7 @@ begin
         device_hash = excluded.device_hash, updated_at = now();
 end;
 $$;
+
+-- Sessions unused for 400 days are deleted on every session lookup; the index keeps
+-- that a short range scan instead of a pass over every session.
+create index sessions_last_used on app.sessions (last_used_at);

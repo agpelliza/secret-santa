@@ -9,6 +9,9 @@ export type AuthAnswer =
   | { kind: "timeout" }
   | { kind: "network" };
 
+/** An answer, for logs: its status and error code, never the request's email. */
+export const describeAnswer = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
+
 export type AuthOptions = { url: string; key: string; fetch?: typeof fetch; timeoutMs?: number };
 
 export function createAuth(options?: Partial<AuthOptions>) {

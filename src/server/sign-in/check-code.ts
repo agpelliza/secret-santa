@@ -1,11 +1,11 @@
 // Checking a code, in the order the design gives: the try is counted first, then
 // Auth checks the code with no transaction held, then the result is recorded.
-import type { Sql } from "postgres";
-import type { Auth, AuthAnswer } from "../auth";
+import { describeAnswer } from "../auth";
 import type { SignIn } from "../cookies";
+import { logFailure, type SignInDeps } from "./deps";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 
-export type CheckCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (message: string) => void };
+export type CheckCodeDeps = SignInDeps;
 
 export type CheckCodeResult =
   | { ok: true; sessionSecret: string }
@@ -13,8 +13,6 @@ export type CheckCodeResult =
   | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" | "failed" | "accepted_failed" };
 
 export const TRIES_PER_CODE = 5;
-
-const describe = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
 
 export async function checkCode(rawCode: string, signIn: SignIn, network: string, deps: CheckCodeDeps): Promise<CheckCodeResult> {
   const log = deps.log ?? console.error;
@@ -30,7 +28,7 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   const deviceHash = sha256(signIn.value ?? "");
 
   const failed = (step: string, error: unknown, result: "failed" | "accepted_failed" = "failed"): CheckCodeResult => {
-    log(`sign-in: the app failed ${step}: ${error instanceof Error ? error.message : String(error)}`);
+    logFailure(log, step, error);
     return { ok: false, error: result };
   };
 
@@ -50,7 +48,7 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   // Fail closed: only an Auth that couldn't answer gives the try back. Any other answer
   // that isn't success is a wrong try, so a change in Auth can never lift the limits.
   if (verified.kind !== "answer" || verified.status >= 500 || verified.status === 429) {
-    log(`sign-in: checking a code failed: ${describe(verified)}`);
+    log(`sign-in: checking a code failed: ${describeAnswer(verified)}`);
     try {
       await deps.sql`select app.give_back_try(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
     } catch (error) {
@@ -60,7 +58,7 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
     return { ok: false, error: "cant_check" };
   }
   if (verified.status >= 300) {
-    if (verified.errorCode !== "otp_expired") log(`sign-in: unexpected answer to a code, counted as wrong: ${describe(verified)}`);
+    if (verified.errorCode !== "otp_expired") log(`sign-in: unexpected answer to a code, counted as wrong: ${describeAnswer(verified)}`);
     const triesLeft = TRIES_PER_CODE - (taken!.tries_used as number);
     return triesLeft > 0 ? { ok: false, error: "wrong", triesLeft } : { ok: false, error: "used_up" };
   }
