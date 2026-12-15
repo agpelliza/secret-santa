@@ -4,6 +4,9 @@ import type { Sql } from "postgres";
 import type { Auth } from "../auth";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 import { looksLikeEmail, normalizeEmail } from "../email";
+import type { AuthAnswer } from "../auth";
+
+const describe = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
 
 export type RequestCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (message: string) => void };
 
@@ -31,7 +34,11 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   if (!authUserId) {
     const created = await deps.auth.createUser(email);
     if (created.kind !== "answer" || created.status >= 300 || typeof created.body.id !== "string") {
-      return { ok: false, error: "cant_send" };
+      // Nothing was sent. A user Auth created anyway, after a timeout, is left for pruning.
+      await deps.sql`select app.undo_code(${requestId}::bigint)`;
+      const invalid = created.kind === "answer" && created.status === 400 && created.errorCode === "validation_failed";
+      if (!invalid) log(`sign-in: creating the Auth user failed: ${describe(created)}`);
+      return { ok: false, error: invalid ? "incomplete" : "cant_send" };
     }
     authUserId = created.body.id;
   }
