@@ -1,7 +1,7 @@
 // Checking a code, in the order the design gives: the try is counted first, then
 // Auth checks the code with no transaction held, then the result is recorded.
 import type { Sql } from "postgres";
-import type { Auth } from "../auth";
+import type { Auth, AuthAnswer } from "../auth";
 import type { SignIn } from "../cookies";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 
@@ -13,6 +13,8 @@ export type CheckCodeResult =
   | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "cant_check" };
 
 export const TRIES_PER_CODE = 5;
+
+const describe = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
 
 export async function checkCode(rawCode: string, signIn: SignIn, network: string, deps: CheckCodeDeps): Promise<CheckCodeResult> {
   const log = deps.log ?? console.error;
@@ -33,7 +35,15 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   if (taken!.outcome !== "ok") return { ok: false, error: "late" };
 
   const verified = await deps.auth.verifyCode(signIn.email, code);
-  if (verified.kind !== "answer" || verified.status >= 300) {
+  // Fail closed: only an Auth that couldn't answer gives the try back. Any other answer
+  // that isn't success is a wrong try, so a change in Auth can never lift the limits.
+  if (verified.kind !== "answer" || verified.status >= 500 || verified.status === 429) {
+    log(`sign-in: checking a code failed: ${describe(verified)}`);
+    await deps.sql`select app.give_back_try(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
+    return { ok: false, error: "cant_check" };
+  }
+  if (verified.status >= 300) {
+    if (verified.errorCode !== "otp_expired") log(`sign-in: unexpected answer to a code, counted as wrong: ${describe(verified)}`);
     const triesLeft = TRIES_PER_CODE - (taken!.tries_used as number);
     return triesLeft > 0 ? { ok: false, error: "wrong", triesLeft } : { ok: false, error: "used_up" };
   }
