@@ -1,9 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { askForCode, codeIn, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, typeCode, wrongCode } from "../support/e2e";
+import { expect, test } from "../support/test";
+import { askForCode, codeIn, freshEmail, mailsTo, moveTimeBack, nextMail, typeCode, wrongCode } from "../support/e2e";
 
-test.beforeEach(async ({ context }) => {
-  await context.setExtraHTTPHeaders({ "X-Real-IP": freshAddress() });
-});
 
 async function askForAnother(page: import("@playwright/test").Page, email: string) {
   // The app's own wait is moved past in the database; local Supabase also refuses a

@@ -1,9 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { codeIn, freshAddress, freshEmail, nextMail } from "../support/e2e";
+import { expect, test } from "../support/test";
+import { codeIn, freshEmail, nextMail } from "../support/e2e";
 
-test.beforeEach(async ({ context }) => {
-  await context.setExtraHTTPHeaders({ "X-Real-IP": freshAddress() });
-});
 
 async function askForCode(page: import("@playwright/test").Page, email: string) {
   await page.goto("/sign-in");

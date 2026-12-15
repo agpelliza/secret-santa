@@ -10,7 +10,7 @@ export type CheckCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (m
 export type CheckCodeResult =
   | { ok: true; sessionSecret: string }
   | { ok: false; error: "wrong"; triesLeft: number }
-  | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "cant_check" };
+  | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" };
 
 export const TRIES_PER_CODE = 5;
 
@@ -30,6 +30,7 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   const deviceHash = sha256(signIn.value ?? "");
 
   const [taken] = await deps.sql`select * from app.take_try(${emailKey}::bytea, ${networkKey}::bytea, ${deviceHash}::bytea)`;
+  if (taken!.outcome === "network") return { ok: false, error: "network" };
   if (taken!.outcome === "used_up") return { ok: false, error: "used_up" };
   if (taken!.outcome === "expired") return { ok: false, error: "expired" };
   if (taken!.outcome !== "ok") return { ok: false, error: "late" };

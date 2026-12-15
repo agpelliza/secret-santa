@@ -1,9 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { askForCode, codeIn, dropCookie, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, typeCode, wrongCode } from "../support/e2e";
 
-test.beforeEach(async ({ context }) => {
-  await context.setExtraHTTPHeaders({ "X-Real-IP": freshAddress() });
-});
 
 const late = "Pasó mucho tiempo. Escribí tu email de nuevo.";
 

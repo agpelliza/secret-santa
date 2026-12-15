@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { askForCode, db, freshAddress, freshEmail, moveTimeBack, typeCode } from "../support/e2e";
 
 test("[accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case]", async ({ browser }) => {

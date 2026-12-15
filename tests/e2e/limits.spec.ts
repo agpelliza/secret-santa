@@ -1,11 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { askForCode, freshAddress, freshEmail, mailCount, mailsTo, pastRequests, typeCode } from "../support/e2e";
+import { expect, test } from "../support/test";
+import { askForCode, db, emailKey, freshEmail, mailCount, mailsTo, pastRequests, typeCode } from "../support/e2e";
 
-let address: string;
-test.beforeEach(async ({ context }) => {
-  address = freshAddress();
-  await context.setExtraHTTPHeaders({ "X-Real-IP": address });
-});
 
 async function askOnEmailStep(page: import("@playwright/test").Page, email: string) {
   await page.goto("/sign-in");
@@ -44,4 +39,53 @@ test("[accounts/ask-for-a-sign-in-code#another-code-refused]", async ({ page }) 
   await expect(page.getByText("Ese código no es correcto. Te quedan 3 intentos.")).toBeVisible();
   await typeCode(page, code);
   await expect(page).toHaveURL(/\/games$/);
+});
+
+const busyNetwork = "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora.";
+
+test("[accounts/limits-on-sign-in-codes#too-many-requests-from-one-network]", async ({ page, address }) => {
+  await pastRequests(Array.from({ length: 20 }, (_, i) => ({
+    kind: i % 2 ? ("refused" as const) : ("sent" as const),
+    email: freshEmail(`net-${i}`),
+    network: address,
+    secondsAgo: 60 + i * 60,
+  })));
+  const before = await mailCount();
+  await askOnEmailStep(page, freshEmail("net-21"));
+  await expect(page.getByText(busyNetwork)).toBeVisible();
+  expect(await mailCount()).toBe(before);
+});
+
+test("[accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block]", async ({ page, context }) => {
+  await context.setExtraHTTPHeaders({ "X-Real-IP": "2001:db8:abcd:12::77" });
+  // Twenty earlier requests from other addresses in the same /64 block.
+  await pastRequests(Array.from({ length: 20 }, (_, i) => ({
+    kind: "sent" as const,
+    email: freshEmail(`v6-${i}`),
+    network: "2001:db8:abcd:12::/64",
+    secondsAgo: 60 + i * 60,
+  })));
+  const before = await mailCount();
+  await askOnEmailStep(page, freshEmail("v6-21"));
+  await expect(page.getByText(busyNetwork)).toBeVisible();
+  expect(await mailCount()).toBe(before);
+});
+
+test("[accounts/limits-on-sign-in-codes#too-many-wrong-codes-from-one-network]", async ({ page, address }) => {
+  const email = freshEmail("net-checks");
+  const code = await askForCode(page, email);
+  // 30 failed checks from this address: wrong, expired, used up or with no code.
+  await pastRequests(Array.from({ length: 30 }, (_, i) => ({ kind: "failed_check" as const, network: address, secondsAgo: 30 + i * 60 })));
+  await typeCode(page, code);
+  await expect(page.getByText(busyNetwork)).toBeVisible();
+  const [row] = await db()`select tries_used from app.codes where email_key = ${emailKey(email)}::bytea`;
+  expect(row?.tries_used).toBe(0);
+});
+
+test("[accounts/limits-on-sign-in-codes#code-request-after-many-failed-checks]", async ({ page, address }) => {
+  await pastRequests(Array.from({ length: 30 }, (_, i) => ({ kind: "failed_check" as const, network: address, secondsAgo: 30 + i * 60 })));
+  const before = await mailCount();
+  await askOnEmailStep(page, freshEmail("after-checks"));
+  await expect(page.getByText(busyNetwork)).toBeVisible();
+  expect(await mailCount()).toBe(before);
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { signedInDevice } from "../support/e2e";
 
 test("[accounts/home-page#signed-out-visitor]", async ({ page }) => {
