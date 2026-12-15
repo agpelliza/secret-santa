@@ -25,7 +25,7 @@ afterAll(async () => {
 describe("the app role", () => {
   it("can log in", async () => {
     const [row] = await app`select current_user as name`;
-    expect(row.name).toBe("app");
+    expect(row?.name).toBe("app");
   });
 
   it("is not a superuser, can't bypass row-level security and can't create roles", async () => {
@@ -73,7 +73,7 @@ describe("row-level security", () => {
     const deleted = await asAccount(app, a.id, (tx) => tx`delete from app.sessions returning account_id`);
     expect(deleted.map((r) => r.account_id)).toEqual([a.id]);
     const [left] = await pg`select count(*)::int as n from app.sessions where account_id = ${b.id}::uuid`;
-    expect(left.n).toBe(1);
+    expect(left?.n).toBe(1);
   });
 
   it("never shows session secrets, even an account's own", async () => {
