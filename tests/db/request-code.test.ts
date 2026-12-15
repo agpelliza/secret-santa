@@ -38,6 +38,8 @@ describe("a code that can't be sent", () => {
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     for (let i = 0; i < 3; i++) await take(email, first.deviceValue);
+    // Past the one-a-minute limit, as if a minute had passed.
+    await pg`update app.code_events set created_at = created_at - interval '61 seconds' where email_key = ${keyedHash(key(), email)}::bytea`;
     const before = await codeRow(email);
 
     const { auth } = fakeAuth({ sendCode: () => answer(500, "unexpected_failure") });
