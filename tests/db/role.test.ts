@@ -81,10 +81,23 @@ describe("row-level security", () => {
   });
 });
 
+describe("reading an account's email", () => {
+  it("shows a signed-in account only its own email, by any route `app` has", async () => {
+    const own = await asAccount(app, a.id, (tx) => tx`select email from app.accounts`);
+    expect(own.map((r) => r.email)).toEqual([a.email]);
+    // No function `app` may run hands out an email for an account id.
+    const [byFunction] = await pg`
+      select count(*)::int as n from pg_proc p
+      where p.pronamespace = 'app'::regnamespace and has_function_privilege('app', p.oid, 'execute')
+        and p.prorettype = 'text'::regtype and 'uuid'::regtype = any(p.proargtypes::regtype[])`;
+    expect(byFunction?.n).toBe(0);
+  });
+});
+
 describe("who may run the app's functions", () => {
   // Functions the server calls as `app`. Everything else in the schema runs only inside them.
   const forApp = [
-    "account_email", "auth_user_id", "begin_code", "code_right", "code_sent", "code_step", "give_back_try",
+    "auth_user_id", "begin_code", "code_right", "code_sent", "code_step", "give_back_try",
     "has_account", "record_auth_user", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code",
   ];
 

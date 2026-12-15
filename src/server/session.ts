@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE } from "./cookies";
-import { db } from "./db";
+import { db, withAccount } from "./db";
 import { sha256 } from "./keys";
 
 /** The account this device is signed in to, or null. */
@@ -22,4 +22,10 @@ export async function requireAccount(): Promise<string> {
   const accountId = hasCookie ? await currentAccount() : null;
   if (accountId) return accountId;
   redirect(hasCookie ? "/session/expired" : "/sign-in");
+}
+
+/** The signed-in account's email, read through row-level security (its own row only). */
+export async function accountEmail(accountId: string): Promise<string> {
+  const [row] = await withAccount(accountId, (tx) => tx`select email from app.accounts`);
+  return (row?.email as string | undefined) ?? "";
 }

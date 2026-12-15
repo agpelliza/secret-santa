@@ -1,12 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { Header } from "@/components/Header";
-import { db } from "@/server/db";
-import { requireAccount } from "@/server/session";
+import { accountEmail, requireAccount } from "@/server/session";
 import { SignOut } from "./SignOut";
 
 export default async function Account() {
   const accountId = await requireAccount();
-  const [row] = await db()`select app.account_email(${accountId}::uuid) as email`;
+  const email = await accountEmail(accountId);
   const t = await getTranslations("account");
   return (
     <div className="screen">
@@ -14,7 +13,7 @@ export default async function Account() {
       <main>
         <div className="li">
           <span>{t("email")}</span>
-          <span className="muted">{row?.email as string}</span>
+          <span className="muted">{email}</span>
         </div>
         <SignOut />
       </main>
