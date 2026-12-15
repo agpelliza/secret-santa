@@ -31,6 +31,7 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
 
   const [existing] = await deps.sql`select app.auth_user_id(${email}) as id`;
   let authUserId = existing!.id as string | null;
+  const createdHere = !authUserId;
   if (!authUserId) {
     const created = await deps.auth.createUser(email);
     if (created.kind !== "answer" || created.status >= 300 || typeof created.body.id !== "string") {
@@ -45,7 +46,13 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   await deps.sql`select app.record_auth_user(${requestId}::bigint, ${authUserId}::uuid)`;
 
   const sent = await deps.auth.sendCode(email);
-  if (sent.kind !== "answer" || sent.status >= 300) return { ok: false, error: "cant_send" };
+  if (sent.kind !== "answer" || sent.status >= 300) {
+    // Auth answered with a failure: nothing was sent, and the earlier code is untouched.
+    log(`sign-in: sending a code failed: ${describe(sent)}`);
+    await deps.sql`select app.undo_code(${requestId}::bigint)`;
+    if (createdHere) await deps.auth.deleteUser(authUserId);
+    return { ok: false, error: "cant_send" };
+  }
 
   const deviceValue = randomSecret();
   await deps.sql`select app.code_sent(${requestId}::bigint, ${emailKey}::bytea, ${authUserId}::uuid, ${sha256(deviceValue)}::bytea, false)`;
