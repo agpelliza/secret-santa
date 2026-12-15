@@ -1,5 +1,5 @@
 import { expect, test } from "../support/test";
-import { askForCode, codeIn, dropCookie, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, typeCode, wrongCode } from "../support/e2e";
+import { askForCode, codeIn, dropCookie, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, signedInDevice, typeCode, wrongCode } from "../support/e2e";
 
 
 const late = "Pasó mucho tiempo. Escribí tu email de nuevo.";
@@ -79,4 +79,26 @@ test("[accounts/ask-for-a-sign-in-code#reopen-the-code-step]", async ({ page }) 
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Escribí el código que te mandamos");
   await expect(page.getByText(email)).toBeVisible();
+});
+
+test("[accounts/ask-for-a-sign-in-code#empty-after-signing-out]", async ({ page }) => {
+  await typeCode(page, await askForCode(page, freshEmail("empty-after")));
+  await expect(page).toHaveURL(/\/games$/);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: "Ingresar" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Cuál es tu email?");
+  await expect(page.getByLabel("Email")).toHaveValue("");
+});
+
+test("[accounts/ask-for-a-sign-in-code#empty-after-signing-out] with an earlier sign-in left on the device", async ({ page, context, baseURL }) => {
+  await askForCode(page, freshEmail("left-over"));
+  // Signed in some other way meanwhile (as on another tab), with the sign-in cookie still set.
+  await signedInDevice(context, freshEmail("signed-in"), baseURL);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("link", { name: "Ingresar" }).click();
+  await expect(page.getByLabel("Email")).toHaveValue("");
 });
