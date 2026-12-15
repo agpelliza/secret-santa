@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackSubmit } from "./BackSubmit";
 
 type Props = {
   title: string;
@@ -16,7 +17,7 @@ export function Header({ title, main, back, account }: Props) {
         <Link className="ib" href={back.href} aria-label={back.label}>←</Link>
       ) : back ? (
         <form action={back.action}>
-          <button className="ib" type="submit" aria-label={back.label}>←</button>
+          <BackSubmit label={back.label} />
         </form>
       ) : null}
       {main ? <h1 className="title" tabIndex={-1}>{title}</h1> : <p className="title">{title}</p>}

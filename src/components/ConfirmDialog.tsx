@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
+import { SubmitButton } from "./SubmitButton";
 import { buttonClass, type Variant } from "./Button";
 
 type Props = {
@@ -14,6 +15,10 @@ type Props = {
   action: (form: FormData) => void | Promise<void>;
   /** Hidden fields sent with the confirmation. */
   fields?: Record<string, string>;
+  onSubmit?: (event: FormEvent) => void;
+  /** Whether the confirmed request is running, and the confirm button's label meanwhile. */
+  pending?: boolean;
+  pendingLabel?: string;
   /** Closes the dialog whenever this changes to something new (an error to show). */
   closeOn?: unknown;
 };
@@ -22,7 +27,7 @@ type Props = {
  * A button that asks for confirmation before running a server action. Uses the native
  * modal dialog, which traps focus and closes on Escape; focus starts on Cancel.
  */
-export function ConfirmDialog({ trigger, triggerVariant = "danger", title, description, confirm, cancel, action, fields = {}, closeOn }: Props) {
+export function ConfirmDialog({ trigger, triggerVariant = "danger", title, description, confirm, cancel, action, onSubmit, pending = false, pendingLabel, fields = {}, closeOn }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -43,9 +48,9 @@ export function ConfirmDialog({ trigger, triggerVariant = "danger", title, descr
       <dialog ref={dialog} className="dialog" role="alertdialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
         <p className="big" id="dialog-title">{title}</p>
         <p className="muted" id="dialog-description">{description}</p>
-        <form action={action}>
+        <form action={action} onSubmit={onSubmit}>
           {Object.entries(fields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-          <button type="submit" className="btn">{confirm}</button>
+          <SubmitButton pending={pending} pendingLabel={pendingLabel}>{confirm}</SubmitButton>
         </form>
         <button type="button" className="btn ghost" ref={cancelButton} autoFocus onClick={() => dialog.current?.close()}>
           {cancel}

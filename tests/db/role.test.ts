@@ -80,3 +80,22 @@ describe("row-level security", () => {
     await expect(asAccount(app, b.id, (tx) => tx`select secret_hash from app.sessions`)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("who may run the app's functions", () => {
+  // Functions the server calls as `app`. Everything else in the schema runs only inside them.
+  const forApp = [
+    "account_email", "auth_user_id", "begin_code", "code_right", "code_sent", "code_step", "give_back_try",
+    "has_account", "record_auth_user", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code",
+  ];
+
+  it("lets nobody but `app` run them, and `app` only those it calls", async () => {
+    const rows = await pg`
+      select p.proname as name,
+             has_function_privilege('app', p.oid, 'execute') as app,
+             exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
+                     where x.grantee = 0 and x.privilege_type = 'EXECUTE') as public
+      from pg_proc p where p.pronamespace = 'app'::regnamespace order by 1`;
+    expect(rows.filter((r) => r.public).map((r) => r.name)).toEqual([]);
+    expect(rows.filter((r) => r.app).map((r) => r.name).sort()).toEqual([...forApp].sort());
+  });
+});

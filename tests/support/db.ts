@@ -28,3 +28,18 @@ export const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2,
 
 /** Empties the limit counters, so tests that send codes don't add up toward the daily limits. */
 export const freshLimits = (sql: Sql) => sql`delete from app.code_events`;
+
+/**
+ * The real connection, except that queries whose text matches `when` fail as if the
+ * database had gone down. Transactions are wrapped the same way.
+ */
+export function failingWhen(sql: Sql, when: RegExp): Sql {
+  const wrap = (real: Sql): Sql => {
+    const query = (strings: TemplateStringsArray, ...values: unknown[]) =>
+      when.test(strings.join("?")) ? Promise.reject(new Error("the database is down (test)")) : real(strings, ...(values as never[]));
+    return Object.assign(query, {
+      begin: (fn: (tx: Sql) => Promise<unknown>) => real.begin((tx) => fn(wrap(tx as unknown as Sql))),
+    }) as unknown as Sql;
+  };
+  return wrap(sql);
+}

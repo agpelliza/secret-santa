@@ -10,7 +10,7 @@ export type CheckCodeDeps = { sql: Sql; auth: Auth; key: Buffer | null; log?: (m
 export type CheckCodeResult =
   | { ok: true; sessionSecret: string }
   | { ok: false; error: "wrong"; triesLeft: number }
-  | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" };
+  | { ok: false; error: "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" | "failed" | "accepted_failed" };
 
 export const TRIES_PER_CODE = 5;
 
@@ -29,7 +29,18 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   const networkKey = keyedHash(deps.key, network);
   const deviceHash = sha256(signIn.value ?? "");
 
-  const [taken] = await deps.sql`select * from app.take_try(${emailKey}::bytea, ${networkKey}::bytea, ${deviceHash}::bytea)`;
+  const failed = (step: string, error: unknown, result: "failed" | "accepted_failed" = "failed"): CheckCodeResult => {
+    log(`sign-in: the app failed ${step}: ${error instanceof Error ? error.message : String(error)}`);
+    return { ok: false, error: result };
+  };
+
+  // First transaction: count the try. If it fails, nothing was counted.
+  let taken;
+  try {
+    [taken] = await deps.sql`select * from app.take_try(${emailKey}::bytea, ${networkKey}::bytea, ${deviceHash}::bytea)`;
+  } catch (error) {
+    return failed("counting a try", error);
+  }
   if (taken!.outcome === "network") return { ok: false, error: "network" };
   if (taken!.outcome === "used_up") return { ok: false, error: "used_up" };
   if (taken!.outcome === "expired") return { ok: false, error: "expired" };
@@ -40,7 +51,12 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   // that isn't success is a wrong try, so a change in Auth can never lift the limits.
   if (verified.kind !== "answer" || verified.status >= 500 || verified.status === 429) {
     log(`sign-in: checking a code failed: ${describe(verified)}`);
-    await deps.sql`select app.give_back_try(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
+    try {
+      await deps.sql`select app.give_back_try(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
+    } catch (error) {
+      // The try stays counted.
+      return failed("giving a try back", error);
+    }
     return { ok: false, error: "cant_check" };
   }
   if (verified.status >= 300) {
@@ -52,11 +68,16 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   const user = verified.body.user as { id?: string } | undefined;
   const authUserId = user?.id ?? (taken!.auth_user_id as string);
   const sessionSecret = randomSecret();
-  await deps.sql.begin(async (tx) => {
-    await tx`select app.code_right(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
-    const [account] = await tx`select app.sign_in(${authUserId}::uuid, ${signIn.email}) as id`;
-    await tx`select app.start_session(${account!.id}::uuid, ${sha256(sessionSecret)}::bytea)`;
-  });
+  try {
+    await deps.sql.begin(async (tx) => {
+      await tx`select app.code_right(${emailKey}::bytea, ${taken!.check_id}::bigint)`;
+      const [account] = await tx`select app.sign_in(${authUserId}::uuid, ${signIn.email}) as id`;
+      await tx`select app.start_session(${account!.id}::uuid, ${sha256(sessionSecret)}::bytea)`;
+    });
+  } catch (error) {
+    // Auth accepted the code, so it is used up; the device stays signed out.
+    return failed("signing in after Auth accepted the code", error, "accepted_failed");
+  }
   // The app's device session replaces Auth's, so Auth's ends here (best effort).
   if (typeof verified.body.access_token === "string") void deps.auth.logout(verified.body.access_token).catch(() => {});
   return { ok: true, sessionSecret };

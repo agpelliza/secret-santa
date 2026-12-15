@@ -34,7 +34,11 @@
     "emailHour": "Ya pediste varios códigos. Probá de nuevo en una hora.",
     "network": "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora.",
     "daily": "Hoy se mandaron muchos códigos. Probá de nuevo más tarde.",
-    "unsure": "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro."
+    "unsure": "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro.",
+    "sending": "Mandando…",
+    "checking": "Revisando…",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "acceptedFailed": "Algo salió mal. Pedí un código nuevo."
   },
   "games": {
     "title": "Mis juegos",
@@ -50,6 +54,12 @@
     "confirmDescription": "Vas a tener que pedir un código para volver a entrar en cada uno, también en este.",
     "confirm": "Cerrar en todos",
     "cancel": "Cancelar",
-    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "signingOut": "Cerrando sesión…"
+  },
+  "error": {
+    "heading": "Algo salió mal",
+    "body": "Probá de nuevo en unos minutos.",
+    "retry": "Reintentar"
   }
 }

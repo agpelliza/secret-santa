@@ -2,23 +2,24 @@
 
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/Button";
 import { Notice } from "@/components/Notice";
+import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
 import { TextField } from "@/components/TextField";
 import { askForCode, type EmailStepState } from "./actions";
 
-const notices = { cant_send: "cantSend", too_soon: "tooSoon", email_hour: "emailHour", network: "network", daily: "daily" } as const;
+const notices = { failed: "failed", cant_send: "cantSend", too_soon: "tooSoon", email_hour: "emailHour", network: "network", daily: "daily" } as const;
 
 export function EmailStep({ email, late }: { email: string; late?: boolean }) {
   const t = useTranslations("signIn");
-  const [state, action] = useActionState<EmailStepState, FormData>(askForCode, { email, error: null });
+  const [state, action, pending] = useActionState<EmailStepState, FormData>(askForCode, { email, error: null });
+  const once = useSubmitOnce(pending);
   return (
     <>
       <h1 className="big" tabIndex={-1}>{t("emailHeading")}</h1>
       <p className="muted">{t("emailLede")}</p>
       {state.error && state.error !== "incomplete" ? <Notice tone="stop">{t(notices[state.error])}</Notice> : null}
       {late && !state.error ? <Notice tone="stop">{t("late")}</Notice> : null}
-      <form id="email-form" action={action} noValidate>
+      <form id="email-form" action={action} onSubmit={once} noValidate>
         <TextField
           id="email"
           name="email"
@@ -33,7 +34,7 @@ export function EmailStep({ email, late }: { email: string; late?: boolean }) {
         />
       </form>
       <div className="push" />
-      <Button form="email-form">{t("send")}</Button>
+      <SubmitButton form="email-form" pending={pending} pendingLabel={t("sending")}>{t("send")}</SubmitButton>
     </>
   );
 }

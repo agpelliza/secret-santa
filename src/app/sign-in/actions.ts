@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { createAuth } from "@/server/auth";
 import {
   cookieOptions,
@@ -21,10 +21,25 @@ import { checkCode } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode, type Limit } from "@/server/sign-in/request-code";
 
-export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | Limit | null };
+export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | "failed" | Limit | null };
+
+/** Runs a step; if the app itself fails (not a redirect), logs it and answers `failed`. */
+async function orFailed<T>(run: () => Promise<T>, failed: T): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("sign-in: the app failed:", error);
+    return failed;
+  }
+}
 
 export async function askForCode(_previous: EmailStepState, form: FormData): Promise<EmailStepState> {
   const raw = String(form.get("email") ?? "");
+  return orFailed(() => askForCodeStep(raw), { email: raw, error: "failed" });
+}
+
+async function askForCodeStep(raw: string): Promise<EmailStepState> {
   const result = await requestCode(raw, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
   if (!result.ok) return { email: raw, error: result.error === "refused" ? result.limit : result.error };
   (await cookies()).set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
@@ -33,14 +48,16 @@ export async function askForCode(_previous: EmailStepState, form: FormData): Pro
 }
 
 export type CodeStepState = {
-  error: "wrong" | "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" | null;
+  error: "wrong" | "late" | "used_up" | "expired" | "not_six" | "network" | "cant_check" | "failed" | "accepted_failed" | null;
   triesLeft?: number;
-  notice?: "resent" | "unsure" | "cant_send" | Limit | null;
+  notice?: "resent" | "unsure" | "cant_send" | "failed" | Limit | null;
 };
 
 /** The code step's one form action: "check" a code, or "resend" another. */
 export async function codeStepAction(previous: CodeStepState, form: FormData): Promise<CodeStepState> {
-  return form.get("intent") === "resend" ? askForAnother() : checkCodeAction(form);
+  return form.get("intent") === "resend"
+    ? orFailed(askForAnother, { error: null, notice: "failed" })
+    : orFailed(() => checkCodeAction(form), { error: "failed" });
 }
 
 /**
@@ -64,7 +81,7 @@ async function askForAnother(): Promise<CodeStepState> {
   const jar = await cookies();
   const signIn = await openCodeStep();
   const result = await requestCode(signIn.email, networkAddress(await headers()), { sql: db(), auth: createAuth(), key: limitsKey() });
-  if (!result.ok) return { error: null, notice: result.error === "refused" ? result.limit : "cant_send" };
+  if (!result.ok) return { error: null, notice: result.error === "refused" ? result.limit : result.error === "failed" ? "failed" : "cant_send" };
   jar.set(SIGN_IN_COOKIE, encodeSignIn({ email: result.email, step: "code", value: result.deviceValue }), cookieOptions(SIGN_IN_MAX_AGE));
   return { error: null, notice: result.unsure ? "unsure" : "resent" };
 }
