@@ -119,3 +119,28 @@ export async function pastRequests(rows: { kind: "sent" | "refused" | "failed_ch
               now() - make_interval(secs => ${r.secondsAgo}::int))`;
   }
 }
+
+/**
+ * Runs fn with one of local Supabase's containers stopped or paused, as if that service
+ * had failed or stopped answering, and brings it back afterwards.
+ */
+export async function withService<T>(service: "auth" | "inbucket", state: "stopped" | "paused", fn: () => Promise<T>): Promise<T> {
+  const { execFileSync } = await import("node:child_process");
+  const name = `supabase_${service}_secret-santa`;
+  execFileSync("docker", [state === "stopped" ? "stop" : "pause", name], { stdio: "ignore" });
+  try {
+    return await fn();
+  } finally {
+    execFileSync("docker", [state === "stopped" ? "start" : "unpause", name], { stdio: "ignore" });
+    if (service === "auth") await waitForAuth();
+  }
+}
+
+async function waitForAuth() {
+  for (let i = 0; i < 60; i++) {
+    const answer = await fetch(`${process.env.SUPABASE_URL}/auth/v1/health`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY! } }).catch(() => null);
+    if (answer?.ok) return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error("Supabase Auth didn't come back");
+}
