@@ -291,7 +291,7 @@ Building starts after the technical design and the scaffold.
 
 | # | Change | Capabilities | Delivers |
 |---|---|---|---|
-| C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in |
+| C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in. Specs: [accounts](../../openspec/specs/accounts/spec.md), [localization](../../openspec/specs/localization/spec.md) |
 | C2 | `create-game` | games (create, phases, home), participants (add, paste, invite) | An organizer creates a game and invites people |
 | C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, one device each |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
@@ -316,13 +316,18 @@ real without deletion in place.
   chore, so each change's design can point to it.
 - Then the scaffold chore, with the tests section in `harness.yaml`.
 
+## Decided items
+
+| # | Question | Decided in | Decision |
+|---|---|---|---|
+| U1 | Product name | C1 | **Amigo invisible**, the working name (2026-12-14). It lives in the messages file, the code email's template and the email sender name, so a later name is a text change in those three places |
+
 ## Open items
 
 Decide before or while writing the change that needs them.
 
 | # | Question | Needed by | Recommendation |
 |---|---|---|---|
-| U1 | Product name | C1 | A Spanish-first name around *amigo invisible* |
 | U2 | Organizer who doesn't play | C2 | Same screens, without a recipient |
 | U5 | Archived as its own phase? | C2 | No: delivered is enough; deletion follows retention |
 | U6 | What a wish holds | C4 | A title and one optional detail line |

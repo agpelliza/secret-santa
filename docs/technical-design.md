@@ -144,13 +144,33 @@ Both ways in end the same way: a **device session** the app issues itself.
   needed until the person signs out (accounts decision, 2026-12-13).
 - **Guessing codes:** Supabase limits verifications per IP address, and every
   verification comes from our server, so that limit would be shared by everyone.
-  The app counts wrong codes itself, per email and per device: after 5 wrong
-  tries the code stops working and the person asks for a new one. Codes expire
-  after 10 minutes.
+  The app counts tries itself, per email and per network address: after 5 tries
+  a code stops working and the person asks for a new one, and a network address
+  with 30 failed checks in an hour can't check codes or ask for them. Codes
+  expire after 10 minutes. A network address is an IPv4 address, or an IPv6
+  address's /64 prefix. The counts keep only keyed hashes (HMAC-SHA256 with a
+  server secret), never an email or an address.
+- **Asking for codes:** per email, one a minute and five an hour; per network
+  address, 20 requests an hour, refusals included; across the app, 30 code emails
+  a day, of which at most 20 go to emails with no account, so existing accounts
+  always keep at least 10. A refused request sends nothing, creates nothing and
+  stores only the network address's keyed hash. The numbers are constants in one
+  migration (organizer-sign-in's design has the details).
 - **No public sign-up.** Supabase's own sign-up is turned off, so nobody can
   create a user, with a password or otherwise, by calling Supabase directly. The
-  first time an email is used, the server creates the account with the admin API,
-  then asks Supabase to send the code.
+  first time an email is used, the server creates the Supabase Auth user with the
+  admin API, then asks Supabase to send the code. The app's own account is created
+  only once the code is verified.
+- **Unverified Auth users are pruned:** an Auth user created for a code that was
+  never verified is deleted after an hour, if it has no account, no code sent in
+  the last 24 hours and no request in flight. Pruning runs on code requests until
+  the daily job exists. Auth's audit log entries older than 24 hours go too.
+- **Accepted risks** (maintainer, 2026-12-14): when the new emails' daily share is
+  used up, the answer shows whether an email has an account; someone who knows an
+  email can use up its codes for an hour, or, with several network addresses, the
+  day's codes; a stolen device cookie works until its owner signs out everywhere.
+  Remembered devices mean most people rarely need a code. organizer-sign-in's
+  design lists them in full.
 - **Moving to an account** (D13): the participant verifies an email code, and the
   server ties their game membership to the account. Their device session carries
   on.
@@ -306,7 +326,7 @@ asymmetric signing keys from the start.
 | Rehearsal | Monthly, a scheduled workflow plays a whole game on production, then deletes it. See T9 |
 | Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November |
 | Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
-| Abuse | The app's own limit on wrong sign-in codes, per email and per device; Supabase's limits on sending codes; the outbox's daily budget; per-person and per-game limits |
+| Abuse | The app's own limits on sign-in codes, per email and per network address, and a daily budget split between new and existing accounts (see [Identity](#identity)). Supabase's own limits are raised above the app's, since every call comes from the server's one address; the outbox's daily budget; per-person and per-game limits |
 | Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
 | Shutdown | A script deletes every game and account, then the projects |
 

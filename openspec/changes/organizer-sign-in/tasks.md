@@ -51,7 +51,7 @@
 
 ## 8. Docs
 
-- [ ] 8.1 Update docs/product/capabilities.md and docs/product/ux.md (U1 decided, C1's specs written) and docs/technical-design.md (limits per network address, the daily split, the accepted risks; in Identity, that an Auth user is created before the code is verified and the account only after, and that unverified Auth users are pruned; in Abuse, that limits count per email and per network address, with Supabase's own limits raised above the app's); verify the links resolve
+- [x] 8.1 Update docs/product/capabilities.md and docs/product/ux.md (U1 decided, C1's specs written) and docs/technical-design.md (limits per network address, the daily split, the accepted risks; in Identity, that an Auth user is created before the code is verified and the account only after, and that unverified Auth users are pruned; in Abuse, that limits count per email and per network address, with Supabase's own limits raised above the app's); verify the links resolve
 
 ## 9. Finish
 
