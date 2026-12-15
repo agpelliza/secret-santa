@@ -18,7 +18,7 @@
 - [x] 3.3 Write failing tests for accounts/ask-for-a-sign-in-code#ask-for-another-code, accounts/ask-for-a-sign-in-code#new-code-new-tries and accounts/ask-for-a-sign-in-code#change-the-email (including the header's back button and a reload afterwards); implement; verify they pass
 - [ ] 3.4 Write failing tests for accounts/ask-for-a-sign-in-code#code-step-after-15-minutes (by moving time in the database, and by deleting the sign-in cookie), accounts/ask-for-a-sign-in-code#another-device-asked-later (two browser contexts, plus a database test that a different device hash spends no try), accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes, accounts/ask-for-a-sign-in-code#reopen-the-code-step and accounts/ask-for-a-sign-in-code#empty-after-signing-out; implement `code_step` and the cookie's lifetime; verify they pass
 - [ ] 3.5 Write failing tests for accounts/ask-for-a-sign-in-code#another-code-refused (end to end), and for accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (unit with a fake Auth, plus a database test that `undo_code` keeps the earlier code's tries); implement `undo_code`; verify they pass
-- [ ] 3.6 Write a failing test for accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case; implement `sign_in`, with a database test of two first sign-ins at once; verify they pass
+- [x] 3.6 Write a failing test for accounts/ask-for-a-sign-in-code#same-account-whatever-the-letter-case; implement `sign_in`, with a database test of two first sign-ins at once; verify they pass
 
 ## 4. Sign in with the code
 

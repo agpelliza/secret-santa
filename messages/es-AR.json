@@ -29,6 +29,12 @@
     "resent": "Te mandamos otro código. Usá el último que te llegue."
   },
   "games": {
-    "title": "Mis juegos"
+    "title": "Mis juegos",
+    "account": "Mi cuenta"
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "back": "Volver",
+    "email": "Email"
   }
 }
