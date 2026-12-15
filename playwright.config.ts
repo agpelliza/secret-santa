@@ -14,6 +14,9 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"], ["junit", { outputFile: "test-results/e2e.xml" }]],
+  // Playwright empties its output folder first; its own subfolder keeps Vitest's
+  // report (test-results/unit.xml) for harness test.
+  outputDir: "test-results/e2e-output",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {

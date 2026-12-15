@@ -27,7 +27,9 @@ const config = ts.parseConfigFileTextToJson("config.jsonc", readFileSync(new URL
 const projectId = config.project_id;
 const wanted = {
   GOTRUE_SMTP_SENDER_NAME: config.auth.email.smtp?.sender_name,
-  GOTRUE_RATE_LIMIT_EMAIL_SENT: String(config.auth.rate_limit.email_sent),
+  // Supabase applies the email limit only with custom SMTP; without it (main's config,
+  // in harness test's red run) Auth runs with its own value, so there is nothing to compare.
+  GOTRUE_RATE_LIMIT_EMAIL_SENT: config.auth.email.smtp?.enabled ? String(config.auth.rate_limit.email_sent) : undefined,
   GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: config.auth.email.template?.magic_link?.subject,
 };
 const running = Object.fromEntries(

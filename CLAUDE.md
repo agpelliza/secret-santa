@@ -15,7 +15,7 @@ Process: `docs/process.md`. Behavior: `openspec/specs`. Limits: `harness.yaml`.
 | `npm run db:start` / `npm run db:reset` / `npm run db:stop` | Start, reset or stop local Supabase (needs Docker running) |
 | `node tests/support/env.mjs` | Write `.env.local` for tests from the running local Supabase |
 
-`harness test` restarts local Supabase, with its data removed, for each run, with the config and migrations of the code it tests. Its last run uses main's code, so afterwards the local stack has main's settings and schema: run `npm run db:stop`, then `npm run db:start` and `node tests/support/env.mjs` to bring the branch's back. Supabase keeps the Auth settings it started with, so the same restart is needed after changing `supabase/config.jsonc`; `node tests/support/env.mjs` stops with a message when it is.
+`harness test` restarts local Supabase, with its data removed, for each run, with the config and migrations of the code it tests. Its last run uses main's code, so afterwards the local stack has main's settings and schema: run `npm run db:stop`, then `npm run db:start`, `npm run db:reset` and `node tests/support/env.mjs` to bring the branch's back (stopping keeps the data, so the reset brings back the branch's schema). Supabase keeps the Auth settings it started with, so the same restart is needed after changing `supabase/config.jsonc`; `node tests/support/env.mjs` stops with a message when it is.
 
 ## Working rules
 
