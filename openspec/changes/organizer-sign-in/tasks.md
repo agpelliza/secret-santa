@@ -1,7 +1,7 @@
 ## 1. Foundations (no scenario behavior)
 
 - [x] 1.1 Add `postgres` and `@axe-core/playwright` at exact versions; verify `npm ci` and `npm run typecheck` pass
-- [ ] 1.2 Configure local Supabase as on spike/auth-checks (templates, SMTP to the catcher with the sender name, raised Auth limits) and extend tests/unit/supabase-config.test.ts to cover them; verify the test fails first, then passes
+- [x] 1.2 Configure local Supabase as on spike/auth-checks (templates, SMTP to the catcher with the sender name, raised Auth limits) and extend tests/unit/supabase-config.test.ts to cover them; verify the test fails first, then passes
 - [ ] 1.3 Add tests/support/env.mjs (writing DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, a fresh LIMITS_KEY and TRUST_PROXY_HEADERS, and stopping with a clear message when the running Auth has older settings than supabase/config.jsonc), include tests/db in vitest.config.ts, start Supabase in harness.yaml `tests.setup` and in .github/workflows/test.yml, run Playwright with one worker, and note in CLAUDE.md that `harness test` leaves the local database at main's schema and `npm run db:reset` restores it; verify `harness test` reports strong red proof and the CI run starts Supabase
 - [ ] 1.4 Write the first migration with only the schema `app`, the role `app`, the tables and row-level security, and database tests for the role and its policies; verify they fail before the migration and pass after
 - [ ] 1.5 Add the database client, the Auth client, keyed hashing (refusing to run without a valid LIMITS_KEY) and the messages and cookie helpers, with unit tests; verify they pass
