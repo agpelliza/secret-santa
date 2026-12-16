@@ -7,10 +7,29 @@ export const AUTH_TIMEOUT_MS = 10_000;
 export type AuthAnswer =
   | { kind: "answer"; status: number; errorCode: string | null; body: Record<string, unknown> }
   | { kind: "timeout" }
-  | { kind: "network" };
+  // The connection broke after the request may have reached Auth.
+  | { kind: "network" }
+  // The request never left: Auth's address couldn't be found or connected to.
+  | { kind: "unreached" };
 
 /** An answer, for logs: its status and error code, never the request's email. */
 export const describeAnswer = (a: AuthAnswer) => (a.kind === "answer" ? `HTTP ${a.status} ${a.errorCode ?? ""}`.trim() : a.kind);
+
+/** Errors that happen before a request leaves: the address can't be found, reached or trusted. */
+const BEFORE_SENDING = new Set([
+  "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT",
+  "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "ERR_TLS_CERT_ALTNAME_INVALID",
+]);
+
+/** Whether fetch failed before the request was sent; anything else may have reached Auth. */
+function neverSent(error: unknown): boolean {
+  const cause = (error as { cause?: { code?: string; errors?: { code?: string }[] } }).cause;
+  if (!cause) return false;
+  if (cause.code && BEFORE_SENDING.has(cause.code)) return true;
+  // Several addresses tried, all refused.
+  return Array.isArray(cause.errors) && cause.errors.length > 0 && cause.errors.every((e) => !!e.code && BEFORE_SENDING.has(e.code));
+}
 
 export type AuthOptions = { url: string; key: string; fetch?: typeof fetch; timeoutMs?: number };
 
@@ -32,7 +51,8 @@ export function createAuth(options?: Partial<AuthOptions>) {
       });
     } catch (error) {
       const name = (error as { name?: string }).name;
-      return name === "TimeoutError" || name === "AbortError" ? { kind: "timeout" } : { kind: "network" };
+      if (name === "TimeoutError" || name === "AbortError") return { kind: "timeout" };
+      return neverSent(error) ? { kind: "unreached" } : { kind: "network" };
     }
     let parsed: Record<string, unknown> = {};
     try {

@@ -1,7 +1,7 @@
 // Server helpers (organizer-sign-in, task 1.5): the limits key, keyed hashes,
 // the sign-in cookie, and the Auth client's reading of answers.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createAuth } from "@/server/auth";
+import { AUTH_TIMEOUT_MS, createAuth } from "@/server/auth";
 import { decodeSignIn, encodeSignIn } from "@/server/cookies";
 import { limitsKey } from "@/server/env";
 import { keyedHash, randomSecret, sha256 } from "@/server/keys";
@@ -86,6 +86,30 @@ describe("Auth client", () => {
     expect(await auth(slow).sendCode("ana@example.com")).toEqual({ kind: "timeout" });
     const down = fake(() => Promise.reject(new TypeError("fetch failed")));
     expect(await auth(down).sendCode("ana@example.com")).toEqual({ kind: "network" });
+  });
+
+  it("tells Auth that can't be reached (nothing sent) from a connection lost after sending", async () => {
+    const { createServer } = await import("node:net");
+    // A port nothing listens on any more, and a host that can't exist: the request never leaves.
+    const free = createServer();
+    await new Promise<void>((resolve) => free.listen(0, "127.0.0.1", resolve));
+    const freePort = (free.address() as { port: number }).port;
+    await new Promise((resolve) => free.close(resolve));
+    const closed = createAuth({ url: `http://127.0.0.1:${freePort}`, key: "secret", timeoutMs: 2000 });
+    expect(await closed.sendCode("ana@example.com")).toEqual({ kind: "unreached" });
+    const nowhere = createAuth({ url: "http://auth.invalid", key: "secret", timeoutMs: 2000 });
+    expect(await nowhere.sendCode("ana@example.com")).toEqual({ kind: "unreached" });
+    // A server that reads the request, then drops the connection: it may have acted on it.
+    const server = createServer((socket) => socket.once("data", () => socket.destroy()));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as { port: number };
+    const dropped = createAuth({ url: `http://127.0.0.1:${port}`, key: "secret", timeoutMs: 2000 });
+    expect(await dropped.sendCode("ana@example.com")).toEqual({ kind: "network" });
+    server.close();
+  });
+
+  it("waits 10 seconds for Auth by default", () => {
+    expect(AUTH_TIMEOUT_MS).toBe(10_000);
   });
 
   it("reads a body that isn't JSON by its status", async () => {

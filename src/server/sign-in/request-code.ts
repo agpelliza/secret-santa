@@ -71,19 +71,24 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   }
 
   const sent = await deps.auth.sendCode(email);
-  // No answer (in time, or at all): the app can't tell whether the code left, so it
-  // counts it as sent.
-  const unsure = sent.kind !== "answer";
+  // No answer in time, or the connection broke once the request left: the app can't tell
+  // whether the code left, so it counts it as sent.
+  const unsure = sent.kind === "timeout" || sent.kind === "network";
   if (unsure) log(`sign-in: sending a code got no answer: ${describeAnswer(sent)}`);
-  if (!unsure && sent.status >= 300) {
-    // Auth answered with a failure: nothing was sent, and the earlier code is untouched.
+  if (sent.kind === "unreached" || (sent.kind === "answer" && sent.status >= 300)) {
+    // Auth couldn't be reached, or answered with a failure: nothing was sent, and the
+    // earlier code is untouched.
     log(`sign-in: sending a code failed: ${describeAnswer(sent)}`);
     try {
       await undo();
     } catch (error) {
       return failed("undoing a request whose code wasn't sent", error);
     }
-    if (createdHere) await deps.auth.deleteUser(authUserId);
+    if (createdHere) {
+      // Left for pruning if this fails too.
+      const deleted = await deps.auth.deleteUser(authUserId);
+      if (deleted.kind !== "answer" || deleted.status >= 300) log(`sign-in: removing an Auth user that got no code failed: ${describeAnswer(deleted)}`);
+    }
     return { ok: false, error: "cant_send" };
   }
 

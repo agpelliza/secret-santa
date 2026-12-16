@@ -20,7 +20,7 @@ test("[accounts/remember-the-device#reopen-the-app]", async ({ page, context, br
   await expect(page).toHaveURL(/\/games$/);
   // The cookie outlives the browser: it is kept for 400 days, not for the session.
   const cookie = await sessionCookie(context);
-  expect(cookie!.expires).toBeGreaterThan(Date.now() / 1000 + 399 * DAY);
+  expect(Math.abs(cookie!.expires - (Date.now() / 1000 + 400 * DAY))).toBeLessThan(60);
 
   const reopened = await browser.newContext({ storageState: await context.storageState(), baseURL });
   const again = await reopened.newPage();

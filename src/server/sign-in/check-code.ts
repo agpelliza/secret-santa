@@ -86,3 +86,18 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   endAuthSession();
   return { ok: true, sessionSecret };
 }
+
+/**
+ * A code typed after its step ended (another device asked later, 15 minutes passed, or
+ * the row is gone): it is still counted toward the network's failed checks. take_try
+ * never spends a try here, since an open code for this device would have kept the step open.
+ */
+export async function countLateCheck(signIn: SignIn, network: string, deps: CheckCodeDeps): Promise<void> {
+  const log = deps.log ?? console.error;
+  if (!deps.key) return;
+  try {
+    await deps.sql`select * from app.take_try(${keyedHash(deps.key, signIn.email)}::bytea, ${keyedHash(deps.key, network)}::bytea, ${sha256(signIn.value ?? "")}::bytea)`;
+  } catch (error) {
+    logFailure(log, "counting a late check", error);
+  }
+}

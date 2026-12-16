@@ -1,5 +1,5 @@
 import { expect, test } from "../support/test";
-import { askForCode, codeIn, dropCookie, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, signedInDevice, typeCode, wrongCode } from "../support/e2e";
+import { askForCode, codeIn, db, dropCookie, freshAddress, freshEmail, mailsTo, moveTimeBack, nextMail, signedInDevice, networkKey, typeCode, wrongCode } from "../support/e2e";
 
 
 const late = "Pasó mucho tiempo. Escribí tu email de nuevo.";
@@ -35,7 +35,7 @@ test("[accounts/ask-for-a-sign-in-code#code-step-after-15-minutes] without the s
   await expect(page.getByLabel("Email")).toHaveValue("");
 });
 
-test("[accounts/ask-for-a-sign-in-code#another-device-asked-later]", async ({ page, browser }) => {
+test("[accounts/ask-for-a-sign-in-code#another-device-asked-later]", async ({ page, browser, address }) => {
   const email = freshEmail("two-devices");
   const first = await askForCode(page, email);
   await moveTimeBack(email, 61);
@@ -46,9 +46,14 @@ test("[accounts/ask-for-a-sign-in-code#another-device-asked-later]", async ({ pa
   const code = await askForCode(second, email);
   expect(code).not.toBe(first);
 
+  const failedChecks = async () =>
+    (await db()`select count(*)::int as n from app.code_events where kind = 'failed_check' and network_key = ${networkKey(address)}::bytea`)[0]!.n as number;
+  const before = await failedChecks();
   await typeCode(page, code);
   await expect(page.getByText(late)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Cuál es tu email?");
+  // The attempt still counts toward the first device's network's 30 failed checks.
+  expect(await failedChecks()).toBe(before + 1);
 
   await typeCode(second, wrongCode(code));
   await expect(second.getByText("Ese código no es correcto. Te quedan 4 intentos.")).toBeVisible();

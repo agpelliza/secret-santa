@@ -17,7 +17,7 @@ import {
 import { db } from "@/server/db";
 import { limitsKey } from "@/server/env";
 import { networkAddress } from "@/server/network";
-import { checkCode } from "@/server/sign-in/check-code";
+import { checkCode, countLateCheck } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode, type Limit } from "@/server/sign-in/request-code";
 
@@ -94,8 +94,14 @@ async function askForAnother(): Promise<CodeStepState> {
 
 async function checkCodeAction(form: FormData): Promise<CodeStepState> {
   const jar = await cookies();
-  const signIn = await openCodeStep();
-  const result = await checkCode(String(form.get("code") ?? ""), signIn, networkAddress(await headers()), signInDeps());
+  const network = networkAddress(await headers());
+  const signIn = decodeSignIn(jar.get(SIGN_IN_COOKIE)?.value);
+  if (!signIn || !(await codeStepOpen(db(), limitsKey(), signIn))) {
+    // Still a check for the network's limit, when the cookie names an email.
+    if (signIn) await countLateCheck(signIn, network, signInDeps());
+    return codeStepOver(signIn);
+  }
+  const result = await checkCode(String(form.get("code") ?? ""), signIn, network, signInDeps());
   if (!result.ok && result.error === "late") return codeStepOver(signIn);
   if (!result.ok) return result.error === "wrong" ? { error: "wrong", triesLeft: result.triesLeft } : { error: result.error };
   jar.set(SIGN_IN_COOKIE, "", expired());

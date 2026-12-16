@@ -39,6 +39,7 @@ describe("checking a code", () => {
     ["a 429", () => answer(429, "over_request_rate_limit")],
     ["no answer in time", () => ({ kind: "timeout" })],
     ["a network error", () => ({ kind: "network" })],
+    ["Auth can't be reached", () => ({ kind: "unreached" })],
   ];
   for (const [what, verify] of cantCheck) {
     it(`[accounts/sign-in-with-the-code#code-can-t-be-checked] on ${what}`, async () => {

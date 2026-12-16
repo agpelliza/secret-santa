@@ -66,6 +66,45 @@ describe("a code that can't be sent", () => {
   });
 });
 
+describe("when creating the Auth user fails", () => {
+  for (const [what, failure] of [
+    ["a 5xx", () => answer(500, "unexpected_failure")],
+    ["a 422", () => answer(422, "email_exists")],
+    ["a 429", () => answer(429, "over_request_rate_limit")],
+    ["no answer in time", () => ({ kind: "timeout" })],
+    ["a network error", () => ({ kind: "network" })],
+    ["Auth can't be reached", () => ({ kind: "unreached" })],
+  ] as [string, () => AuthAnswer][]) {
+    it(`[accounts/limits-on-sign-in-codes#email-can-t-be-sent] on ${what}: nothing sent, nothing counted`, async () => {
+      const email = `no-user-${unique()}@example.com`;
+      const network = `10.7.${unique()}`;
+      const { auth, calls } = fakeAuth({ createUser: failure });
+      expect(await requestCode(email, network, { sql: app, auth, key: key(), log: () => {} })).toEqual({ ok: false, error: "cant_send" });
+      expect(calls.map((c) => c.name)).toEqual(["createUser"]);
+      expect(await events(email)).toHaveLength(0);
+      expect(await pg`select 1 from app.code_events where network_key = ${keyedHash(key(), network)}::bytea`).toHaveLength(0);
+    });
+  }
+
+  it("logs it when removing the Auth user it created fails too, and leaves the user for pruning", async () => {
+    const email = `undeleted-${unique()}@example.com`;
+    const logged: string[] = [];
+    const { auth } = fakeAuth({ sendCode: () => answer(500), deleteUser: () => ({ kind: "timeout" }) });
+    expect(await requestCode(email, `10.7.${unique()}`, { sql: app, auth, key: key(), log: (m) => logged.push(m) })).toEqual({ ok: false, error: "cant_send" });
+    expect(logged.some((m) => m.includes("removing an Auth user that got no code failed: timeout"))).toBe(true);
+    expect(await events(email)).toHaveLength(0);
+  });
+
+  it("removes the Auth user it created when Auth can't be reached to send the code", async () => {
+    const email = `unreached-new-${unique()}@example.com`;
+    const userId = crypto.randomUUID();
+    const { auth, calls } = fakeAuth({ createUser: () => ({ kind: "answer", status: 200, errorCode: null, body: { id: userId } }), sendCode: () => ({ kind: "unreached" }) });
+    expect(await requestCode(email, `10.7.${unique()}`, { sql: app, auth, key: key(), log: () => {} })).toEqual({ ok: false, error: "cant_send" });
+    expect(calls.find((c) => c.name === "deleteUser")?.args).toEqual([userId]);
+    expect(await events(email)).toHaveLength(0);
+  });
+});
+
 describe("when the email service fails or takes too long", () => {
   const deps = (sendCode: () => AuthAnswer) => ({ sql: app, auth: fakeAuth({ sendCode }).auth, key: key(), log: () => {} });
   const networkEvents = (network: string) =>
@@ -81,6 +120,7 @@ describe("when the email service fails or takes too long", () => {
     ["refuses (4xx)", () => answer(400, "email_address_invalid")],
     ["fails (5xx)", () => answer(500, "unexpected_failure")],
     ["is busy (429)", () => answer(429, "over_email_send_rate_limit")],
+    ["can't be reached at all", () => ({ kind: "unreached" })],
   ] as [string, () => AuthAnswer][]) {
     it(`[accounts/limits-on-sign-in-codes#email-can-t-be-sent] when it ${what}, using up none of the limits`, async () => {
       const email = `not-sent-${unique()}@example.com`;

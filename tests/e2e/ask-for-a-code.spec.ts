@@ -2,7 +2,7 @@ import { expect, test } from "../support/test";
 import { codeIn, freshEmail, mailCount, nextMail } from "../support/e2e";
 
 
-test("[accounts/ask-for-a-sign-in-code#valid-email]", async ({ page }) => {
+test("[accounts/ask-for-a-sign-in-code#valid-email]", async ({ page, context }) => {
   const email = freshEmail("valid");
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Cuál es tu email?");
@@ -13,6 +13,9 @@ test("[accounts/ask-for-a-sign-in-code#valid-email]", async ({ page }) => {
   await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText(/Vence en 10 minutos/)).toBeVisible();
   expect(codeIn(await nextMail(email))).toMatch(/^\d{6}$/);
+  // The sign-in cookie, which holds the email and the step, is kept for an hour.
+  const signIn = (await context.cookies()).find((c) => c.name === "__Host-sign-in");
+  expect(Math.abs(signIn!.expires - (Date.now() / 1000 + 3600))).toBeLessThan(60);
 });
 
 test("[accounts/ask-for-a-sign-in-code#incomplete-email]", async ({ page }) => {
