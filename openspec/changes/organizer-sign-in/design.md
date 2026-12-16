@@ -401,8 +401,9 @@ also keeps Auth from being used directly:
 - **No public key:** no publishable or legacy anon key is distributed. None is set in
   Vercel or put in browser code, and the legacy keys are turned off. The app uses
   only the secret key, on the server.
-- **A deployment check:** `POST /auth/v1/otp` without a key answers 401, so nobody can
-  have Auth send a code around the app's limits and its daily email budget.
+- **A deployment check:** `POST /auth/v1/otp`, and Auth's other endpoints that send
+  email (`/recover`, `/magiclink`, `/resend`), answer 401 without a key, so nobody can
+  have Auth send an email around the app's limits and its daily email budget.
 - **`/auth/v1/verify` stays open:** Supabase's gateway serves it without a key, for
   email links. A code guessed there gives only an Auth session, which the app never
   accepts. The harm is using up someone's live code (see Risks).
@@ -551,7 +552,7 @@ deployment chore will:
   `LIMITS_KEY`;
 - set the Auth limits and the SMTP;
 - turn off the legacy keys, distribute no publishable key, and check that
-  `POST /auth/v1/otp` without a key answers 401;
+  `POST /auth/v1/otp`, `/recover`, `/magiclink` and `/resend` without a key answer 401;
 - push the migrations;
 - measure the speed target.
 
