@@ -12,7 +12,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    const privatePage = [{ key: "Cache-Control", value: "private, no-store" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Pages that depend on who is asking are never cached.
+      ...["/sign-in", "/games", "/account"].map((source) => ({ source, headers: privatePage })),
+    ];
   },
 };
 

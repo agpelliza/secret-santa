@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C1: ingresar</title>
+<!--
+  Throwaway prototype for the organizer-sign-in change. Not app code: no server, nothing is sent
+  or saved. Every screen and state from the specs is listed on the left; the phone can also be
+  used directly (any 6 digits except 000000 count as the right code).
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C1 · Ingresar</h1>
+    <p>Prototipo descartable. Elegí una pantalla o usá el teléfono directamente: cualquier código de 6 números sirve, menos <code>000000</code>.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const EMAIL = "ana@example.com";
+const S = { screen: "home", email: "", emailErr: "", codeErr: "", notice: "", sending: false, busy: "", dialog: false, size: "phone" };
+
+const STATES = [
+  ["Inicio", [
+    ["home", "Inicio, sin sesión", { screen: "home" }],
+  ]],
+  ["Paso 1: email", [
+    ["email", "Vacío", { screen: "email", email: "" }],
+    ["email-sending", "Mandando (cargando)", { screen: "email", email: EMAIL, sending: true }],
+    ["email-incomplete", "Email incompleto", { screen: "email", email: "ana@", emailErr: "Escribí un email completo, como ana@ejemplo.com." }],
+    ["email-hour", "5 códigos en una hora", { screen: "email", email: EMAIL, notice: "Ya pediste varios códigos. Probá de nuevo en una hora." }],
+    ["email-network", "Muchos pedidos desde esta conexión", { screen: "email", email: EMAIL, notice: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
+    ["email-daily", "Cupo diario agotado", { screen: "email", email: EMAIL, notice: "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." }],
+    ["email-late", "Volver después de 15 minutos", { screen: "email", email: EMAIL, notice: "Pasó mucho tiempo. Escribí tu email de nuevo." }],
+    ["email-oops", "Algo salió mal", { screen: "email", email: EMAIL, notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
+    ["email-fail", "No se pudo mandar", { screen: "email", email: EMAIL, notice: "No pudimos mandar el código. Probá de nuevo en unos minutos." }],
+  ]],
+  ["Paso 2: código", [
+    ["code", "Esperando el código", { screen: "code", email: EMAIL }],
+    ["code-checking", "Revisando (cargando)", { screen: "code", email: EMAIL, busy: "check" }],
+    ["code-resending", "Mandando otro (cargando)", { screen: "code", email: EMAIL, busy: "resend" }],
+    ["code-unknown", "No sabemos si salió", { screen: "code", email: EMAIL, notice: "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro." }],
+    ["code-wrong", "Código incorrecto", { screen: "code", email: EMAIL, codeErr: "Ese código no es correcto. Te quedan 4 intentos." }],
+    ["code-last", "Queda 1 intento", { screen: "code", email: EMAIL, codeErr: "Ese código no es correcto. Te queda 1 intento." }],
+    ["code-short", "No son 6 números", { screen: "code", email: EMAIL, codeErr: "El código tiene 6 números." }],
+    ["code-expired", "Código vencido", { screen: "code", email: EMAIL, codeErr: "Este código venció. Pedí uno nuevo." }],
+    ["code-tries", "Quinto intento, o más", { screen: "code", email: EMAIL, codeErr: "Probaste demasiadas veces con este código. Pedí uno nuevo." }],
+    ["code-network", "Muchos códigos mal desde esta conexión", { screen: "code", email: EMAIL, codeErr: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
+    ["code-unchecked", "No se pudo revisar", { screen: "code", email: EMAIL, codeErr: "No pudimos revisar el código. Probá de nuevo en unos minutos." }],
+    ["code-oops", "Algo salió mal", { screen: "code", email: EMAIL, codeErr: "Algo salió mal. Probá de nuevo en unos minutos." }],
+    ["code-oops-used", "Algo salió mal después de aceptar el código", { screen: "code", email: EMAIL, codeErr: "Algo salió mal. Pedí un código nuevo." }],
+    ["code-resent", "Otro código mandado", { screen: "code", email: EMAIL, notice: "Te mandamos otro código. Usá el último que te llegue." }],
+    ["code-soon", "Otro código, demasiado pronto", { screen: "code", email: EMAIL, notice: "Esperá un minuto para pedir otro código." }],
+    ["code-hour", "Otro código, 5 en una hora", { screen: "code", email: EMAIL, notice: "Ya pediste varios códigos. Probá de nuevo en una hora." }],
+    ["code-net", "Otro código, muchos pedidos desde esta conexión", { screen: "code", email: EMAIL, notice: "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora." }],
+    ["code-daily", "Otro código, cupo diario agotado", { screen: "code", email: EMAIL, notice: "Hoy se mandaron muchos códigos. Probá de nuevo más tarde." }],
+    ["code-resend-oops", "Otro código, algo salió mal", { screen: "code", email: EMAIL, notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
+    ["code-fail", "Otro código, no se pudo mandar", { screen: "code", email: EMAIL, notice: "No pudimos mandar el código. Probá de nuevo en unos minutos." }],
+    ["mail", "El email con el código", { screen: "mail" }],
+  ]],
+  ["Con sesión", [
+    ["games", "Mis juegos, vacío", { screen: "games" }],
+    ["account", "Mi cuenta", { screen: "account" }],
+    ["account-signing-out", "Cerrando sesión (cargando)", { screen: "account", busy: "signout" }],
+    ["account-confirm", "Confirmar cerrar en todos", { screen: "account", dialog: true }],
+    ["account-confirm-busy", "Cerrando en todos (cargando)", { screen: "account", dialog: true, busy: "all" }],
+    ["account-oops", "No se pudo cerrar sesión", { screen: "account", notice: "Algo salió mal. Probá de nuevo en unos minutos." }],
+    ["oops", "Algo salió mal al abrir una página", { screen: "oops" }],
+  ]],
+  ["Otras", [
+    ["notfound", "Página no encontrada", { screen: "notfound" }],
+  ]],
+];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const reset = () => Object.assign(S, { emailErr: "", codeErr: "", notice: "", sending: false, busy: "", dialog: false });
+const busy = (k, label, idle) => S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`;
+const header = (title, { back, account, main } = {}) => `<header class="hdr">
+  ${back ? `<button class="ib" data-go="${back}" aria-label="Volver">←</button>` : ""}
+  ${main ? `<h1 class="title" tabindex="-1">${title}</h1>` : `<p class="title">${title}</p>`}
+  ${account ? `<button class="ib" data-go="account" aria-label="Mi cuenta"><span class="av" aria-hidden="true">A</span></button>` : ""}
+</header>`;
+
+const V = {
+  home: () => `<main>
+    <h1 class="brand" tabindex="-1">Amigo invisible</h1>
+    <div class="art" aria-hidden="true">Ilustración: regalos y papel picado</div>
+    <p class="huge">Organizá tu amigo invisible sin papelitos.</p>
+    <p class="muted">Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.</p>
+    <div class="push"></div>
+    <button class="btn" data-go="email">Ingresar</button>
+    <p class="muted" style="text-align:center">Sin contraseñas: te mandamos un código por email.</p>
+  </main>`,
+
+  email: () => `${header("Ingresar", { back: "home" })}<main>
+    <h1 class="big" tabindex="-1">¿Cuál es tu email?</h1>
+    <p class="muted">Te mandamos un código para entrar. No hace falta contraseña.</p>
+    ${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}
+    <form id="emailForm" novalidate class="field">
+      <label for="email">Email</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+        value="${esc(S.email)}" ${S.emailErr ? 'aria-invalid="true" aria-describedby="email-err"' : ""}>
+      ${S.emailErr ? `<p class="err" id="email-err" role="alert">${S.emailErr}</p>` : ""}
+    </form>
+    <div class="push"></div>
+    <button class="btn" form="emailForm" ${S.sending ? 'aria-disabled="true"' : ""}>${S.sending ? "Mandando…" : "Mandame el código"}</button>
+  </main>`,
+
+  code: () => `${header("Ingresar", { back: "email" })}<main>
+    <h1 class="big" tabindex="-1">Escribí el código que te mandamos</h1>
+    <p class="muted">Lo mandamos a <b>${esc(S.email)}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde.</p>
+    ${S.notice ? `<p class="note ${S.notice.startsWith("Te mandamos") ? "ok" : "stop"}" role="status">${S.notice}</p>` : ""}
+    <form id="codeForm" novalidate class="field code">
+      <label for="code">Código de 6 números</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"
+        ${S.codeErr ? 'aria-invalid="true" aria-describedby="code-err"' : ""}>
+      ${S.codeErr ? `<p class="err" id="code-err" role="alert">${S.codeErr}</p>` : ""}
+    </form>
+    <div class="row"><button class="link" data-act="resend" ${busy("resend", "Mandando…", "Mandame otro código")}</button><button class="link" data-go="email">Usar otro email</button></div>
+    <div class="push"></div>
+    <button class="btn" form="codeForm" ${busy("check", "Revisando…", "Entrar")}</button>
+  </main>`,
+
+  mail: () => `<div class="mail" style="display:contents">${header("Email recibido", { back: "code", main: true })}<main>
+    <p class="meta"><b>De:</b> Amigo invisible<br><b>Para:</b> ${EMAIL}<br><b>Asunto:</b> Tu código para entrar: 482913</p>
+    <div class="sheet">
+      <p>Hola,</p>
+      <p>Este es tu código para entrar a Amigo invisible:</p>
+      <p class="digits">482913</p>
+      <p>Vence en 10 minutos.</p>
+      <p class="muted">Si no pediste este código, ignorá este email: nadie puede entrar sin él.</p>
+    </div>
+    <p class="muted">Sin links para entrar: el código se escribe en la app.</p>
+  </main></div>`,
+
+  notfound: () => `<main>
+    <span class="brand">Amigo invisible</span>
+    <div class="art" aria-hidden="true" style="height:120px">Ilustración: un regalo sin etiqueta</div>
+    <h1 class="big" tabindex="-1">No encontramos esta página</h1>
+    <p class="muted">Puede que el link esté incompleto.</p>
+    <div class="push"></div>
+    <a class="btn" href="#" data-go="home">Ir al inicio</a>
+  </main>`,
+
+  oops: () => `${header("Mis juegos", { account: true })}<main>
+    <div class="empty">
+      <div class="art" aria-hidden="true" style="height:120px">Ilustración: un moño desatado</div>
+      <h1 class="big" tabindex="-1">Algo salió mal</h1>
+      <p class="muted">Probá de nuevo en unos minutos.</p>
+    </div>
+    <div class="push"></div>
+    <button class="btn" data-go="games">Reintentar</button>
+  </main>`,
+
+  games: () => `${header("Mis juegos", { account: true, main: true })}<main>
+    <div class="empty">
+      <div class="art" aria-hidden="true" style="height:120px">Ilustración: un regalo cerrado</div>
+      <p class="big">Todavía no tenés juegos.</p>
+      <p class="muted">Cuando organices o te sumes a un juego, va a aparecer acá.</p>
+    </div>
+  </main>`,
+
+  account: () => `${header("Mi cuenta", { back: "games", main: true })}<main>
+    <div class="li"><span>Email</span><span class="muted">${EMAIL}</span></div>
+    ${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}
+    <div class="push"></div>
+    <button class="btn ghost" data-act="signout" ${busy("signout", "Cerrando sesión…", "Cerrar sesión")}</button>
+    <button class="btn danger" data-act="ask-all">Cerrar sesión en todos los dispositivos</button>
+  </main>
+  ${S.dialog ? `<div class="dialog-back"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+    <p class="big" id="dlg-t">¿Cerrar sesión en todos tus dispositivos?</p>
+    <p class="muted" id="dlg-d">Vas a tener que pedir un código para volver a entrar en cada uno, también en este.</p>
+    <button class="btn" data-act="signout" ${busy("all", "Cerrando sesión…", "Cerrar en todos")}</button>
+    <button class="btn ghost" data-act="cancel">Cancelar</button>
+  </div></div>` : ""}`,
+};
+
+function render(focus = true) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (!focus) return;
+  const target = dev.querySelector(".dialog .btn.ghost") || dev.querySelector("[aria-invalid=true]") || dev.querySelector("h1");
+  target?.focus();
+}
+
+document.getElementById("states").innerHTML = STATES.map(([group, items]) =>
+  `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button, a[data-go]");
+  if (b?.tagName === "A") e.preventDefault();
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    reset(); Object.assign(S, st, { current: b.dataset.state }); return render();
+  }
+  if (b.dataset.go) { reset(); S.screen = b.dataset.go; S.current = null; return render(); }
+  const act = b.dataset.act;
+  if (act === "resend") { reset(); S.notice = "Te mandamos otro código. Usá el último que te llegue."; }
+  if (act === "signout") { reset(); S.screen = "home"; }
+  if (act === "ask-all") S.dialog = true;
+  if (act === "cancel") S.dialog = false;
+  S.current = null; render();
+});
+
+document.addEventListener("submit", (e) => {
+  e.preventDefault(); S.current = null;
+  if (e.target.id === "emailForm") {
+    const v = document.getElementById("email").value.trim().toLowerCase();
+    reset(); S.email = v;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) S.emailErr = "Escribí un email completo, como ana@ejemplo.com.";
+    else S.screen = "code";
+  } else {
+    const v = document.getElementById("code").value.trim();
+    reset();
+    if (!/^\d{6}$/.test(v)) S.codeErr = "El código tiene 6 números.";
+    else if (v === "000000") S.codeErr = "Ese código no es correcto. Te quedan 4 intentos.";
+    else S.screen = "games";
+  }
+  render();
+});
+
+S.current = "home"; render(false);
+</script>
+</body>
+</html>

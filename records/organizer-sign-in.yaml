@@ -1,0 +1,894 @@
+evidence:
+  - what: 'Before approval, POST /auth/v1/admin/users on local Supabase with addresses a simple check may let through'
+    result: 'a b@ejemplo.com, ana@ejemplo..com, ana@-ejemplo.com, "x"@ejemplo.com and ana@ejemplo.com. answered 400 validation_failed ("Unable to validate email address: invalid format"); ana@ejemplo.c was accepted. The test users were deleted afterwards'
+  - what: 'Before approval, on spike/auth-checks (never merged), node spike-auth-checks.mjs against local Supabase with custom SMTP to the email catcher'
+    result: 'An admin-created user got a 6-digit code from /otp, and /verify with type email accepted it. A new code cancelled the earlier one, and a used code answered 403 otp_expired. Wrong codes also answer 403 otp_expired, and the right code still worked after one. A send with SMTP unreachable answered 500 unexpected_failure, and the earlier code stayed valid. /otp for an email with no user answered 422 otp_disabled. Mail arrived from "Amigo invisible <no-responder@amigo-invisible.test>" with subject "Tu código para entrar: 912099" and no link. /rest/v1 answered 503 while Auth worked. After logout, Auth kept no sessions, refresh tokens or one-time tokens. postgres (not a superuser) deleted audit log entries and the Auth user, whose identity went with it. Create took 125 ms, send 16 ms and verify 7 ms'
+  - what: 'Task 9.2, 2026-12-16: the app run with next dev against local Supabase in the browser pane, at phone size (375x812), with a test email'
+    result: 'The email step rejected "ana@" with "Escribí un email completo, como ana@ejemplo.com." A valid email moved to the code step, which named the address. The email arrived from "Amigo invisible <no-responder@amigo-invisible.test>", subject "Tu código para entrar: 570666", in Spanish, with no link. On the code step, "12" showed "El código tiene 6 números.", a wrong code showed "Ese código no es correcto. Te quedan 4 intentos.", and asking again within the minute showed "Esperá un minuto para pedir otro código." The right code opened Mis juegos (empty state). Supabase kept 0 sessions for the user and the app 1. Mi cuenta showed the email; the sign-out-everywhere dialog opened and cancelled; "Cerrar sesión" went to the home page and left 0 app sessions. /no-existe answered 404 with "No encontramos esta página". The other states (expired, used up, 15 minutes, every limit, can''t send, can''t tell, can''t check, app failures, other device, sign-out failure, signed-out device) were not walked by hand: each has an end-to-end test that drives the real app in a browser and checks its message and step'
+  - what: 'Task 9.3, 2026-12-16: the approved prototype opened beside the app, at phone size and at desktop size (1280 wide)'
+    result: 'Home, the email step, incomplete email, the code step, wrong code, Mis juegos empty, Mi cuenta and the sign-out-everywhere dialog match the prototype in layout, text and actions. At desktop size both show the same centered column with the button at the bottom. One difference: the prototype labels its illustration placeholders ("Ilustración: regalos y papel picado"), and the app shows the tinted box empty, since the illustrations are not drawn yet. The VoiceOver pass was not done: it needs a person listening, so it is left to the maintainer (email step, code step and the dialog). The automated accessibility check (axe, WCAG 2.2 AA) passes on every page and on the dialog'
+learning:
+  - 'The approval hashes design.md, proposal.md, the prototype, the specs and the task texts, so after approval only ticking tasks is safe. Where the build differs from design.md, it is recorded here instead of edited there (below).'
+  - 'harness test''s red run starts the tests with main''s Supabase config, and tests/support/env.mjs stopped on main''s older Auth settings, so the setup failed and the proof was weak. The maintainer chose to restart Supabase, with its data removed, for every run: harness.yaml''s tests.setup runs supabase stop --no-backup and supabase start. design.md and task 1.3 still say start plus db reset; CLAUDE.md now says to stop and start after a harness test, not npm run db:reset.'
+  - 'Task order changed: 4.1 (checking a code) was built before 3.3, which needs it. Because earlier tasks built shared parts, these tests passed the first time they ran: code-email-content and emails-in-spanish (1.2 built the template), two-devices, reopen-the-app, signed-out-device-opens-my-games, existing-accounts-keep-their-share (it checks a code still goes out), email-can-t-be-sent (3.5 built it), refused-requests-keep-nothing, the failed-check counting test for 5.2, pages-declare-spanish, and pressing-twice, whose pending buttons were written just before its test. Where the test could pass for the wrong reason it was run against deliberately broken code and seen to fail: refused-requests-keep-nothing (refusals storing the email key), pressing-twice (pending state off; second tap let through), empty-after-signing-out (sign-out leaving the sign-in cookie).'
+  - 'Postgres lets PUBLIC execute every new function, and "alter default privileges in schema app revoke execute ... from public" cannot take that away: per-schema defaults only add to the global ones. Every app function was executable by PUBLIC from task 3.1 on. Nothing could reach them, since only app and postgres have USAGE on the schema, but it also made the failing-database tests'' revoke do nothing. Fixed in migration 20261215001700 with a role test that fails if PUBLIC can run any function in the schema, or app can run one it doesn''t call.'
+  - 'Local Supabase Auth refuses a second code for one email within a second (max_frequency), so end-to-end tests that ask again wait 1.1 s after moving the database clock. The deployment chore should check the hosted project''s value is at most the app''s 60 seconds.'
+  - 'Next.js renders a route announcer with role alert on every page, so tests look for alerts inside main.'
+  - 'Deviation from design.md: begin_code takes the email''s Auth user as a fourth argument, looked up before it, because pruning must spare the user being signed in and begin_code only receives keyed hashes.'
+  - 'Deviation from design.md: a network error while sending a code is handled like no answer in time (counted as sent, "No sabemos si el código salió"), since the app cannot tell whether it left. design.md names only the timeout.'
+  - 'Interpretation of design.md: when code_sent fails after Auth sent the code, the app does not call undo_code. Undoing would uncount the request and let the earlier code sign in, against the spec''s failure-after-the-code-was-sent scenario.'
+  - 'No task named it, but design.md requires every function that touches codes, code_events or sessions to delete expired rows first; it was built with 5.6 (codes and counts) and 6.1 (sessions). A codes row marked by a request that never settled has no sent_at, so the 24-hour cleanup misses it; the next request for that email resets it. The daily job could clear such rows.'
+  - 'The proxy renews the session cookie only on GET and HEAD. Form posts set their own cookies, and a renewal on the sign-out post would race the deletion.'
+  - 'Moving between the sign-in steps now redirects to a clean /sign-in, so a ?late or ?unsure notice cannot come back in a later step.'
+  - 'The red run''s setup still failed after the restart: tests/support/env.mjs compared the running Auth''s email limit with main''s config, which sets 2 but has no custom SMTP, so Supabase runs with its own value. It now compares that limit only when SMTP is on. Reproducing the red run by hand (a copy of main with the branch''s tests and the same setup command) found it, since harness test does not print the setup''s output.'
+  - 'Every scenario tested only in tests/db counted as having no passing test: Playwright empties its output folder, test-results, when it starts, after Vitest had written test-results/unit.xml there. Playwright now writes to test-results/e2e-output.'
+  - 'After harness test, npm run db:stop keeps the data, so db:start brings back main''s schema: CLAUDE.md now adds npm run db:reset to the restore steps.'
+  - 'Code review sweep (after round 4): every time window in the database (code step, carry-over, sessions, their hourly renewal, 24-hour cleanup, pruning''s hour, 2 minutes and 24 hours, the audit log) is tested 10 s inside and 10 s outside, and each was seen failing with its window shifted. Both cookies'' lifetimes are now checked from both sides; Chrome caps cookies at 400 days, so a longer session cookie can''t be told apart and only shorter ones are caught. Every Auth call is tested with each kind of failure. Lock order across functions: all take the network lock before the codes row, and cleanups skip rows in use.'
+  - 'Not checked locally: whether the best-effort logout of Auth''s session finishes on Vercel after the response is sent. The deployment chore should check Auth keeps no session after a sign-in.'
+  - 'Code review ran five rounds. Blocking findings went 10, 6, 5, 7 (6 + 1 suggestion), then 5, each round finding new ones, mostly narrower: races between requests, windows tested far from their edges, failure kinds untested. On 2026-12-16 the maintainer chose to fix round 5''s findings and end the review there, with no sixth round. Round 5''s fixes are tested, and each new test was seen failing first or under a mutation, but no reviewer has checked them.'
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The 5-tries and per-network wrong-code limits could be passed by sending guesses in parallel, because a try was counted only after Auth answered
+    evidence: check_code read the count before any wrong_code call wrote to it, and only begin_code was under a lock
+    fix: take_try locks the email's codes row and spends the try before Auth is asked, giving it back only when Auth can't be reached; begin_code resets tries for each new code; new scenarios accounts/sign-in-with-the-code#tries-sent-at-the-same-time and accounts/ask-for-a-sign-in-code#new-code-new-tries, with a database test on concurrent connections
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: One network address could use up the whole day's 30 code emails in about a minute, blocking sign-in for everyone for 24 hours
+    evidence: 30 codes per network per hour equalled the daily cap, and the other limits count per email
+    fix: The maintainer chose to split the budget (2026-12-14). At most 20 codes a day go to emails with no account, so at least 10 stay for existing accounts; the per-network limit is now 10 an hour; new scenarios for both shares, and the remaining risk is recorded in the design
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Cleaning up unverified Auth users could delete a user whose code was just sent, and needed Auth calls the design didn't name
+    evidence: Age was measured from the user's creation, not from their latest code
+    fix: prune_unverified deletes only users with no account and no code in the last 24 hours, never the one signing in, through a definer function on auth.users; the admin delete call is named; a database test covers a recent code being spared
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The design didn't say the Auth user is created only after the limits pass, so refused requests could store strangers' emails
+    evidence: No order between creating the Auth user and begin_code was given
+    fix: The design gives the order of a code request (limits first, then the Auth user, deleted again if sending fails); scenario accounts/limits-on-sign-in-codes#refused-requests-keep-nothing with a database test
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: The privacy claim wasn't delivered, since codes rows, unused sessions and unverified Auth users had no time limit
+    evidence: Only code_events was purged
+    fix: begin_code also deletes codes older than 24 hours, start_session deletes sessions unused for 400 days, and pruning also clears Auth's audit log after 24 hours; the proposal now states each retention period and the Auth-side data, including that pruning waits for code requests until the daily job exists
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: The texts for 1 try left and for the fifth wrong try were not defined
+    evidence: Only "Te quedan 4 intentos." was specified
+    fix: New scenarios accounts/sign-in-with-the-code#last-try-left and accounts/sign-in-with-the-code#fifth-wrong-try with exact text, prototype states for both, and ICU plurals in the design
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: Nothing said what happens when Auth fails while a code is being checked, which could use up tries
+    evidence: Only sending had a failure scenario
+    fix: New scenario accounts/sign-in-with-the-code#code-can-t-be-checked; the design reads 429, 5xx and timeouts as "can't be checked" and gives the try back; a unit test with a fake Auth
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The code step's behavior without the sign-in cookie was undefined, the cookie's attributes were incomplete, and the sign-in page wasn't no-store
+    evidence: The cookie was only HttpOnly with 15 minutes, and no-store covered signed-in pages only
+    fix: New scenario accounts/ask-for-a-sign-in-code#code-step-after-15-minutes; the cookie is __Host-sign-in, HttpOnly, Secure, SameSite=Lax; /sign-in is sent with private, no-store
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: Network address wasn't defined for IPv6, so one person could use a whole /64 to get past the per-network limits
+    evidence: The design read x-real-ip as it came
+    fix: The spec defines a network address as the IPv4 address or the IPv6 /64 prefix; new scenario accounts/limits-on-sign-in-codes#ipv6-addresses-in-one-block and a unit test for the grouping
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: The planned tests.setup called a script that exists only on the branch, so the gate's red run on main's code would fail at setup and red proof would be weak
+    evidence: npm run db:env exited 1 in a clone with main's package.json
+    fix: The setup runs tests/support/env.mjs, which the gate carries into main's code with the tests; task 1.4 checks that harness test reports strong red proof
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: My games required listing the account's games, which this change doesn't build or test
+    evidence: The proposal says C2 adds games to it
+    fix: The requirement now covers only landing there, the link to My account and the empty state; C2 will modify it
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/localization/spec.md
+    summary: '"Is in Spanish" was not an observable outcome'
+    evidence: No exact text or other criterion was given
+    fix: The scenarios now give each page's heading and the email's subject and body text; the code email scenario gives exact sender, subject and body text
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Redirecting signed-in devices from the home page conflicted with public pages being static, and the design didn't say how
+    evidence: The proxy didn't touch the database, and no redirect method was given
+    fix: The proxy redirects on the session cookie being present, so the home page stays static; /games and /account delete an invalid cookie before redirecting to /sign-in, so it can't loop
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: The speed target couldn't be measured in a change that deploys nothing
+    evidence: No task or verification step measured it
+    fix: The target moves to the deployment chore, which measures it on the first deployment
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: The daily split let anyone find out whether an email has an account, by text after using up the new emails' share, and by timing of the extra Auth call
+    evidence: A new email was refused while an existing one got a code; Auth users were created only for new emails
+    fix: 'First made every answer identical with a silent refusal and a 1.5-second floor; that caused three new blocking findings in round three, so the maintainer chose to accept the leak instead'
+    status: rejected
+    reason: 'The maintainer accepted it on 2026-12-14: knowing someone has an account on a gift-exchange app reveals little, and hiding it cost more complexity than it was worth. Recorded as an accepted risk in design.md and stated in the spec and proposal'
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: /games and /account couldn't delete the cookie while rendering, so a revoked session would loop between /sign-in and /games
+    evidence: Next.js 16 doesn't allow setting cookies during Server Component rendering
+    fix: Invalid sessions redirect to the route handler /session/expired, which deletes the cookie only if the session is really invalid, then redirects to /sign-in; new scenario accounts/sign-out#the-other-device-afterwards, with an end-to-end test for the loop
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Nothing created or found the account after a code was verified, and two first sign-ins at once weren't handled
+    evidence: No function inserted into accounts, which the app role can't reach before it has a session
+    fix: A definer function sign_in inserts on conflict do nothing and selects, with accounts unique on Auth user id and email; a database test runs two at once
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: A failed resend could reset or lose the earlier code's tries, and a try with no codes row could reach Auth uncounted
+    evidence: begin_code reset the codes row before sending, and take_try had no answer for a missing row
+    fix: The codes row is replaced only after Auth sends (code_sent), and undo_code only removes the pending request; take_try answers none like an expired code without calling Auth; database tests for both
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: A resend didn't restart the 15 minutes, so a fresh code could be unusable
+    evidence: The window counted from typing the email
+    fix: The 15 minutes count from the latest code sent, the cookie is set again with each code; new scenario accounts/ask-for-a-sign-in-code#another-code-restarts-the-15-minutes
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: What the code step shows when another code is refused or fails was undefined, beyond the 60-second wait
+    evidence: The prototype showed those messages only on the email step
+    fix: New scenarios accounts/ask-for-a-sign-in-code#another-code-refused and accounts/ask-for-a-sign-in-code#another-code-can-t-be-sent (stay on the code step, earlier code keeps working), with prototype states for each limit and the failure
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: '"Refused requests keep nothing" couldn''t pass for the per-email limits, which refuse because earlier sends were recorded'
+    evidence: Earlier sends leave a codes row, an Auth user and events
+    fix: The scenario now says a refusal creates no account or sign-in record for the address and stores the address itself nowhere; the database test compares state before and after each refusal
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: A device signed out elsewhere, or with an expired cookie, didn't behave as the spec said
+    evidence: The proxy redirects on the cookie being present, and browsers drop the cookie after 400 days
+    fix: The spec says a device signed out elsewhere lands on the sign-in page from any page; the 400-day scenario opens My games
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: Task 1.1 didn't check that the subject can include the code or that postgres may delete from the auth schema
+    evidence: The design relies on both
+    fix: Task 1.1 checks both, and the design names a fallback for each, needing a new approval
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: Where LIMITS_KEY comes from, and what happens without it, was unstated
+    evidence: The test setup didn't provide it
+    fix: The app refuses code requests and checks without a key of at least 32 bytes; tests/support/env.mjs generates one per run; production gets one in the deployment chore; vitest.config.ts includes tests/db
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'A silent refusal replaces the email''s codes row, so an earlier real code stops working, against the spec'
+    evidence: 'design.md says silent stores a codes row as a real send would, which replaces the row'
+    fix: 'Removed with the silent refusal (option A, 2026-12-14): a refusal never touches the codes row'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Tries against a silent code may not count toward the per-network wrong-code limit, which would show which emails have accounts'
+    evidence: 'Only take_try''s ok result is said to record a wrong event'
+    fix: 'Removed with the silent refusal; every failed check, including expired, used-up and no-code checks, now counts toward the per-network limit'
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'prune_unverified can delete an Auth user that a parallel request just created but hasn''t recorded yet'
+    evidence: 'The user id is stored only after the send succeeds'
+    fix: 'Pruning spares Auth users created less than an hour ago and any with a pending request, which records the user id; a database test interleaves a create with another request''s prune'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Nothing checks that the 1.5-second floor exceeds the slowest real path, and sending has no timeout'
+    evidence: 'The floor is tested only with a fake Auth'
+    fix: 'Removed the 1.5-second floor with option A; sending has a 10-second timeout, and an unanswered send counts as sent, with its own scenario (sending-takes-too-long)'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Anyone who knows an email can probe for a live code for free, use up its tries, or use up its hourly codes, locking the person out; the risk isn''t recorded'
+    evidence: 'take_try''s none, expired and used_up count nothing'
+    fix: 'Every failed check counts toward the network''s 30 an hour; the targeted-lockout risk is recorded in design.md as accepted by the maintainer (2026-12-14)'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'That the earlier code still works after a failed send is tested only against a fake Auth'
+    evidence: 'Task 1.1 doesn''t check a failed /otp against real Auth'
+    fix: 'Task 1.1 checks against real Auth that a failed /otp leaves the earlier code valid; if not, the scenarios change with a new approval; 3.5 adds a database test that undo_code keeps the earlier tries'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'Tasks 1.5 and 1.6 build scenario behavior before those scenarios'' failing tests exist'
+    evidence: 'CLAUDE.md requires each scenario''s test to fail first'
+    fix: 'Tasks 1.5 and 1.6 are scaffolding only; each function and redirect is built in the task whose scenario test fails first'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'When the sign-in cookie is cleared, and which step /sign-in shows while it exists, is undefined; a shared device can show the previous person''s email'
+    evidence: 'The cookie is never said to be cleared on sign-in or sign-out'
+    fix: 'The cookie is deleted on sign-in and both sign-outs; /sign-in shows the code step only while the latest code is under 15 minutes old; new scenarios reopen-the-code-step and empty-after-signing-out'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'The app''s own failures (database down, failure after Auth accepted a code, unmapped Auth answers) are not covered'
+    evidence: 'Failure scenarios exist only for Auth and the email service'
+    fix: 'New requirement Failures on the app''s side with three scenarios and prototype states; unexpected Auth answers are read as can''t be checked'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/prototype.md
+    summary: 'No pending state for checking a code, resending or signing out, though each now takes at least 1.5 seconds'
+    evidence: 'Only the first send shows Mandando…'
+    fix: 'Pending labels for every form button (Mandando…, Revisando…, Cerrando sesión…), disabled and aria-busy, in the prototype and design; scenario pressing-twice'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'The 15-minute window lives only in the cookie''s expiry, and no task says how its scenarios are tested without waiting'
+    evidence: 'Tests move time in rows, which doesn''t age a browser cookie'
+    fix: 'The server judges the 15 minutes from codes.sent_at through code_step, so tests move it in the database'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md
+    summary: 'Retention for counters and sessions holds only while the app is used, but is stated as fixed'
+    evidence: 'Old rows are deleted only inside begin_code and the session functions'
+    fix: 'Every function deletes its table''s expired rows first, and the proposal says idle months wait for the next request until the daily job exists'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'harness test leaves the local database at main''s schema, because the red run resets it last'
+    evidence: 'All runs share one local Supabase'
+    fix: 'The design and task 1.4 note that harness test leaves main''s schema and npm run db:reset restores it, in CLAUDE.md''s command table'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'Nothing defines what happens when the app fails after Auth has already sent a code'
+    evidence: 'Only failures before sending and after a code was accepted are covered'
+    fix: 'New scenario failure-after-the-code-was-sent: the request counts toward the limits and the emailed code doesn''t sign in; the requirement now separates failures before and after the send'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Transaction boundaries around the Auth calls are contradictory: one rolled-back transaction versus pending rows that commit, a global lock held across slow calls, and an unbuildable ignore-a-second-submit rule'
+    evidence: 'design.md says both that work rolls back and that pending sends count; pruning''s step is unstated'
+    fix: 'design.md states the transactions: none is held during an Auth call; begin_code and take_try commit first; undo_code, give_back_try or the best-effort cleanup follow each failure; the second-submit rule is dropped; pruning runs only on ok'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'Usar otro email and the back button contradict the rule that /sign-in shows the code step while it lasts, and resends don''t check the 15 minutes'
+    evidence: '/sign-in shows the code step whenever the cookie and code_step allow it'
+    fix: 'The sign-in cookie holds the step; Usar otro email and the header''s back button are server actions that set the email step, so reloads show it; resends check code_step first'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/localization/spec.md
+    summary: 'The not-found and error pages fall back to Next.js''s English ones, and a database failure on My games or My account is undefined'
+    evidence: 'src/app has no not-found or error pages, and Failures on the app''s side covers only codes'
+    fix: 'Spanish not-found, error and global-error pages; new scenarios page-not-found-in-spanish and failure-while-opening-a-page, with prototype states and tasks'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'Four facts about real Auth are left for task 1.1 after approval, each needing a new approval if wrong, against "no open questions"'
+    evidence: 'design.md defers the failed-send, subject, auth-schema and sender-name checks'
+    fix: 'Ran the checks on spike/auth-checks against local Supabase before approval; all held, so design.md records the results and drops every fallback and re-approval caveat'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/specs/localization/spec.md
+    summary: 'Which heading is meant is unclear, and My games and My account have no h1 in the prototype'
+    evidence: 'The prototype titles those pages with an h2'
+    fix: 'Scenarios name the main heading (h1); the prototype gives every screen exactly one h1; design.md names the axe rule tags'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'Whether refused requests count toward the network''s 10 an hour is unstated, and the 30-failed-checks refusal of a code request has no scenario'
+    evidence: 'design.md counts the network on refusals'
+    fix: 'Refusals count toward the network''s requests, now 20 an hour; new scenario code-request-after-many-failed-checks'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'The shared-address risk treats carrier NAT like a family''s Wi-Fi'
+    evidence: 'Carrier NAT shares one address among strangers'
+    fix: 'The risk now covers carrier NAT separately, with its mitigation, and approving the change accepts it'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md
+    summary: 'The Auth secret key the server needs is never named, nor where it is kept'
+    evidence: 'Only app''s password and LIMITS_KEY are listed'
+    fix: 'SUPABASE_SECRET_KEY is named, read only by server code under src/server, written by tests/support/env.mjs, and listed for the deployment chore'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md
+    summary: 'Whether spaces in a typed or pasted code are accepted is undefined'
+    evidence: 'The prototype trims; the design says nothing'
+    fix: 'Spaces anywhere in a code are ignored; new scenario code-pasted-with-spaces'
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:126
+    summary: 'Design claims the emailed code can''t sign in after a failure following the send, but with an earlier live codes row it can. A send that times out also gives a still-valid earlier code 5 more tries.'
+    evidence: 'The codes row holds only sent_at, tries and the Auth user id, and Auth checks the code. Auth cancels the earlier code on a resend, so after a resend whose second transaction fails, take_try answers ok on the earlier row and Auth accepts the new code. On a timeout, code_sent resets tries to 0 even if Auth never sent, giving the earlier code 5 fresh tries. Task 7.2 tests this only with a fake Auth.'
+    fix: 'Design option: begin_code marks the codes row replacing; take_try answers expired while it is marked; code_sent and undo_code clear it; a failure that can''t be undone leaves it marked, so no code signs in until a new one is sent. On a timeout, tries carry over from a live earlier code. New scenarios failure-that-can-t-be-undone and tries-after-a-send-that-took-too-long, with database tests driving the real functions'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:282
+    summary: 'Nothing says what happens when a code is submitted after the 15-minute sign-in cookie has expired, which is how real users reach "Code step after 15 minutes". The tests can''t reach that path.'
+    evidence: 'The cookie and code_step''s window start together, so a real submit after 15 minutes arrives without the cookie and the server doesn''t know the email. Commit febaa18 removed the sentence that covered this. Tests move time in the database, so the cookie-gone path is never exercised.'
+    fix: 'The sign-in cookie now lasts 1 hour so the server ends the code step; a code-step action without the cookie shows the empty email step with Pasó mucho tiempo; task 3.4''s test also deletes the cookie'
+    status: fixed
+  - reviewer: spec
+    category: correctness
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:325
+    summary: 'The error page''s "Reintentar" calls reset(), which in Next.js 16.5 does not fetch the page again, so it can''t deliver "a Reintentar button that reloads it"'
+    evidence: 'The pinned Next.js 16.5.1 docs (error.md) say reset() re-renders without re-fetching, while retry() re-fetches and re-renders, stable since v16.3.0.'
+    fix: 'error.tsx and global-error.tsx call retry(), checked in the pinned Next.js 16.5.1 docs; the e2e test restores the database, taps Reintentar and checks My games renders'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:143
+    summary: '"A failure before any email is sent SHALL NOT ... use up a limit" can''t hold when the database fails after begin_code commits, because the undo needs that same database'
+    evidence: 'begin_code commits a pending request that counts. If the database then fails, undo_code fails too, and the request stays. A user created in step 3 is deleted only on the send-failed branch. The 2-minute rule''s effect is unclear, since pending requests already count.'
+    fix: 'The requirement now says a failure counts nothing only while the app can undo what it recorded; otherwise the request counts and no code signs in. The 2 minutes only end a pending request''s protection from pruning; a user created before such a failure is left for prune_unverified'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:149
+    summary: '"Every button that sends a form SHALL NOT send it twice" and the Pressing twice scenario can''t hold before the page''s JavaScript loads, which the design explicitly supports'
+    evidence: 'useFormStatus disables the button only after hydration, so a double tap on a plain form before then counts two tries.'
+    fix: 'The requirement and the Pressing twice scenario now apply once the page has loaded; before that a second request counts like any other'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md:48
+    summary: 'No mechanism is given for making the database fail on demand in the end-to-end test for failure-while-opening-a-page'
+    evidence: 'E2E tests share one database with one worker, so a failure left in place would break later tests.'
+    fix: 'The e2e test revokes app''s execute on session_account as postgres and grants it back in a finally block and a global teardown'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/design.md:363
+    summary: 'Because harness test reuses a running Supabase stack, Auth config changes (templates, SMTP sender, raised limits) are silently not applied while a stack started earlier is still running'
+    evidence: 'supabase db reset reloads the schema but not Auth''s config, so a stack started before task 1.2 keeps the old settings.'
+    fix: 'tests/support/env.mjs checks the running Auth''s settings and stops with a message asking for npm run db:stop when they are older than supabase/config.jsonc'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md:62
+    summary: 'The privacy statement lists what Supabase Auth keeps but leaves out Resend''s copies of each code email (recipient address and code)'
+    evidence: 'docs/technical-design.md says Resend keeps copies of sent emails for some days, and every code email goes through Resend.'
+    fix: 'The proposal''s privacy list adds Resend''s copies of code emails, kept 30 days on every plan per Resend''s documentation, to be confirmed on the account by the deployment chore'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:99
+    summary: 'The rule for wrong tries fails open. Any Auth answer to a wrong code other than otp_expired gives the try back, and the network''s failed check too, so a change in Auth''s error code would silently remove the 5-try and 30-per-network limits.'
+    evidence: 'Spec: an unexpected answer means the try doesn''t count. design.md: only otp_expired is a wrong try, and give_back_try undoes the try and the failed check. Supabase upgrades hosted Auth without asking, and the app runs unattended.'
+    fix: 'Fails closed: only no answer, network errors, 5xx and 429 give the try back; any other non-success, including an unknown error code, is a wrong try and is logged. New scenario unrecognized-answer-counts-as-a-wrong-try'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:287
+    summary: 'Nothing says what happens when signing out fails. A failed "Cerrar sesión en todos los dispositivos" could delete this device''s cookie and show the home page while the other sessions, including a stolen cookie, stay valid.'
+    evidence: 'The Sign out requirement and design.md give no order or failure path; the prototype has no sign-out error state. Signing out everywhere is the only way to end a stolen cookie.'
+    fix: 'The Sign out requirement keeps the device signed in on My account with Algo salió mal when signing out fails; the cookie is deleted only after the rows. New scenario signing-out-fails, prototype state, task 7.1'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:143
+    summary: 'App failures while checking a code have no scenario. The requirement''s general rule, read literally, makes the live code stop working after such a failure, and the design does something else.'
+    evidence: 'The Failures requirement''s "no code for that email SHALL sign in" covers checking too. The design covers only a failure after Auth accepted, not take_try or give_back_try failing. The prototype''s code-oops state maps to no coverage row.'
+    fix: 'The no-code-signs-in rule is limited to asking for a code. New scenarios failure-while-checking-a-code and failure-while-giving-a-try-back, mapped to the code step''s Algo salió mal state, task 7.2; design states take_try and give_back_try failures'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/prototype.md:41
+    summary: 'The spec doesn''t say which step the app shows after a failure on its side while asking for a code. The prototype puts a failed "Mandame otro código" on the email step, which makes the scenario''s "then typing the earlier code" impossible.'
+    evidence: 'Coverage maps failure-that-can-t-be-undone and failure-after-the-code-was-sent to "Algo salió mal (paso 1)", but the first starts on the code step. The design doesn''t say what the sign-in cookie holds after code_sent fails.'
+    fix: 'The Failures requirement now says the app stays on the step it was asked from and leaves the sign-in cookie as it was; resend failures map to a new code-step state, Otro código, algo salió mal'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/specs/accounts/spec.md:30
+    summary: 'Two SHALLs in the same spec contradict each other about a failed request for another code.'
+    evidence: 'Line 30-31: a request for another code that fails SHALL leave the earlier code as it was. The Failure that can''t be undone scenario: typing the earlier code shows "Este código venció".'
+    fix: 'Narrowed: a request refused, or that the email service fails to send, leaves the earlier code; app failures defer to Failures on the app''s side'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:119
+    summary: 'Step 3 creates the Auth user but has no outcome for that call failing, timing out, or rejecting an address the app''s simple check let through. The capability map''s "email typed wrong" case could end in a misleading "try again in a few minutes".'
+    evidence: 'Step 4 maps only the send''s answers. Email validation is deliberately simple and "Auth decides the rest", but no scenario covers Auth refusing the address. Recording the id is a database write outside both transactions.'
+    fix: 'design.md reads the admin create''s answers: 400 validation_failed (checked against local Auth) gives the incomplete-email message, other failures and timeouts give can''t be sent; recording the id is its own transaction handled as a failure before the send. New scenario address-the-sign-in-service-rejects'
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/design.md:299
+    summary: 'Nothing protects the sign-in cookie''s integrity, and code checks aren''t tied to the device that asked for the code. Anyone can set the cookie to someone else''s email, try codes against their live code without sending them an email, and learn from the answer whether that email asked for a code in the last 15 minutes.'
+    evidence: 'The cookie holds the email, unsigned. With a forged cookie, "Pasó mucho tiempo", "Este código venció" and "Ese código no es correcto" reveal recent sign-in activity, which the accepted risks don''t cover, and spending a live code''s tries needs no email to warn the person.'
+    fix: 'Option 1: the sign-in cookie carries a random value fresh with each code, its SHA-256 is kept on the codes row, and take_try and code_step compare it; a mismatch answers Pasó mucho tiempo with no try and no Auth call, and counts for the network. New requirement text and scenario another-device-asked-later'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/organizer-sign-in/tasks.md:8
+    summary: 'Some tasks build a scenario''s behavior before that scenario''s failing test exists, against "Test first".'
+    evidence: 'Task 1.6 builds pending buttons, the behavior of pressing-twice, tested in 7.2. Task 3.1 implements begin_code, which checks every limit, before tasks 5.1-5.3 write the limits'' failing tests. The gate''s red proof runs against main, so it won''t catch this.'
+    fix: 'Pending buttons moved from 1.6 to 7.2; 3.1 builds begin_code with no limits, each added in its 5.x task after its test fails'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/proposal.md:36
+    summary: 'The proposal says the product name lives only in the messages file, but the design also puts it in the email template and in the SMTP sender settings.'
+    evidence: 'proposal.md: it lives only in the messages file. design.md: also in the email template. Task 1.2 sets the SMTP sender name.'
+    fix: 'The proposal and design list the messages, the email template and the SMTP sender name, locally and on the hosted project'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md
+    summary: 'Task 8.1 updates docs/technical-design.md only for the network limits, the daily split and the accepted risks. Other statements there become false with this change.'
+    evidence: 'technical-design.md:152 (account created on first use with the admin API), :157 (Auth holds only accounts) and :309 (Abuse: per email and device; Supabase''s limits) no longer hold.'
+    fix: 'Task 8.1 names the Identity statements (Auth user before the account, pruning) and the Abuse row'
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/organizer-sign-in/tasks.md:58
+    summary: 'The proposal and process require a security review, but no task schedules it.'
+    evidence: 'proposal.md says a security review is required; docs/process.md says sensitive lanes get one; task 9.1 says only "the code review".'
+    fix: 'Task 9.1 includes the security reviewer'
+    status: fixed
+  - reviewer: "security"
+    category: "security"
+    severity: "blocking"
+    location: "supabase/migrations/20261215000500_sign_in_by_email.sql"
+    summary: "Code review 1: app.account_email, a definer function, returned any account's email to the app role, around the own_account policy"
+    evidence: "Called with db() outside withAccount from the My games and My account pages; design.md lists no such function"
+    fix: "Dropped the function; pages read the email through withAccount and row-level security; role test checks no function app may run returns text for a uuid (commit e08597a)"
+    status: "fixed"
+  - reviewer: "security"
+    category: "security"
+    severity: "blocking"
+    location: "src/server/sign-in/check-code.ts:77"
+    summary: "Code review 1: when signing in failed after Auth accepted the code, Auth's session wasn't logged out and the code wasn't made unusable, as the design requires"
+    evidence: "The catch only returned accepted_failed; the test checked only the result"
+    fix: "Auth's session is logged out (best effort) and the code is used up; the failure test checks both (commits 0cfe7a1, e6900ea)"
+    status: "fixed"
+  - reviewer: "security"
+    category: "spec"
+    severity: "blocking"
+    location: "openspec/changes/organizer-sign-in/design.md (Code email)"
+    summary: "Code review 1: the design raises Auth's limits and leaves limits to the app, but never says the publishable/anon key must stay unpublished, so Auth's /verify and /otp could be called around the app's limits"
+    evidence: "No mention of the keys in design.md or proposal.md; config raises token_verifications, sign_in_sign_ups and email_sent to 1000"
+    fix: "design.md (Code email, Migration Plan): no publishable or legacy anon key is distributed, legacy keys are off, and a deployment check confirms /auth/v1/otp without a key answers 401; technical-design.md's Abuse row says so (maintainer's choice, 2026-12-15)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/check-code.ts:77-80"
+    summary: "Code review 1: after a failure once Auth accepted the code, the row and failed check stayed and the same code then got 'wrong, 3 left'"
+    evidence: "Experiment in a clone: no logout call, codes row kept, next try answered wrong with 3 left"
+    fix: "Same fix as the security finding; the next try now answers used_up (commits 0cfe7a1, e6900ea)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001600_replacing.sql (begin_code)"
+    summary: "Code review 1: pruning could delete the Auth user of a request in flight, between begin_code and record_auth_user"
+    evidence: "Experiment: request A's Auth user (2 hours old, no account) was deleted by request B's begin_code; Auth then answered 422 otp_disabled"
+    fix: "begin_code names p_except_user on the pending event; prune test of the two-request sequence (commit ab4a1c1)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001300_prune.sql (delete_expired)"
+    summary: "Code review 1: a codes row with no sent_at was never deleted, keeping the email's keyed hash with no time limit"
+    evidence: "delete_expired matched only sent_at < now() - 24h; experiment left the row after 25 hours"
+    fix: "codes.updated_at, set by begin_code and code_sent; delete_expired uses coalesce(sent_at, updated_at); prune test (commit ab4a1c1)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "tests/db/prune.test.ts:30-53"
+    summary: "Code review 1: nothing tested that pruning spares an Auth user created under an hour ago"
+    evidence: "Removing the 1-hour condition passed every prune test"
+    fix: "Test of a just-created user no request names; it fails with that mutation (commit ab4a1c1)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215000300_check_a_code.sql (code_right)"
+    summary: "Code review 1: nothing tested that a correct code is left out of the network's failed checks"
+    evidence: "Removing the failed_check delete passed the whole suite"
+    fix: "check-code test with an accepting Auth; it fails with that mutation (commit ab4a1c1)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/app/sign-in/actions.ts, CodeStep.tsx, EmailStep.tsx"
+    summary: "Code review 1: no test checked the message shown or the step for Auth failures, timeouts and app failures"
+    evidence: "Message texts appeared nowhere in tests; tests stopped at requestCode and checkCode"
+    fix: "tests/e2e/service-failures.spec.ts stops or pauses local Mailpit and Auth, or revokes a function, and checks the message and step for each; mutations of the mapping and the ?unsure redirect fail it (commit bbcb297)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "harness.yaml (tests), vitest.config.ts, playwright.config.ts"
+    summary: "Code review 1: harness test gives weak red proof for every scenario, which task 1.3 doesn't allow"
+    evidence: "On main's code the branch's unit tests fail to load, so main's test:unit && test:e2e never runs e2e, and main's vitest config doesn't include tests/db"
+    fix: "design.md (Tests) records why red proof is weak for this change and how test-first is shown instead; task 1.3 asks harness test to pass rather than report strong proof. Accepted by the maintainer for this change (2026-12-15); harness feedback recorded"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "supabase/migrations"
+    summary: "Code review 1: 18 migrations redefine the same functions; one per function would be easier to read"
+    evidence: "Read from the diff; not measured"
+    fix: "Kept: nothing is deployed yet, but each migration records one test-first step; squashing is left for before the first deploy"
+    status: "open"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "supabase/migrations/20261215001400_device_sessions.sql"
+    summary: "Code review 1: session_account deletes expired sessions on every page view with no index on last_used_at; sign-out looks the session up twice"
+    evidence: "Read from the diff; not measured"
+    fix: "Index on sessions.last_used_at; sign-out deletes by app.session_id in one statement (commit cd79494)"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "src/server/sign-in/request-code.ts, check-code.ts"
+    summary: "Code review 1: duplicated answer description, deps type and failure logger"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "src/app/sign-in/actions.ts"
+    summary: "Code review 1: deps built three times and the sign-in cookie writes repeated"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "src/app/sign-in/CodeStep.tsx, EmailStep.tsx"
+    summary: "Code review 1: notices map duplicated, and a nine-branch ternary for errors"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "src/app/error.tsx, games/error.tsx, account/error.tsx"
+    summary: "Code review 1: three near-identical error boundaries"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "src/components/Button.tsx, ConfirmDialog.tsx"
+    summary: "Code review 1: unused Button export and triggerVariant"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "simplicity-performance"
+    category: "simplicity"
+    severity: "suggestion"
+    location: "tests/support/e2e.ts"
+    summary: "Code review 1: copies SESSION_COOKIE and the hashing instead of importing them"
+    evidence: "Read from the diff; not measured"
+    fix: "Done in commit cd79494"
+    status: "fixed"
+  - reviewer: "security"
+    category: "spec"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001800_review_fixes.sql (begin_code daily check); proposal.md:25-27"
+    summary: "Code review 2: one person can shut off code emails to existing accounts for a day, contrary to the proposal's 'never existing accounts'"
+    evidence: "The 30-a-day cap counts every request; experiment: 20 new emails from one network, then 10 requests for two own accounts from another, and an existing account was refused 'daily'"
+    fix: "The maintainer chose to correct the wording and accept the risk for now (2026-12-15): the proposal no longer says 'never existing accounts', design.md's Risks confirm the acceptance, and technical-design.md's T10 keeps a fix by design (not a per-account cap) open"
+    status: "fixed"
+  - reviewer: "security"
+    category: "spec"
+    severity: "blocking"
+    location: "design.md:394-397; docs/technical-design.md:329; supabase/config.jsonc"
+    summary: "Code review 2: Supabase Auth's /otp and /verify can be called directly, around the app's limits, and the design tells the hosted project to raise Auth's own per-address limits"
+    evidence: "Locally, /auth/v1/otp and /auth/v1/verify answered without an apikey; the right token gave an access token"
+    fix: "The maintainer chose (2026-12-15): no public key and the otp deployment check, and direct /verify accepted for now since it gives nothing the app accepts; design.md's Code email and Risks say so, and technical-design.md's T11 keeps a fix by design open. The Send Email hook was not taken"
+    status: "fixed"
+  - reviewer: "security"
+    category: "spec"
+    severity: "suggestion"
+    location: "src/server/sign-in/request-code.ts:56-57"
+    summary: "Code review 2: response time shows whether an email already has an Auth user"
+    evidence: "Measured medians 80 ms for a new email, 12 ms for a known one"
+    fix: "Already accepted by the maintainer on 2026-12-14 (see the rejected spec finding on the daily split, which names the timing of the extra Auth call); the design update can point to it"
+    status: "open"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001600_replacing.sql (take_try)"
+    summary: "Code review 2: the 30 failed checks per network could be passed by sending checks in parallel"
+    evidence: "Experiment: at 29, 20 parallel calls let 9-11 through"
+    fix: "take_try takes the network's advisory lock before counting; parallel test (commit e6900ea)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001800_review_fixes.sql (code_sent)"
+    summary: "Code review 2: after a send with no answer, a used-up earlier code got 5 more tries"
+    evidence: "code_sent carried tries over only when under 5; the test asserted 0"
+    fix: "code_sent carries 5 over too; test expects used_up (commit e6900ea)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/check-code.ts:83"
+    summary: "Code review 2: deleting the code after 'Algo salió mal. Pedí un código nuevo.' ended the code step, so 'Mandame otro código' showed 'Pasó mucho tiempo'"
+    evidence: "Experiment: codeStepOpen false a second later"
+    fix: "code_used_up marks the code used up instead of deleting it; db and e2e tests check the step stays open and another code signs in (commit e6900ea)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "tests/db"
+    summary: "Code review 2: no test covered code requests at the same time"
+    evidence: "Removing begin_code's locks passed all 82 tests while 10 parallel requests sent 10 emails"
+    fix: "tests/db/requests-at-once.test.ts for one email, one network at 19 and the daily cap at 29; all three fail without the locks (commit e6900ea)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations (begin_code, take_try); tests/db/refusals.test.ts"
+    summary: "Code review 3: the tests didn't pin the limits' time windows: 24 h could become 6 h, 60 s 31 s, and the network hours 31 minutes, with every test passing"
+    evidence: "Mutations in a clone passed the database and end-to-end tests; all arranged events fell well inside the windows"
+    fix: "tests/db/limit-windows.test.ts puts an event 10 s inside and 10 s outside each window; each of those mutations fails it (commit b9fd582)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "take_try (10 minutes); tests/e2e/sign-in-with-the-code.spec.ts"
+    summary: "Code review 3: the 10-minute expiry was tested only from the expired side; 4 minutes passed every test"
+    evidence: "Mutation passed 60/60 db and 71/71 e2e"
+    fix: "tries.test.ts: a code 9 min 50 s old answers ok; fails with the mutation (commit b9fd582)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "code_step (device check); tests/e2e/code-step.spec.ts"
+    summary: "Code review 3: nothing tested that the first device can't ask for another once a second device asked"
+    evidence: "Dropping the device check passed every scenario test; the first device could send itself a new code"
+    fix: "e2e test: the first device's 'Mandame otro código' shows 'Pasó mucho tiempo' and sends nothing; fails with the mutation (commit b9fd582)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "tests/e2e/localization.spec.ts:34-41"
+    summary: "Code review 3: the code step's accessibility check sometimes failed with document-title, as axe ran before Next.js streamed in the title after the redirect"
+    evidence: "1 failure in 3 runs of the file"
+    fix: "The check waits for a non-empty title before axe; 48 of 48 in eight repeated runs (commit b9fd582)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/network.ts:13-15"
+    summary: "Code review 3: only '::ffff:a.b.c.d' counted as its IPv4; other forms of a mapped address fell into 0:0:0:0::/64"
+    evidence: "networkOf('0:0:0:0:0:ffff:1.2.3.4') and ('::ffff:102:304') gave 0:0:0:0::/64"
+    fix: "Mapped addresses are recognized after expanding; unit test has both forms (commit b9fd582)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215001900_second_review_fixes.sql:41"
+    summary: "Code review 4: take_try cleaned up before taking the network lock and begin_code after, so a check and a request from one network could deadlock"
+    evidence: "175 deadlocks in 1,800 runs in a clone; reproduced here by tests/db/locks.test.ts"
+    fix: "take_try takes the network lock first; cleanups skip rows another transaction is deleting; tests/db/locks.test.ts runs checks and requests, and page views and sign-ins, at once over old rows (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/request-code.ts:61"
+    summary: "Code review 4: no test checked that a failure creating the Auth user shows 'can't be sent'"
+    evidence: "Showing 'incomplete' instead passed every test"
+    fix: "Tests for a 5xx, 422, 429, timeout, network error and unreachable Auth, each with nothing sent and nothing counted (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "tests/e2e/remember-the-device.spec.ts:58"
+    summary: "Code review 4: the 400-day session was tested only at 300 and 401 days"
+    evidence: "Ending sessions at 301 days passed"
+    fix: "tests/db/time-windows.test.ts: 10 s inside and outside 400 days, for page views and for sign-ins elsewhere; 399 days fails it (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215000400_code_step.sql:11"
+    summary: "Code review 4: the 15-minute code step wasn't tested at its edge"
+    evidence: "14 min 20 s passed every test"
+    fix: "tests/db/time-windows.test.ts: 10 s inside and outside 15 minutes; 14 minutes fails it (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/request-code.ts:76"
+    summary: "Code review 4: a send that never reached Auth was counted as sent and shown as 'can't tell'"
+    evidence: "Every fetch error but a timeout became kind 'network', read as unsure"
+    fix: "The Auth client reports 'unreached' for errors before sending (refused, unknown host, certificate, connect timeout), read as 'can't be sent'; unit test against a freed port, an .invalid host and a server that drops the connection after reading (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/app/sign-in/actions.ts:80"
+    summary: "Code review 4: a code typed after its step ended (another device, or 15 minutes) never counted toward the network's failed checks, which the design says it does"
+    evidence: "openCodeStep redirected before take_try; the database test called take_try directly"
+    fix: "checkCodeAction counts the attempt through take_try before ending the step; the end-to-end test checks the network's count goes up by one (commit 1a506fe)"
+    status: "fixed"
+  - reviewer: "security"
+    category: "spec"
+    severity: "suggestion"
+    location: "openspec/changes/organizer-sign-in/design.md (Code email, Migration Plan)"
+    summary: "Code review 3: the deployment check covers only /otp; Auth's other endpoints that send email should refuse calls without a key too"
+    evidence: "The planned check named only POST /auth/v1/otp"
+    fix: "design.md's deployment check and Migration Plan add /recover, /magiclink and /resend"
+    status: "fixed"
+  - reviewer: "security"
+    category: "security"
+    severity: "blocking"
+    location: "src/server/sign-in/check-code.ts:67-69"
+    summary: "Code review 5: ending Auth's session after a sign-in was fire-and-forget, unchecked and unlogged, so a failed logout left an Auth session and refresh token indefinitely"
+    evidence: "logout answering 500, timing out or rejecting all gave ok with nothing logged; nothing else removes Auth sessions"
+    fix: "app.end_auth_sessions deletes the user's auth.sessions (refresh tokens cascade) inside the sign-in transaction, and best effort after a failed sign-in; the HTTP logout is gone; database and end-to-end tests check no Auth session is left (commit 7a2f235)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/request-code.ts:39-43"
+    summary: "Code review 5: another request's pruning could delete a returning email's Auth user between the lookup and begin_code"
+    evidence: "Experiment with real Auth: 'cant_send' and no Auth user left"
+    fix: "After begin_code names the user on the pending request, the app looks it up again and creates one if it is gone; test holds the lock, prunes meanwhile, and expects createUser (commit 7a2f235)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "supabase/migrations/20261215000800_give_back_try.sql; code_used_up"
+    summary: "Code review 5: giving back a try for an older code lowered a newer code's count, giving it a 6th try; code_used_up could use up a newer code"
+    evidence: "Experiment: newer code's tries_used went from 1 to 0"
+    fix: "Both take the check id and change the code only if it was sent no later than the check; tests for each (commit 7a2f235)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/check-code.ts:86"
+    summary: "Code review 5: nothing tested that Auth's session ends after a successful sign-in"
+    evidence: "Removing the logout passed every test; auth.sessions kept rows"
+    fix: "Same fix as the security finding; the tests read auth.sessions and auth.refresh_tokens (commit 7a2f235)"
+    status: "fixed"
+  - reviewer: "correctness-tests"
+    category: "correctness"
+    severity: "blocking"
+    location: "src/server/sign-in/request-code.ts:61"
+    summary: "Code review 5: nothing tested that only validation_failed counts as an invalid address"
+    evidence: "Treating any 400 as invalid passed every test"
+    fix: "Test for a 400 bad_json expecting cant_send; it fails with that mutation (commit 7a2f235)"
+    status: "fixed"

@@ -33,6 +33,10 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Write the test environment
+        run: node tests/support/env.mjs
       - name: Type check
         run: npm run typecheck
       - name: Test

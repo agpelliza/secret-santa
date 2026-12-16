@@ -232,7 +232,7 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      "email_sent": 1000, // raised above the app's own limits; see the organizer-sign-in design
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -240,9 +240,9 @@
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-      "sign_in_sign_ups": 30,
+      "sign_in_sign_ups": 1000,
       // Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
-      "token_verifications": 30,
+      "token_verifications": 1000,
       // Number of Web3 logins that can be made in a 5 minute interval per IP address.
       "web3": 30
     },
@@ -275,6 +275,22 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       // 10 minutes. See docs/technical-design.md, "Identity".
       "otp_expiry": 600,
+
+      // Local only: send through the email catcher (Mailpit) with the app's sender name,
+      // as production sends through Resend. See the organizer-sign-in design, "Code email".
+      "smtp": {
+        "enabled": true,
+        "host": "supabase_inbucket_secret-santa",
+        "port": 1025,
+        "user": "local",
+        "pass": "local",
+        "admin_email": "no-responder@amigo-invisible.test",
+        "sender_name": "Amigo invisible"
+      },
+      "template": {
+        "magic_link": { "subject": "Tu código para entrar: {{ .Token }}", "content_path": "./supabase/templates/code.html" },
+        "confirmation": { "subject": "Tu código para entrar: {{ .Token }}", "content_path": "./supabase/templates/code.html" }
+      },
 
       // Use a production-ready SMTP server
       // "smtp": {
