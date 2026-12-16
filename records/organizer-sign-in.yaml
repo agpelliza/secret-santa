@@ -841,7 +841,7 @@ findings:
     fix: "checkCodeAction counts the attempt through take_try before ending the step; the end-to-end test checks the network's count goes up by one (commit 1a506fe)"
     status: "fixed"
   - reviewer: "security"
-    category: "security"
+    category: "spec"
     severity: "suggestion"
     location: "openspec/changes/organizer-sign-in/design.md (Code email, Migration Plan)"
     summary: "Code review 3: the deployment check covers only /otp; Auth's other endpoints that send email should refuse calls without a key too"
