@@ -7,7 +7,7 @@ import { keyedHash, sha256 } from "@/server/keys";
 import { checkCode } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode } from "@/server/sign-in/request-code";
-import { admin, asApp, failingWhen, freshLimits, unique } from "../support/db";
+import { admin, asApp, authSessionsOf, authUserWithSession, failingWhen, freshLimits, unique } from "../support/db";
 import { answer, fakeAuth } from "../support/fake-auth";
 
 const pg = admin();
@@ -114,14 +114,14 @@ describe("checking a code when the database fails", () => {
 
   it("[accounts/failures-on-the-app-s-side#failure-after-the-code-was-accepted]", async () => {
     const { email, signIn } = await earlierCode();
-    const { auth, calls } = fakeAuth({ verifyCode: () => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "accepted-token", user: { id: crypto.randomUUID() } } }) });
+    const authUser = await authUserWithSession(pg);
+    const { auth } = fakeAuth({ verifyCode: () => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "accepted-token", user: { id: authUser } } }) });
     const result = await checkCode("123456", signIn, "10.5.0.5", { sql: failingWhen(app, /start_session/), auth, key: key(), log: quiet });
     expect(result).toEqual({ ok: false, error: "accepted_failed" });
     expect(await pg`select 1 from app.accounts where email = ${email}`).toHaveLength(0);
     // The code is used up and Auth's session is ended, so typing it again is never counted
     // as a wrong try; the code step stays open for "Mandame otro código".
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(calls.find((c) => c.name === "logout")?.args).toEqual(["accepted-token"]);
+    expect(await authSessionsOf(pg, authUser)).toBe(0);
     expect(await codeStepOpen(app, key(), signIn)).toBe(true);
     const again = await checkCode("123456", signIn, "10.5.0.5", { sql: app, auth: fakeAuth({ verifyCode: () => answer(403, "otp_expired") }).auth, key: key(), log: quiet });
     expect(again).toEqual({ ok: false, error: "used_up" });

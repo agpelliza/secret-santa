@@ -70,6 +70,7 @@ describe("when creating the Auth user fails", () => {
   for (const [what, failure] of [
     ["a 5xx", () => answer(500, "unexpected_failure")],
     ["a 422", () => answer(422, "email_exists")],
+    ["a 400 that isn't an invalid address", () => answer(400, "bad_json")],
     ["a 429", () => answer(429, "over_request_rate_limit")],
     ["no answer in time", () => ({ kind: "timeout" })],
     ["a network error", () => ({ kind: "network" })],
@@ -102,6 +103,32 @@ describe("when creating the Auth user fails", () => {
     expect(await requestCode(email, `10.7.${unique()}`, { sql: app, auth, key: key(), log: () => {} })).toEqual({ ok: false, error: "cant_send" });
     expect(calls.find((c) => c.name === "deleteUser")?.args).toEqual([userId]);
     expect(await events(email)).toHaveLength(0);
+  });
+});
+
+describe("a returning email whose Auth user is pruned meanwhile", () => {
+  it("[accounts/ask-for-a-sign-in-code#valid-email] is given a new Auth user, so the code is sent", async () => {
+    const email = `pruned-meanwhile-${unique()}@example.com`;
+    const oldUser = crypto.randomUUID();
+    await pg`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
+      values ('00000000-0000-0000-0000-000000000000', ${oldUser}::uuid, 'authenticated', 'authenticated', ${email}, now() - interval '2 hours', now())`;
+    const { auth, calls } = fakeAuth();
+    // Another request holds the limits' lock and prunes while this one waits for it.
+    const other = admin();
+    let asking: ReturnType<typeof requestCode> | undefined;
+    await other.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtextextended('daily', 0))`;
+      asking = requestCode(email, `10.7.${unique()}`, { sql: app, auth, key: key(), log: () => {} });
+      for (let i = 0; i < 100; i++) {
+        const [waiting] = await tx`select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted`;
+        if (waiting!.n > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await tx`delete from auth.users where id = ${oldUser}::uuid`;
+    });
+    await other.end();
+    expect(await asking).toMatchObject({ ok: true });
+    expect(calls.map((c) => c.name)).toEqual(["createUser", "sendCode"]);
   });
 });
 

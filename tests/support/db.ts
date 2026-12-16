@@ -1,5 +1,6 @@
 // Connections for database tests: as `postgres` (to arrange and inspect) and as the
 // app's role `app` (what the server uses). Both come from .env.local.
+import { randomUUID } from "node:crypto";
 import postgres, { type Sql } from "postgres";
 
 function url(name: "ADMIN_DATABASE_URL" | "DATABASE_URL"): string {
@@ -42,4 +43,24 @@ export function failingWhen(sql: Sql, when: RegExp): Sql {
     }) as unknown as Sql;
   };
   return wrap(sql);
+}
+
+/** A Supabase Auth user with one live Auth session (and refresh token), as a code check leaves them. */
+export async function authUserWithSession(sql: Sql): Promise<string> {
+  const id = randomUUID();
+  const sessionId = randomUUID();
+  await sql`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
+    values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated', ${`auth-${unique()}@example.com`}, now(), now())`;
+  await sql`insert into auth.sessions (id, user_id, created_at, updated_at) values (${sessionId}::uuid, ${id}::uuid, now(), now())`;
+  await sql`insert into auth.refresh_tokens (instance_id, token, user_id, session_id, revoked, created_at, updated_at)
+    values ('00000000-0000-0000-0000-000000000000', ${`token-${unique()}`}, ${id}, ${sessionId}::uuid, false, now(), now())`;
+  return id;
+}
+
+/** How many Auth sessions and refresh tokens a user still has. */
+export async function authSessionsOf(sql: Sql, userId: string): Promise<number> {
+  const [row] = await sql`select
+    (select count(*) from auth.sessions where user_id = ${userId}::uuid) +
+    (select count(*) from auth.refresh_tokens where user_id = ${userId}) as n`;
+  return Number(row!.n);
 }

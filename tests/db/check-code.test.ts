@@ -6,7 +6,7 @@ import type { AuthAnswer } from "@/server/auth";
 import { limitsKey } from "@/server/env";
 import { keyedHash, randomSecret, sha256 } from "@/server/keys";
 import { checkCode } from "@/server/sign-in/check-code";
-import { admin, asApp, unique } from "../support/db";
+import { admin, asApp, authSessionsOf, authUserWithSession, unique } from "../support/db";
 import { answer, fakeAuth } from "../support/fake-auth";
 
 const pg = admin();
@@ -63,6 +63,17 @@ describe("checking a code", () => {
     const result = await check(() => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "t", user: { id: randomUUID() } } }), live);
     expect(result.ok).toBe(true);
     expect((await live.state()).failedChecks).toBe(0);
+  });
+
+  it("[accounts/sign-in-with-the-code#correct-code] ends Auth's own session in the database", async () => {
+    const live = await liveCode();
+    const authUser = await authUserWithSession(pg);
+    const auth = fakeAuth({
+      verifyCode: () => ({ kind: "answer", status: 200, errorCode: null, body: { access_token: "t", user: { id: authUser } } }),
+    }).auth;
+    const result = await checkCode("123456", live.signIn, live.network, { sql: app, auth, key: key(), log: () => {} });
+    expect(result.ok).toBe(true);
+    expect(await authSessionsOf(pg, authUser)).toBe(0);
   });
 
   it("counts Auth's usual wrong-code answer without logging it", async () => {

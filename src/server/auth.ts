@@ -39,12 +39,12 @@ export function createAuth(options?: Partial<AuthOptions>) {
   const doFetch = options?.fetch ?? fetch;
   const timeoutMs = options?.timeoutMs ?? AUTH_TIMEOUT_MS;
 
-  async function call(method: string, path: string, body?: unknown, bearer = key): Promise<AuthAnswer> {
+  async function call(method: string, path: string, body?: unknown): Promise<AuthAnswer> {
     let res: Response;
     try {
       res = await doFetch(`${url}/auth/v1${path}`, {
         method,
-        headers: { apikey: key, authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+        headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
@@ -72,8 +72,6 @@ export function createAuth(options?: Partial<AuthOptions>) {
     deleteUser: (id: string) => call("DELETE", `/admin/users/${encodeURIComponent(id)}`),
     sendCode: (email: string) => call("POST", "/otp", { email, create_user: false }),
     verifyCode: (email: string, token: string) => call("POST", "/verify", { type: "email", email, token }),
-    /** Ends the session Auth creates on a successful check; the app issues its own. */
-    logout: (accessToken: string) => call("POST", "/logout?scope=global", undefined, accessToken),
   };
 }
 

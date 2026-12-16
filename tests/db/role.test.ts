@@ -97,7 +97,7 @@ describe("reading an account's email", () => {
 describe("who may run the app's functions", () => {
   // Functions the server calls as `app`. Everything else in the schema runs only inside them.
   const forApp = [
-    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "give_back_try",
+    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "end_auth_sessions", "give_back_try",
     "has_account", "record_auth_user", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code",
   ];
 

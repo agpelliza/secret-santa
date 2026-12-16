@@ -33,6 +33,34 @@ describe("take_try", () => {
   });
 });
 
+describe("a try given back or used up after a newer code was sent", () => {
+  async function olderThenNewer() {
+    const emailKey = randomBytes(32);
+    await pg`insert into app.codes (email_key, auth_user_id, sent_at, tries_used, device_hash)
+      values (${emailKey}::bytea, gen_random_uuid(), now() - interval '2 minutes', 0, ${device}::bytea)`;
+    const [old] = await many`select * from app.take_try(${emailKey}::bytea, ${randomBytes(32)}::bytea, ${device}::bytea)`;
+    // While Auth checks the older code, a newer one is sent and tried once.
+    const [pending] = await pg`insert into app.code_events (kind, network_key, email_key, had_account)
+      values ('pending', ${randomBytes(32)}::bytea, ${emailKey}::bytea, true) returning id`;
+    await many`select app.code_sent(${pending!.id}::bigint, ${emailKey}::bytea, gen_random_uuid(), ${device}::bytea, false)`;
+    await many`select * from app.take_try(${emailKey}::bytea, ${randomBytes(32)}::bytea, ${device}::bytea)`;
+    const tries = async () => (await pg`select tries_used from app.codes where email_key = ${emailKey}::bytea`)[0]?.tries_used as number;
+    return { emailKey, oldCheck: old!.check_id as string, tries };
+  }
+
+  it("[accounts/ask-for-a-sign-in-code#new-code-new-tries] giving the older code's try back leaves the newer code's tries alone", async () => {
+    const { emailKey, oldCheck, tries } = await olderThenNewer();
+    await many`select app.give_back_try(${emailKey}::bytea, ${oldCheck}::bigint)`;
+    expect(await tries()).toBe(1);
+  });
+
+  it("[accounts/ask-for-a-sign-in-code#new-code-new-tries] using up the older code leaves the newer code alone", async () => {
+    const { emailKey, oldCheck, tries } = await olderThenNewer();
+    await many`select app.code_used_up(${emailKey}::bytea, ${oldCheck}::bigint)`;
+    expect(await tries()).toBe(1);
+  });
+});
+
 describe("a code's 10 minutes", () => {
   it("[accounts/sign-in-with-the-code#correct-code] can still be typed just before they end", async () => {
     const emailKey = randomBytes(32);

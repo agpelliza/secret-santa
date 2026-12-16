@@ -1,11 +1,15 @@
 import { expect, test } from "../support/test";
-import { askForCode, freshEmail, moveTimeBack, typeCode, wrongCode } from "../support/e2e";
+import { askForCode, db, freshEmail, moveTimeBack, typeCode, wrongCode } from "../support/e2e";
 
 
 test("[accounts/sign-in-with-the-code#correct-code]", async ({ page, context }) => {
-  const code = await askForCode(page, freshEmail("correct"));
+  const email = freshEmail("correct");
+  const code = await askForCode(page, email);
   await typeCode(page, code);
   await expect(page).toHaveURL(/\/games$/);
+  // Auth's own session for the sign-in is gone: the app's device session replaces it.
+  const [auth] = await db()`select (select count(*) from auth.sessions s join auth.users u on u.id = s.user_id where u.email = ${email})::int as n`;
+  expect(auth!.n).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mis juegos");
   const cookies = await context.cookies();
   expect(cookies.find((c) => c.name === "__Host-session")).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });

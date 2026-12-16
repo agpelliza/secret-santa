@@ -43,6 +43,12 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
     const [begun] = await deps.sql`select * from app.begin_code(${emailKey}::bytea, ${networkKey}::bytea, ${hasAccount}::boolean, ${authUserId}::uuid)`;
     if (begun!.outcome !== "ok") return { ok: false, error: "refused", limit: begun!.outcome as Limit };
     requestId = begun!.request_id as string;
+    // Another request's pruning may have deleted the Auth user between the lookup and
+    // begin_code. From here on the pending request names it, so pruning spares it.
+    if (authUserId) {
+      const [still] = await deps.sql`select app.auth_user_id(${email}) as auth_user_id`;
+      authUserId = still!.auth_user_id as string | null;
+    }
   } catch (error) {
     return failed("before recording the request", error);
   }

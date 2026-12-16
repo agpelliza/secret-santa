@@ -16,7 +16,6 @@ export function fakeAuth(overrides: Partial<{ [K in keyof Auth]: (...args: Param
     deleteUser: handler("deleteUser", () => ok()),
     sendCode: handler("sendCode", () => ok()),
     verifyCode: handler("verifyCode", () => ok({ access_token: "fake-token" })),
-    logout: handler("logout", () => ({ kind: "answer", status: 204, errorCode: null, body: {} })),
   } as unknown as Auth;
   return { auth, calls };
 }

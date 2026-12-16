@@ -38,7 +38,8 @@ merged; results in `records/organizer-sign-in.yaml`):
   - after `/logout`, Auth keeps no sessions, refresh tokens or one-time tokens for
     the user, only its identity row;
   - `postgres` is not a superuser, but may delete from `auth.users` (its identity
-    goes with it) and from `auth.audit_log_entries`.
+    goes with it), from `auth.audit_log_entries`, and from `auth.sessions` (its
+    refresh tokens go with it; checked 2026-12-16).
 - **Timings:** create 125 ms, send 16 ms and check 7 ms locally.
 
 ## Goals / Non-Goals
@@ -73,7 +74,8 @@ The server calls Auth's HTTP API with `fetch`:
   sent.
 - `POST /auth/v1/otp` sends the code, with `create_user: false`.
 - `POST /auth/v1/verify` checks it, with `type: "email"`.
-- `POST /auth/v1/logout` ends the session Auth creates on success.
+- The session Auth creates on success is deleted in the database, in the sign-in
+  transaction (`end_auth_sessions`), so it can't outlive a failed HTTP call.
 
 The app's device session replaces Auth's, so nothing of Auth's reaches the browser.
 
@@ -158,7 +160,7 @@ A code check works the same way:
 1. **First transaction:** `take_try`, which counts the try and commits.
 2. Auth checks the code, with no transaction or lock held.
 3. **Second transaction**, depending on Auth's answer:
-   - **Accepted:** `code_right`, `sign_in` and `start_session`;
+   - **Accepted:** `code_right`, `sign_in`, `start_session` and `end_auth_sessions`;
    - **Rejected:** nothing more to do;
    - **Can't be checked:** `give_back_try`.
 
@@ -167,8 +169,9 @@ A code check works the same way:
    app shows "Algo salió mal. Probá de nuevo en unos minutos."
 
    If this transaction fails after Auth accepted the code, the try stays counted.
-   The app then deletes the `codes` row with a fresh transaction (best effort), logs
-   Auth's session out, and shows "Pedí un código nuevo".
+   The app then marks the code used up and ends Auth's session, each in a fresh
+   statement (best effort), and shows "Pedí un código nuevo". The code step stays
+   open, so "Mandame otro código" works.
 
 Parallel tries queue on `take_try`'s row lock for milliseconds only, and each is
 counted before its Auth call, so at most 5 ever reach Auth.
@@ -241,8 +244,12 @@ and `app` may only execute them:
   the app's own clock, `codes.sent_at`.
 - **`code_right(email_key, network_key)`**, after Auth accepts, deletes the `codes`
   row and that failed check.
-- **`give_back_try(...)`**, when Auth can't be checked, undoes the try and the failed
-  check.
+- **`give_back_try(email_key, check_id)`**, when Auth can't be checked, undoes the
+  try and the failed check. The try goes back only to the code it was taken from: a
+  newer code sent meanwhile keeps its own tries. `code_used_up(email_key, check_id)`
+  works the same way.
+- **`end_auth_sessions(user_id)`** deletes Auth's sessions for the user, with their
+  refresh tokens: the app keeps none of Auth's.
 - **`code_step(email_key, device_hash)`** returns when the latest code was sent, if
   this device asked for it, so the server can judge the 15-minute code step.
   `code_sent` stores the device hash with each code.
