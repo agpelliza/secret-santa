@@ -387,6 +387,7 @@ Still open:
 | T7 | An AI agent for updates the bot can't do | Not now; revisit after the first season |
 | T10 | Sign-in codes for existing accounts can be used up for a day by someone who knows a few of their emails (accepted for now, 2026-12-15) | Find a fix by design, not a cap per account |
 | T11 | Auth's `/verify` can be called directly, outside the app's limits (accepted for now, 2026-12-15) | Find a fix by design |
+| T12 | No manual VoiceOver pass yet: the maintainer deferred it on 2026-12-22 to reach a working MVP (C1–C5) first | One pass over the MVP's screens after C5, including C1's email step, code step and sign-out dialog |
 
 ### T8: one repository or two (decided: one)
 

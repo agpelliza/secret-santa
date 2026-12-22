@@ -495,14 +495,19 @@ also keeps Auth from being used directly:
 ## Verification
 
 Run the app against local Supabase, sign in with a code read from the email
-catcher, and check:
-- signing out on one of two browser profiles;
-- every error state, by moving time in the database;
+catcher, and check by hand:
+- signing out;
+- the common error states: incomplete email, too few digits, wrong code, asking
+  again too soon, page not found;
 - the email as the catcher shows it.
 
-Screenshots of each prototype state are compared with the prototype at phone and
-desktop sizes. A manual pass with VoiceOver covers the email step, the code step
-and the dialog.
+The end-to-end tests cover the other error states, by moving time in the database,
+and signing out on one of two devices. They drive the real app in a browser.
+
+The main screens are compared with the prototype at phone and desktop sizes. The
+manual VoiceOver pass (email step, code step and the dialog) is deferred until
+after the MVP (T12 in docs/technical-design.md). Until then, the axe checks on
+every page and on the dialog are the only accessibility evidence.
 
 ## Risks / Trade-offs
 
