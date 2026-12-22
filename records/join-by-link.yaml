@@ -213,7 +213,7 @@ findings:
     fix: "A link's screens move focus to their heading, and \"Mandar link\" falls back to the person's options. A link replaced meanwhile now opens with a full page load, which starts from the top. All tested"
     status: fixed
   - reviewer: correctness-tests
-    category: tests
+    category: correctness
     severity: blocking
     location: "src/components/useFormAction.ts:21"
     summary: "No test fails if the guard against sending a form twice is removed, and then one game becomes two"
@@ -226,24 +226,27 @@ findings:
     location: "src/app/games/[id]/People.tsx:80"
     summary: "Sending, new links and removing pass values through hidden fields, though none works without scripts"
     evidence: "Each handler prevents the submit and reads FormData that PersonFields wrote"
-    fix: "Kept: the approved design makes them forms, as every other change in the app is, and the access tests aim those fields at other games"
+    fix: "None: kept as it is"
     status: rejected
+    reason: "The approved design makes them forms, as every other change in the app is, and the access tests aim those fields at other games"
   - reviewer: simplicity-performance
     category: simplicity
     severity: suggestion
     location: "supabase/migrations/20261222000100_links.sql:51"
     summary: "use_link takes two statements for what one update can answer"
     evidence: "A single update gave the same answers in a throwaway Postgres"
-    fix: "Kept: the approved design says one update decides, and with two statements a repeated confirmation writes nothing"
+    fix: "None: kept as it is"
     status: rejected
+    reason: "The approved design says one update decides, and with two statements a repeated confirmation writes nothing"
   - reviewer: simplicity-performance
     category: simplicity
     severity: suggestion
     location: "src/components/MessageScreen.tsx:7"
     summary: "MessageScreen repeats the layout of the not-found page"
     evidence: "src/app/not-found.tsx has the same structure"
-    fix: "Kept: sharing it would change the illustration and text of a screen approved with C2"
+    fix: "None: kept as it is"
     status: rejected
+    reason: "Sharing it would change the illustration and text of a screen approved with C2"
   - reviewer: simplicity-performance
     category: simplicity
     severity: suggestion
