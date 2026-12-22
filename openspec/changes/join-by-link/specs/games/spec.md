@@ -8,8 +8,8 @@ in the order they were added. While fewer than 3 people play, it SHALL say that 
 Beside each person but the organizer it SHALL say where their link stands: "Falta mandarle
 el link", "Todavía no entró" once it was sent, or "Ya entró" once somebody confirmed it. It
 SHALL also say how many of them have joined, once there is anyone but the organizer. For
-each of them it SHALL offer their options: removing them and, once their link was sent, a
-new link.
+each of them it SHALL offer their options: removing them and, once their link was sent or used,
+a new link.
 
 #### Scenario: Fewer than three people
 - **WHEN** an organizer who plays opens a game with one other person
@@ -56,8 +56,8 @@ form was open, what was typed is lost.
 - **THEN** it is taken to the sign-in page
 
 #### Scenario: Signed-out device sends a change
-- **WHEN** a device that was signed out from another one, with a form or a game still open, sends a request to create or edit a game, to add or remove people, or to make a new link
-- **THEN** nothing is created or changed, and the device is taken to the sign-in page
+- **WHEN** a device that was signed out from another one, with a form or a game still open, sends a request to create or edit a game, to add or remove people, or to make a new link or mark one as sent
+- **THEN** nothing is created or changed, and the device is taken to the sign-in page. A link it had just shared or copied still works
 
 ### Requirement: Failures with a game
 When the app fails while creating or changing a game, its people or their links, even while checking

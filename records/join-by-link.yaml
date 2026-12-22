@@ -1,7 +1,95 @@
 evidence:
-  - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in a transaction that was rolled back (2026-12-22)
-    result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing
+  - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)
+    result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing; a new link asked for with an out-of-date state replaces nothing
   - what: Opened every state of the prototype at 375 and 320 px wide, and shared a link, made a new one, cancelled and removed someone with the keyboard and the mouse
-    result: 34 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+    result: 40 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
 learning: []
-findings: []
+findings:
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/tasks.md:3
+    summary: "The change can't be approved until create-game merges, but the plan put that merge after approval"
+    evidence: "harness check: \"games: target spec does not exist\"; with main at create-game's last commit both failures disappear"
+    fix: "Task 1.1 now checks that the merge happened before the approval. Stays open until create-game is on main and main is merged into this branch"
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/games/spec.md:10
+    summary: "Two specs disagree on when a new link is offered, for a link used but never recorded as sent"
+    evidence: "games: \"once their link was sent\"; personal-links: \"sent or used\""
+    fix: "Both say sent or used; scenario used-but-never-marked-as-sent added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/participants/spec.md:3
+    summary: "Nothing says what the organizer sees when sending or making a new link from a page that is out of date, so they can send a dead link with no warning"
+    evidence: "design.md: the message is shared before the server is asked, and the update for a replaced link matches no row"
+    fix: "Each case has an answer and a scenario (replaced, removed, just joined). A new link names the state the organizer saw and replaces nothing if it changed"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:140
+    summary: "\"Copiar link\" inside another app has no behavior for when copying fails"
+    evidence: "The scenario covered only success"
+    fix: "The link is shown to copy by hand; scenario, prototype state and task added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/proposal.md:61
+    summary: "The proposal's privacy statement is not what the design does: activity times are stored, and unused links land in the host's request log"
+    evidence: "proposal.md: \"No new personal data is stored\"; design.md stored sent_at and used_at"
+    fix: "No times are stored, only sent and used. The host's log is listed in the proposal's accepted risks"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:12
+    summary: "The design differs from docs/technical-design.md in more points than it lists"
+    evidence: "Identity gives participants a device session in sessions, read through policies"
+    fix: "The design's context lists the cookie, sessions and the functions, and task 7.1 updates those sections"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/tasks.md:22
+    summary: "The test for a game with only its organizer can't fail first"
+    evidence: "C2's page already says nothing about who joined"
+    fix: "The design says the test first shows the count with one more person"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:47
+    summary: "The cookie's renewal and the options' texts have no scenario"
+    evidence: "No scenario mentioned renewal or the wording beside the buttons"
+    fix: "Scenario back-after-months added; the options' exact texts are in three scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/participants/spec.md:6
+    summary: "Tapping \"Mandar link\" twice can copy the message and mark the link as sent while the share menu is open"
+    evidence: "Web Share refuses a second share during an open one with InvalidStateError, which the design read as a failure"
+    fix: "More taps do nothing while sending; scenario tap-send-twice added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/games/spec.md:58
+    summary: "Marking a link as sent is missing from the signed-out scenario"
+    evidence: "Task 6.1 tests it there"
+    fix: "Added, with what happens to the message already sent"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:190
+    summary: "A browser that keeps no cookies is told to try again in a few minutes, which can never work"
+    evidence: "The cookie is set only when the link is opened"
+    fix: "It has its own message: open the link again, or use another browser"
+    status: fixed

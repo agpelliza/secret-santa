@@ -8,13 +8,18 @@ See proposal.md for why. C1 and C2 left the patterns this change follows:
 - `src/proxy.ts` renews the session cookie on each visit, without using the database.
 
 `docs/technical-design.md` (Identity) decided how links work: one link, one device, used up
-by the tap and not by opening. This change settles the details, and differs in three points,
+by the tap and not by opening. This change settles the details, and differs in these points,
 which that document will then say:
 - **a link is remade from a key, not stored as a hash.** The organizer must be able to send
   the same link again (maintainer, 2026-12-22), which a hash can't do;
 - **an unused link also shows the organizer's name,** and a used one shows only that, since
   the person has to know who to ask;
-- **a new link always replaces the old one** for now (maintainer, 2026-12-22).
+- **a new link always replaces the old one** for now (maintainer, 2026-12-22);
+- **a link's device isn't a row in `sessions`.** That document gave participants and accounts
+  the same device session. Here the link itself holds its one device, in a cookie of its own,
+  so `sessions` stays for accounts only, and there is no "last used" and no expiry on the
+  server;
+- **participants read through functions, not policies** (reasons below).
 
 Nothing is deployed.
 
@@ -57,17 +62,22 @@ One migration adds `app.links`, one row per person but the organizer:
 |---|---|
 | `id` | The link's random uuid |
 | `member_id` | Whose it is. Unique, and deleted with the person |
-| `sent_at` | When the organizer first sent it, or null |
-| `used_at`, `device_hash` | When and by which device it was confirmed. Both or neither |
+| `sent` | Whether the organizer sent it |
+| `device_hash` | The device that confirmed it, or null |
+| `used` | Generated: whether `device_hash` is set, so the server's role can know that and no more |
+
+No times are stored, because no screen shows them.
 
 - Adding people inserts their links in the same transaction. The migration adds one for each
   person already in a game.
 - **A new link** is a delete and an insert, inside `changing`: the new row has a new id, and
-  nothing sent or used. It happens only if the link was sent or used.
+  nothing sent or used. The delete names the link and the state the organizer saw (its id, and
+  whether it was used), and only takes a link that was sent or used. If it finds nothing, no
+  link is made, and the page says why: the person joined, has a newer link, or is gone.
 - **Where a link stands:** used, then "Ya entró"; else sent, then "Todavía no entró"; else
   "Falta mandarle el link". A link can be used without counting as sent, if saving that failed.
-- **Grants to `app`:** select on `id`, `member_id`, `sent_at` and `used_at`; insert on
-  `member_id`; update on `sent_at`; delete. It can't read or write a device. The policy lets
+- **Grants to `app`:** select on `id`, `member_id`, `sent` and `used`; insert on
+  `member_id`; update on `sent`; delete. It can't read or write a device. The policy lets
   an account reach the links of the people in its own games, never one for the organizer.
 
 ### The device
@@ -80,8 +90,9 @@ One migration adds `app.links`, one row per person but the organizer:
   `/play/…`.** Having it before the tap matters: if the answer to "Sí, soy yo" is lost, the
   link is already tied to a value this browser holds, and opening it again lets the person in.
   A preview server gets a cookie too, throws it away, and no link knows about it.
-- **Confirming without the cookie** answers "Algo salió mal" and doesn't use the link, since
-  that browser couldn't come back.
+- **Confirming without the cookie** doesn't use the link, since that browser couldn't come back.
+  The message says to open the link again, which sets the cookie if it was only cleared, or to
+  use another browser.
 - There is no server-side expiry: access ends when the link is replaced, the person is
   removed or the game is deleted.
 
@@ -102,7 +113,7 @@ functions, the only way in, are granted to `app`:
 | no row | no such link | nothing |
 
 - **`use_link(id, device, account)`** ties an unused link to the device, unless the account
-  organizes the game, and returns the person's id. One `update … where used_at is null`
+  organizes the game, and returns the person's id. One `update … where device_hash is null`
   decides, so of two devices at the same moment one gets no row. For the device that already
   holds the link it returns the id again.
 - **`participant_game(member, device)`** returns the game's details and its people's ids, names,
@@ -113,8 +124,9 @@ functions, the only way in, are granted to `app`:
 policies filter rows, not columns. Policies on `games` and `members` that look at `links`,
 whose own policy looks at `members`, would also refer to each other without end.
 
-Tried on local Postgres on 2026-12-22, in a transaction that was rolled back: another account
-sees and deletes no link, `app` can't read or clear a device, a second device gets no row, and
+Tried on local Postgres on 2026-12-22, in transactions that were rolled back: another account
+sees and deletes no link, `app` can't read or clear a device, a new link asked for with an
+out-of-date state replaces nothing, a second device gets no row, and
 after a new link the old id and the old device get nothing.
 
 ### Pages and actions
@@ -151,8 +163,14 @@ after a new link the old id and the old device get nothing.
   allow sharing and copying only right after a tap.
 - It tries `navigator.share({ text })`, then `navigator.clipboard.writeText`, then shows the
   message. Closing the share menu (`AbortError`) stops there.
-- Then an action sets `sent_at`, if it was empty, for that link's id: a page left open can't
-  mark a newer link as sent.
+- While that is going on, more taps do nothing. This matters: a second `share` during an open
+  one is refused with an error that would otherwise lead to copying.
+- Then an action sets `sent` for that link's id, so a page left open can't mark a newer link as
+  sent. If that id is gone, the action says whether the person has a newer link or was removed,
+  and the row or the page says that the link just sent doesn't work. If the person joined
+  meanwhile, the refreshed row says so.
+- **"Copiar link"** inside another app's browser copies in the same way, and shows the link in a
+  read-only field if it can't.
 - **The organizer can open any unused link** from a browser where they aren't signed in. It is
   the accepted risk in proposal.md. The person sees that their link was used.
 
@@ -165,8 +183,8 @@ failure the dialog closes and the page's notice shows it.
 ### Logs
 
 The actions log a step and an error's code and message, as in C2. Tokens and names are never
-in them. The host's own request log does record addresses, unused links included. Only the
-maintainer can read it, and it is accepted: a link in an address is what makes one tap enough.
+in them. The host's own request log does record addresses, unused links included: an accepted
+risk in proposal.md, for the maintainer to approve with it.
 
 ### Text and components
 
@@ -187,7 +205,9 @@ plurals. The new components are those in prototype.md. No new dependencies.
 - **C2's tests that remove someone** now go through the options. They keep their scenario ids.
 - **Red proof:** the scenarios of the games and participants specs that C3 doesn't change
   aren't part of it. On main, `/join/…` answers "No encontramos esta página", so the tests about
-  links that don't work first show a good link working.
+  links that don't work first show a good link working. The page of a game with only its
+  organizer already says nothing about who joined, so that test first adds a person, sees
+  "Todavía no entró nadie.", and removes them.
 - **Limits and races:** each is broken on purpose once, to see its test fail.
 
 ### Reviews

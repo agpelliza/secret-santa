@@ -35,6 +35,10 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | participants/send-each-person-their-link#close-the-share-menu | Menú para compartir del teléfono, "Cerrar" |
 | participants/send-each-person-their-link#send-it-again | Not a screen: "Mandar link" on Vale's row, twice |
 | participants/send-each-person-their-link#saving-that-it-was-sent-fails | No se pudo anotar que se mandó |
+| participants/send-each-person-their-link#tap-send-twice | Not a screen: Menú para compartir del teléfono |
+| participants/send-each-person-their-link#send-a-link-that-was-replaced | El link mandado ya no servía |
+| participants/send-each-person-their-link#send-a-link-to-someone-removed | Se mandó a alguien ya quitado |
+| participants/send-each-person-their-link#send-a-link-to-someone-who-just-joined | Un link en cada estado: Pedro's row |
 | participants/remove-a-person#remove-someone | Su link no se mandó, "Quitar del juego", then Persona quitada |
 | participants/remove-a-person#change-of-mind | Any person's options, "Cancelar" or Escape |
 | participants/remove-a-person#remove-someone-who-joined | Ya entró, "Quitar del juego"; for the person, No funciona |
@@ -47,6 +51,7 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link | Lo abre quien organiza |
 | personal-links/confirm-who-you-are#the-organizer-sends-the-confirmation-directly | Not a screen: Lo abre quien organiza |
 | personal-links/one-device-per-link#reopen-on-the-same-device | Al volver |
+| personal-links/one-device-per-link#back-after-months | Not a screen: Al volver |
 | personal-links/one-device-per-link#open-on-a-second-device | Ya se usó en otro dispositivo |
 | personal-links/one-device-per-link#two-devices-confirm-at-the-same-time | Recién entrado on one; Ya se usó en otro dispositivo on the other |
 | personal-links/one-device-per-link#two-people-share-a-device | Not a screen: each one's Al volver |
@@ -55,6 +60,9 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/a-new-link-replaces-the-old-one#making-a-new-link | Haciendo un link nuevo (cargando), then Link nuevo hecho |
 | personal-links/a-new-link-replaces-the-old-one#sent-to-the-wrong-chat | Todavía no entró, "Hacer un link nuevo"; for the old link, No funciona |
 | personal-links/a-new-link-replaces-the-old-one#a-person-never-sent-a-link | Su link no se mandó |
+| personal-links/a-new-link-replaces-the-old-one#used-but-never-marked-as-sent | Ya entró |
+| personal-links/a-new-link-replaces-the-old-one#the-person-joined-meanwhile | Entró mientras tanto |
+| personal-links/a-new-link-replaces-the-old-one#already-replaced-or-removed | Ya tenía un link nuevo; for Vale, the list without the person |
 | personal-links/links-that-don-t-work#replaced-removed-or-made-up | No funciona |
 | personal-links/links-that-don-t-work#a-device-that-lost-its-access | No funciona |
 | personal-links/links-that-don-t-work#another-person-s-page | No funciona |
@@ -63,6 +71,7 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/the-participant-s-page#the-game-changed | El juego cambió |
 | personal-links/the-participant-s-page#a-participant-sends-a-change | Not a screen: C1's email step |
 | personal-links/links-opened-inside-another-app#opened-inside-instagram | Abierto adentro de otra app, then Adentro de otra app, link copiado |
+| personal-links/links-opened-inside-another-app#the-link-can-t-be-copied | Adentro de otra app, no se pudo copiar |
 | personal-links/links-opened-inside-another-app#opened-in-a-phone-s-browser | ¿Sos Juan? |
 | personal-links/links-stay-private#what-the-server-answers | Not a screen |
 | personal-links/links-stay-private#a-failure-is-logged | Not a screen: No se pudo entrar |
@@ -70,13 +79,13 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/failures-with-a-link#opening-a-link-fails | Algo salió mal al abrir el link |
 | personal-links/failures-with-a-link#tapping-yes-twice | Entrando (cargando) |
 | personal-links/failures-with-a-link#the-answer-is-lost-on-the-way | Not a screen: Al volver |
-| personal-links/failures-with-a-link#a-browser-that-keeps-no-cookies | No se pudo entrar |
+| personal-links/failures-with-a-link#a-browser-that-keeps-no-cookies | El navegador no guarda nada |
 
 ## States, sizes and accessibility
 
 - **States:** empty (nobody but the organizer), loading (confirming, making a new link,
   removing), error (sending, confirming, making a new link, opening) and success.
-- **Sizes:** all 34 states were checked at 375 and 320 px wide: nothing overflows, with
+- **Sizes:** all 40 states were checked at 375 and 320 px wide: nothing overflows, with
   names of 40 characters and a game's name of 60, and every target is at least 44 × 44 px.
   At 320 px a long name breaks inside a word in the organizer's list, which is accepted.
 - **Keyboard:** every action is a button. The options are a modal dialog: focus moves into

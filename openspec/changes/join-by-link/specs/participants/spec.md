@@ -9,7 +9,9 @@ SHALL show the message so the person can copy it by hand. Once the message is sh
 copied, or shown, the person's link counts as sent. Closing the share menu without choosing
 SHALL change nothing. What happened SHALL be shown in that person's row, so it is in view on
 a long list. Until somebody uses a person's link or it is replaced, sending again
-SHALL give the same link.
+SHALL give the same link. While a message is being sent, more taps on "Mandar link" SHALL do
+nothing. If the page was out of date, the app SHALL bring the list up to date, and SHALL say
+so when the link just sent doesn't work.
 
 #### Scenario: Share from a phone
 - **WHEN** Ana taps "Mandar link" for Juan on a device with a share menu, and picks an app
@@ -35,6 +37,22 @@ SHALL give the same link.
 - **WHEN** the app's database fails just after Ana copies Juan's message
 - **THEN** Juan's row shows "Algo salió mal. Probá de nuevo en unos minutos." and still says "Falta mandarle el link", and the link in the message works
 
+#### Scenario: Tap send twice
+- **WHEN** Ana taps "Mandar link" for Juan again while the share menu is still open
+- **THEN** nothing is copied, and the link isn't marked as sent until she picks an app
+
+#### Scenario: Send a link that was replaced
+- **WHEN** Ana has the game open in two tabs, makes a new link for Juan in one, and then sends his link from the other
+- **THEN** in that tab Juan's row says "Falta mandarle el link" and "El link que mandaste ya no funciona, porque hay uno más nuevo. Mandáselo de nuevo.", and "Mandar link" now sends the new one
+
+#### Scenario: Send a link to someone removed
+- **WHEN** Ana has the game open in two tabs, removes Juan in one, and then sends his link from the other
+- **THEN** that tab shows the list without Juan, and "Juan ya no está en el juego. El link que mandaste no funciona."
+
+#### Scenario: Send a link to someone who just joined
+- **WHEN** Juan joins while Ana has the game open, and she then sends his link
+- **THEN** his row says "Ya entró", with no "Mandar link" and no error
+
 ## MODIFIED Requirements
 
 ### Requirement: Remove a person
@@ -44,7 +62,7 @@ person's name is deleted and their link stops working, and offer a way out. Remo
 link and their device's access with it.
 
 #### Scenario: Remove someone
-- **WHEN** an organizer opens Juan's options and taps "Quitar del juego"
+- **WHEN** an organizer opens Juan's options, which say "Se borra su nombre y su link deja de funcionar." beside "Quitar del juego", and taps it
 - **THEN** Juan is no longer in the list, the page says "Quitamos a Juan.", and his name is no longer stored
 
 #### Scenario: Change of mind

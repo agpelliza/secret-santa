@@ -116,7 +116,8 @@
   .people .said { font-size: 14px; color: var(--ok); font-weight: 600; }
   .people .said.stop { color: var(--error); }
   .people .said:empty { display: none; }
-  .people .message { width: 100%; min-height: 150px; margin-top: 6px; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 10px; font-size: 14px; }
+  .message { width: 100%; min-height: 96px; margin-top: 6px; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 10px; font-size: 14px; }
+  .people .message { min-height: 150px; }
   .next { background: var(--accent-soft); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
   .choice { display: grid; gap: 4px; }
   .fake { background: #ececf1; border-radius: 20px 20px 0 0; padding: 16px; display: grid; gap: 10px; }
@@ -157,6 +158,8 @@ const STATES = [
     ["g-copied", "Mensaje copiado", { screen: "game", game: game([p("Juan", "sent", { said: "Copiamos el mensaje para Juan. Pegalo donde quieras mandárselo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["g-manual", "No se pudo compartir ni copiar", { screen: "game", game: game([p("Juan", "sent", { manual: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["g-sent-oops", "No se pudo anotar que se mandó", { screen: "game", game: game([p("Juan", "none", { said: OOPS, stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-stale", "El link mandado ya no servía", { screen: "game", game: game([p("Juan", "none", { said: "El link que mandaste ya no funciona, porque hay uno más nuevo. Mandáselo de nuevo.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-gone", "Se mandó a alguien ya quitado", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), notice: "Juan ya no está en el juego. El link que mandaste no funciona." }],
     ["g-long", "Muchas personas y nombres largos", { screen: "game", game: game([p(LONG), p(LONG.replace("Max", "Mix"), "sent"), p("M".repeat(40), "in"), ...Array.from({ length: 12 }, (_, i) => p(`Persona ${i + 1}`, ["none", "sent", "in"][i % 3]))]) }],
   ]],
   ["Las opciones de una persona", [
@@ -166,6 +169,8 @@ const STATES = [
     ["o-busy", "Haciendo un link nuevo (cargando)", { screen: "game", game: game(MIX()), options: 2, busy: "newLink" }],
     ["o-busy2", "Quitando (cargando)", { screen: "game", game: game(MIX()), options: 2, busy: "remove" }],
     ["o-new", "Link nuevo hecho", { screen: "game", game: game([p("Juan"), p("Vale", "sent"), p("Pedro", "none", { said: "Hicimos un link nuevo para Pedro. Mandáselo." })]) }],
+    ["o-joined", "Entró mientras tanto", { screen: "game", game: game([p("Juan", "in", { said: "Juan entró mientras tanto. Si igual querés hacerle un link nuevo, volvé a abrir sus opciones.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["o-already", "Ya tenía un link nuevo", { screen: "game", game: game([p("Juan", "none", { said: "Ya habías hecho un link nuevo para Juan. Mandáselo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["o-oops", "No se pudo hacer el link nuevo, o quitar", { screen: "game", game: game(MIX()), notice: OOPS }],
     ["o-removed", "Persona quitada", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), ok: "Quitamos a Juan." }],
   ]],
@@ -173,8 +178,10 @@ const STATES = [
     ["l-ask", "¿Sos Juan?", { screen: "ask" }],
     ["l-app", "Abierto adentro de otra app", { screen: "ask", inApp: true }],
     ["l-app-copied", "Adentro de otra app, link copiado", { screen: "ask", inApp: true, copied: true }],
+    ["l-app-manual", "Adentro de otra app, no se pudo copiar", { screen: "ask", inApp: true, manual: true }],
     ["l-busy", "Entrando (cargando)", { screen: "ask", busy: "yes" }],
     ["l-oops", "No se pudo entrar", { screen: "ask", notice: OOPS }],
+    ["l-nocookie", "El navegador no guarda nada", { screen: "ask", notice: "No pudimos guardar tu lugar en este navegador. Volvé a abrir el link, o abrilo en otro navegador." }],
     ["l-long", "Nombres largos", { screen: "ask", name: LONG, org: LONG, gameName: "El amigo invisible de toda la familia Fernández de Villa Cre" }],
     ["l-no", "No soy yo", { screen: "notme" }],
     ["l-org", "Lo abre quien organiza", { screen: "organizer" }],
@@ -243,7 +250,7 @@ const V = {
     <h1 class="huge" tabindex="-1" style="overflow-wrap:anywhere">¿Sos ${esc(S.name ?? "Juan")}?</h1>
     <p style="overflow-wrap:anywhere">${esc(S.org ?? "Ana")} te invitó a jugar al amigo invisible en «${esc(S.gameName ?? "Navidad en familia")}».</p>
     <p class="muted">Tu link va a funcionar solo en este dispositivo. Entrá desde el que usás siempre.</p>
-    ${S.inApp ? `<div class="note"><p>Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.</p><button class="link" data-act="copyLink">Copiar link</button><p role="status">${S.copied ? "Copiamos el link. Pegalo en Chrome o Safari." : ""}</p></div>` : ""}
+    ${S.inApp ? `<div class="note"><p>Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.</p><button class="link" data-act="copyLink">Copiar link</button><p role="status">${S.copied ? "Copiamos el link. Pegalo en Chrome o Safari." : ""}</p>${S.manual ? `<label class="field"><span>Copiá este link y abrilo en Chrome o Safari:</span><textarea class="message" readonly>${url({ name: "Juan", v: 1 })}</textarea></label>` : ""}</div>` : ""}
     <div class="push"></div><button class="btn" data-act="yes" ${busy("yes", "Entrando…", "Sí, soy yo")}</button>
     <button class="btn ghost" data-act="no">No soy yo</button></main>`,
 

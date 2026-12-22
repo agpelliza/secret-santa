@@ -55,6 +55,10 @@ or out of an account SHALL NOT affect the links a device holds.
 - **WHEN** Juan confirmed on his phone, closed the browser, and opens his link again
 - **THEN** his page opens without asking who he is
 
+#### Scenario: Back after months
+- **WHEN** Juan opens his link, or his page, 399 days after his last visit
+- **THEN** his page opens, and his browser will keep his access for another 400 days
+
 #### Scenario: Open on a second device
 - **WHEN** Juan confirmed on his phone and opens the same link on a computer
 - **THEN** the main heading is "Este link ya se usó en otro dispositivo", the page says "Cada link funciona en un solo dispositivo, para cuidar el secreto. Si querés entrar desde este, o si no fuiste vos, pedile a Ana un link nuevo.", and neither Juan's name nor the game's is shown
@@ -76,23 +80,37 @@ The organizer SHALL be able to make a new link for anyone whose link was sent or
 The person's options SHALL say, beside the button, that the old link stops working and, if
 the person joined, that the device they used is disconnected. The old link SHALL then stop working, its device SHALL lose
 access to the person's page at once, and the person SHALL go back to "Falta mandarle el
-link". Everything else about the person SHALL stay.
+link". Everything else about the person SHALL stay. If the person joined, was removed or got
+another new link after the page was loaded, the app SHALL make no new link, and SHALL bring
+the list up to date.
 
 #### Scenario: Somebody else used the link
 - **WHEN** another device confirmed Juan's link, and Ana makes a new link for him and sends it
 - **THEN** the other device can no longer open Juan's page, and Juan confirms with the new link on his
 
 #### Scenario: Making a new link
-- **WHEN** Pedro has joined, and Ana opens his options and taps "Hacer un link nuevo"
+- **WHEN** Pedro has joined, and Ana opens his options, which say "El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta." beside "Hacer un link nuevo", and taps it
 - **THEN** his row says "Falta mandarle el link" and "Hicimos un link nuevo para Pedro. Mandáselo.", and has "Mandar link" again
 
 #### Scenario: Sent to the wrong chat
-- **WHEN** Ana sent Juan's link to the wrong person, nobody confirmed it, and she makes a new one
+- **WHEN** Ana sent Juan's link to the wrong person, nobody confirmed it, and she makes a new one from his options, which say "El link de antes deja de funcionar."
 - **THEN** the old link shows "Este link no funciona", and the new one asks "¿Sos Juan?"
 
 #### Scenario: A person never sent a link
 - **WHEN** Ana opens the options of a person whose link was never sent
 - **THEN** a new link isn't offered
+
+#### Scenario: Used but never marked as sent
+- **WHEN** saving that Juan's link was sent failed, another device confirmed it, and Ana opens his options
+- **THEN** his row says "Ya entró", and a new link is offered and disconnects that device
+
+#### Scenario: The person joined meanwhile
+- **WHEN** Ana opens Juan's options before he joins, he joins, and she then taps "Hacer un link nuevo"
+- **THEN** his device still opens his page, and his row says "Ya entró" and "Juan entró mientras tanto. Si igual querés hacerle un link nuevo, volvé a abrir sus opciones."
+
+#### Scenario: Already replaced or removed
+- **WHEN** Ana has the game open in two tabs, makes a new link for Juan and removes Vale in one, and then makes a new link for each in the other
+- **THEN** Juan's link from the first tab still works and his row says "Ya habías hecho un link nuevo para Juan. Mandáselo.", and the list is shown without Vale and with no error
 
 ### Requirement: Links that don't work
 For a link that was replaced, that belonged to someone removed, that is incomplete or that
@@ -140,12 +158,17 @@ opened.
 ### Requirement: Links opened inside another app
 Some apps open links in a browser of their own, which the person can't get back to. When the
 app recognizes the one in Instagram, Facebook, Messenger or TikTok, the question SHALL
-advise opening the link in the phone's browser first, and offer to copy it. The person
+advise opening the link in the phone's browser first, and offer to copy it. If it can't copy
+it, it SHALL show the link so the person can copy it by hand. The person
 SHALL still be able to confirm there.
 
 #### Scenario: Opened inside Instagram
 - **WHEN** Juan opens his link in Instagram's own browser
 - **THEN** the page also says "Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.", with "Copiar link", which copies it and says "Copiamos el link. Pegalo en Chrome o Safari.", and "Sí, soy yo" still works
+
+#### Scenario: The link can't be copied
+- **WHEN** Juan taps "Copiar link" in a browser that doesn't let the page copy
+- **THEN** the page shows "Copiá este link y abrilo en Chrome o Safari:" and the link, ready to select
 
 #### Scenario: Opened in a phone's browser
 - **WHEN** Juan opens his link in Chrome or Safari
@@ -169,7 +192,8 @@ When the app fails while someone confirms, it SHALL leave the link as it was and
 link or a participant's page can't be opened, the app SHALL show its error page, with a way
 to try again. Once the page has loaded, "Sí, soy yo" SHALL show that it is working. A link
 SHALL NOT be used up by a device that didn't get in: confirming again from the same device
-SHALL open the page, and a browser that keeps no cookies SHALL leave the link unused.
+SHALL open the page. A browser that keeps no cookies SHALL leave the link unused, and the page
+SHALL say what to do instead.
 
 #### Scenario: Confirming fails
 - **WHEN** the app's database fails while Juan taps "Sí, soy yo"
@@ -189,4 +213,4 @@ SHALL open the page, and a browser that keeps no cookies SHALL leave the link un
 
 #### Scenario: A browser that keeps no cookies
 - **WHEN** Juan taps "Sí, soy yo" in a browser that blocks cookies
-- **THEN** the page shows "Algo salió mal. Probá de nuevo en unos minutos.", and the link still works on another device
+- **THEN** the page shows "No pudimos guardar tu lugar en este navegador. Volvé a abrir el link, o abrilo en otro navegador.", and the link still works on another device

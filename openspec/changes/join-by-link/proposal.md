@@ -58,10 +58,14 @@ Not in this change:
 - **Accepted risk:** whoever taps "Sí, soy yo" first gets in, the organizer included, who
   has every unused link in hand. The real person finds out, because their link then says it
   was already used. Only an account avoids this (C10).
+- **Accepted risk:** the host's own request log records the addresses people open, so for a
+  while it holds links that may still be unused. Only the maintainer can read it. Avoiding it
+  would take a link whose secret part the server never receives by itself, and so an extra
+  step or a page that needs JavaScript.
 - **Privacy:** before confirming, a link shows the person's name, the game's name and the
   organizer's name, and nothing else. Link previews show no names. Pages reached by a link
-  are never cached or indexed. No new personal data is stored, only a random value for the
-  device. **The app must still not be opened to real people before C6.**
+  are never cached or indexed. For each person the app newly stores whether their link was
+  sent, and a hash of a random value kept by the device that used it. It doesn't store when. **The app must still not be opened to real people before C6.**
 - **Accessibility:** WCAG 2.2 AA. Results are announced, focus moves with the content, and
   every touch target is at least 44 × 44 px. Automated checks run on every page. The manual
   VoiceOver pass waits until after the MVP (T12).
@@ -75,7 +79,7 @@ settings.
 ## Impact
 
 - **New pages:** a link's page and the participant's page. The game's page changes.
-- **Database:** each person gets a link and, once used, its device.
+- **Database:** each person gets a link, whether it was sent and, once used, its device.
 - **Docs:** `docs/technical-design.md` (how links are made, what a link shows, one kind of
-  new link for now), `docs/product/capabilities.md` (what C3, C10 and C15 hold),
+  new link for now, how a link's device is recognized and what it may read), `docs/product/capabilities.md` (what C3, C10 and C15 hold),
   `docs/product/ux.md` (join by link).
