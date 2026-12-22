@@ -97,19 +97,14 @@ The private link each participant gets, and keeping it to one device.
   Scenarios: confirm the name; "this isn't me"; a preview opens the link.
 - **A link works on one device** (D10): the first where the person confirms.
   Scenarios: reopen on the same device; install the app after confirming; open
-  on a second device, which is told the link was already used and offered the
-  two ways forward; confirming inside a messaging app's built-in browser, which
+  on a second device, which is told the link was already used and whom to ask;
+  confirming inside a messaging app's built-in browser, which
   is asked to open the link in the real browser first.
-- **Ask for a link for this device.** From the "already used" screen, the
-  person asks the organizers, saying whether they want another device or never
-  opened the link (S7). Scenarios: each reason; organizers see the request.
-- **Another link for another device.** The devices already in keep working.
-  Scenarios: send; it works on the new device only.
-- **A replacement link** when someone else used the link first. The old link
-  and the device that used it stop working. Scenarios: old link says so; the
-  other device is signed out; the new link works.
-- **Organizers see each link's state:** not sent, sent, used, new one asked
-  for. Scenarios: one per state.
+- **A new link replaces the old one.** The old link and the device that used it stop
+  working. It is the only kind of new link (2026-12-22), so there is one device per person
+  at a time. The person asks the organizer for it by message, not in the app (S7).
+  Scenarios: old link says so; the other device is signed out; the new link works.
+- **Organizers see each link's state:** not sent, sent, used. Scenarios: one per state.
 - **Move to an account** (D13, S11). Someone using a link makes an account with
   the email the game has for them, and keeps the game. Their game profile becomes
   the account profile if the account has none. Scenarios: email matches; email
@@ -125,7 +120,8 @@ Creating and running one game, and its phases.
   Scenarios: valid; missing name; past date; "from" above "to"; organizer not
   playing.
 - **The game moves through phases** setup, open, drawn, delivered, and is deleted
-  when its retention period ends. Scenarios: each transition and what starts it.
+  when its retention period ends. No phase is stored: where a game stands follows from its
+  links, its draw and its delivery date. Scenarios: each transition and what starts it.
 - **Change the game's settings.** Name, budget, retention period. Scenarios:
   change each one; participants see the change.
 - **Move the delivery date.** Everyone is told. Moving it later reopens a
@@ -148,8 +144,9 @@ Who is in a game.
 - **Add several people at once** by pasting a list split by commas, semicolons,
   " y " or lines. Emails are left out until C15. The app shows
   who it understood first. Scenarios: as tested in the prototype.
-- **Invite people.** People with an email get it by email; for anyone else the
-  organizer copies the link. Scenarios: email; copy; resend.
+- **Invite people.** The organizer sends each person their link with the phone's share
+  menu, or copies it. With C15, people with an email get it by email. Scenarios: share;
+  copy; resend; email.
 - **Remind people who haven't joined.** Scenarios: some with email, some without.
 - **Dependents and guardians** (D3). A dependent has a name and a guardian, needs
   no invitation, and is never drawn with their guardian. The guardian switches
@@ -294,14 +291,14 @@ Building starts after the technical design and the scaffold.
 |---|---|---|---|
 | C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in. Specs: [accounts](../../openspec/specs/accounts/spec.md), [localization](../../openspec/specs/localization/spec.md) |
 | C2 | `create-game` | games (create, its page, edit details), participants (add, paste, remove), accounts (My games lists games) | An organizer creates a game and adds people, by name only |
-| C3 | `join-by-link` | personal-links (all but moving to an account), participants (invite by copying each link), games (phases) | The organizer sends each person their link, for example by WhatsApp, and people join from it, one device each |
+| C3 | `join-by-link` | personal-links (all but moving to an account), participants (send each person their link), games (who has joined) | The organizer sends each person their link, for example by WhatsApp, and people join from it, one device each |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
 | C5 | `draw-and-reveal` | draw | The draw runs and people see their recipient. The organizer tells everyone |
 | C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |
 | C7 | `guardians` | participants (dependents and guardians) | Someone plays for a child |
 | C8 | `clues` | clues | Givers send anonymous clues |
 | C9 | `co-organizers-and-settings` | games (co-organizers, settings, delivery date) | Running a game together, and changing it |
-| C10 | `participant-accounts` | accounts (profile across games, delete), personal-links (move to an account) | Regular players keep their games in one place |
+| C10 | `participant-accounts` | accounts (profile across games, delete), personal-links (move to an account) | Regular players keep their games in one place, on every device they use |
 | C11 | `dropouts` | dropouts | The game survives someone leaving |
 | C12 | `english` | localization (English), notifications (language) | Everything in English too |
 | C13 | `install-and-reminders` | install, notifications (reminder, limits) | Installing the app, and the last emails |

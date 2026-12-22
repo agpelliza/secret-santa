@@ -1,0 +1,326 @@
+evidence:
+  - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)
+    result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing; a new link asked for with an out-of-date state replaces nothing
+  - what: Opened every state of the prototype at 375 and 320 px wide, and shared a link, made a new one, cancelled and removed someone with the keyboard and the mouse
+    result: 44 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+  - what: Before approval, sent the sign-in form of main's code with scripts turned off, on a production build in a throwaway copy, with each Referrer-Policy (2026-12-22)
+    result: "no-referrer (today): 500, Internal Server Error. same-origin: the form's own answer. Another site gets no referrer with either"
+  - what: Broke each protection on purpose, one at a time, in the local database or a throwaway copy of the code, and ran the tests (2026-12-22)
+    result: "A test failed each time: a used link usable again; the organizer able to use a person's link; any device able to open any page; the games policy open to every account (editing, adding, removing, a new link and marking as sent all got through and were all caught); the links policy open (3 database tests); changes trusting whoever opened the page instead of checking the session (4 browser tests). Replacing requireAccount() with an empty account failed no test, because an empty account reaches no game and the page then asks to sign in. The functions and policies were put back and compared equal"
+  - what: Saw the browser tests of each phase fail before building it
+    result: 27 for joining and the participant's page, 36 for sending, new links and removing, all failing, then passing. The tests in link-failures, link-accessibility and links-log, and the two for dropped connections in game-failures, were written after the code they test
+  - what: Walked the design's Verification list on the built app at phone size, with three browsers and signed in with a real emailed code (2026-12-22)
+    result: "Sent Juan's and Vale's links; Juan confirmed, closed and came back; a third browser was told the link was used and to ask Ana. A new link cut his browser off, the old link stopped working and the new one let him in. Vale's link stopped working once she was removed. Ana was told whose link she had opened, and Instagram's browser got the advice. The database held only ids and hashes: neither the link's code nor the device's secret, in any form"
+  - what: Compared 16 screens with the approved prototype side by side, at 375 and 1280 px wide (2026-12-22)
+    result: They match, apart from the sample data and the illustrations, which are still placeholders
+  - what: Code review, two rounds with the security reviewer in both (2026-12-22)
+    result: "15 findings, 8 of them blocking: 12 fixed and 3 suggestions rejected with a reason. The security reviewer found nothing in either round. The second round's fixes were not reviewed again, since two rounds were the agreed maximum. In the second round the security reviewer ran its setup in the project's folder by mistake, which replaced .env.local and .next, both made by scripts; no tracked file, commit or local database data changed, its checks ran in its own copy, and .env.local was made again"
+  - what: Ran the full gate on the finished code, commit fc977b5 (2026-12-22)
+    result: Every test passes, and every new or changed scenario's test fails on main's code
+learning:
+  - The first full run of the gate found a test that failed 8 times out of 12. The app renews cookies on every page load, so a page still loading put back a cookie the test had just cleared. Tests now sign out on the server, or stop the pages that load on their own.
+  - A test whose setup fails is skipped, not failed, so it proves nothing on main's code. Setup that needs the change belongs inside the test.
+  - Breaking a protection on purpose proves something only if the break is a hole someone could use. Passing an empty account instead of checking the session changed nothing, so the tests passed; trusting whoever opened the page made them fail.
+  - "Next answers notFound() inside a page with an empty page that the browser fills in, so its text isn't there without scripts. A page can't choose its own status either; the proxy can. Tests that wait for the finished page can't see this: turning scripts off can."
+  - A double tap in a test isn't two submits at once, since the button changes between them. Only two submits in the same instant show whether the guard is there.
+  - The browser tests run only the production build, so they can't see what breaks under npm run dev, where React mounts everything twice. Opening each new dialog once with npm run dev finds it.
+findings:
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/tasks.md:3
+    summary: "The change can't be approved until create-game merges, but the plan put that merge after approval"
+    evidence: "harness check: \"games: target spec does not exist\"; with main at create-game's last commit both failures disappear"
+    fix: "Task 1.1 now checks that the merge happened before the approval. create-game is on main since 2026-12-22, and main is merged into this branch"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/games/spec.md:10
+    summary: "Two specs disagree on when a new link is offered, for a link used but never recorded as sent"
+    evidence: "games: \"once their link was sent\"; personal-links: \"sent or used\""
+    fix: "Both say sent or used; scenario used-but-never-marked-as-sent added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/participants/spec.md:3
+    summary: "Nothing says what the organizer sees when sending or making a new link from a page that is out of date, so they can send a dead link with no warning"
+    evidence: "design.md: the message is shared before the server is asked, and the update for a replaced link matches no row"
+    fix: "Each case has an answer and a scenario (replaced, removed, just joined). A new link names the state the organizer saw and replaces nothing if it changed"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:140
+    summary: "\"Copiar link\" inside another app has no behavior for when copying fails"
+    evidence: "The scenario covered only success"
+    fix: "The link is shown to copy by hand; scenario, prototype state and task added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/proposal.md:61
+    summary: "The proposal's privacy statement is not what the design does: activity times are stored, and unused links land in the host's request log"
+    evidence: "proposal.md: \"No new personal data is stored\"; design.md stored sent_at and used_at"
+    fix: "No times are stored, only sent and used. The host's log is listed in the proposal's accepted risks"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:12
+    summary: "The design differs from docs/technical-design.md in more points than it lists"
+    evidence: "Identity gives participants a device session in sessions, read through policies"
+    fix: "The design's context lists the cookie, sessions and the functions, and task 7.1 updates those sections"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/tasks.md:22
+    summary: "The test for a game with only its organizer can't fail first"
+    evidence: "C2's page already says nothing about who joined"
+    fix: "The design says the test first shows the count with one more person"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:47
+    summary: "The cookie's renewal and the options' texts have no scenario"
+    evidence: "No scenario mentioned renewal or the wording beside the buttons"
+    fix: "Scenario back-after-months added; the options' exact texts are in three scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/participants/spec.md:6
+    summary: "Tapping \"Mandar link\" twice can copy the message and mark the link as sent while the share menu is open"
+    evidence: "Web Share refuses a second share during an open one with InvalidStateError, which the design read as a failure"
+    fix: "More taps do nothing while sending; scenario tap-send-twice added"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/games/spec.md:58
+    summary: "Marking a link as sent is missing from the signed-out scenario"
+    evidence: "Task 6.1 tests it there"
+    fix: "Added, with what happens to the message already sent"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:190
+    summary: "A browser that keeps no cookies is told to try again in a few minutes, which can never work"
+    evidence: "The cookie is set only when the link is opened"
+    fix: "It has its own message: open the link again, or use another browser"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/participants/spec.md:36
+    summary: "Nothing says what happens when the phone's connection fails while recording that a link was sent, or while confirming; today the error screen replaces the whole page"
+    evidence: "Reviewer's test page: with the action's request dropped, the page became \"Algo salió mal … Reintentar\""
+    fix: "A dropped connection shows the usual message in place and keeps what is on screen, for sending, confirming, the options and C2's game forms; three scenarios, one helper in the design"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:99
+    summary: "A link that went to the wrong chat can't be replaced if recording it as sent failed"
+    evidence: "A new link wasn't offered for a link never marked as sent"
+    fix: "A new link is always offered; scenario a-link-never-marked-as-sent"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:242
+    summary: "The design says losing LINKS_KEY affects nobody already in, but their link would stop working too"
+    evidence: "The HMAC is checked before the database is asked"
+    fix: "Both passages corrected"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/participants/spec.md:44
+    summary: "The out-of-date messages are wrong when the newer link was already sent or used"
+    evidence: "The row would say \"Ya entró\" and ask to send the link again"
+    fix: "Own text for a newer link already used, with a scenario; the new-link text no longer asks to send it"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/tasks.md:30
+    summary: "Tasks 5.3 and 3.2 write failing tests for behavior that earlier tasks already built"
+    evidence: "5.1 builds what 5.3 tests"
+    fix: "5.3 is folded into 2.1, 5.1 and 5.2, before their code; 3.2 keeps its check that breaks the code"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:48
+    summary: "The id isn't 128 random bits if it is a normal random uuid"
+    evidence: "gen_random_uuid() gives 122"
+    fix: "Says 122"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/games/spec.md:95
+    summary: "\"The connection drops while saving\" ends in the middle of a sentence"
+    evidence: "The file ends with \"and Juan still in his\""
+    fix: "Sentence finished with what a test can see"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/design.md:158
+    summary: "The helper for dropped connections makes \"Sí, soy yo\" and C2's game forms need JavaScript, against an approved decision"
+    evidence: "Wrapped in the browser, the form's action becomes \"javascript:throw…\""
+    fix: "The form keeps its server action and the browser takes over only once scripts load; tried on a production build. The trial also showed that forms sent before the scripts load already fail on main (500, Origin: null from Referrer-Policy: no-referrer): the change sets same-origin, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/games/spec.md:66
+    summary: "If the answer to \"Crear juego\" is lost, trying again creates a second game"
+    evidence: "createGame checks only the limit of 20, and a game can't be deleted yet"
+    fix: "Own message that sends the person to Mis juegos first, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:16
+    summary: "The organizer's screen for a used link has no text of its own"
+    evidence: "\"Si lo usás vos, no le va a servir\" is false once it was used"
+    fix: "Own text, scenario and prototype state"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:188
+    summary: "The error page of the participant's page, and that a message shown by hand counts as sent, have no scenario"
+    evidence: "Only the link's error page had one"
+    fix: "Both added to their scenarios and task 6.2"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/(links)/join/[token]/page.tsx:18"
+    summary: "\"Este link no funciona\" is a blank page until the page's scripts run, or for good if they don't"
+    evidence: "With scripts off, a replaced link answered 404 with no text, also after tapping \"Sí, soy yo\". notFound() inside a page makes Next send an empty page that the browser fills in"
+    fix: "Links and pages that do not work redirect to /join, an ordinary page the proxy marks 404. Tested with scripts off: replaced, removed, made up, a participant's page, and one replaced while its question was open"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/components/FocusHeading.tsx:14"
+    summary: "Focus is lost in five screen changes, because what was used disappears"
+    evidence: "document.activeElement was the body after \"No soy yo\", \"Volver\", \"Sí, soy yo\" when another device was first or the link was replaced, and \"Mandar link\" to someone who just joined"
+    fix: "A link's screens move focus to their heading, and \"Mandar link\" falls back to the person's options. A link replaced meanwhile now opens with a full page load, which starts from the top. All tested"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/components/useFormAction.ts:21"
+    summary: "No test fails if the guard against sending a form twice is removed, and then one game becomes two"
+    evidence: "Without the guard, 39 tests passed, and two submits in the same instant stored two games"
+    fix: "Two tests submit twice in the same instant, for \"Crear juego\" and \"Sí, soy yo\". Both fail without the guard"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/People.tsx:80"
+    summary: "Sending, new links and removing pass values through hidden fields, though none works without scripts"
+    evidence: "Each handler prevents the submit and reads FormData that PersonFields wrote"
+    fix: "None: kept as it is"
+    status: rejected
+    reason: "The approved design makes them forms, as every other change in the app is, and the access tests aim those fields at other games"
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "supabase/migrations/20261222000100_links.sql:51"
+    summary: "use_link takes two statements for what one update can answer"
+    evidence: "A single update gave the same answers in a throwaway Postgres"
+    fix: "None: kept as it is"
+    status: rejected
+    reason: "The approved design says one update decides, and with two statements a repeated confirmation writes nothing"
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/components/MessageScreen.tsx:7"
+    summary: "MessageScreen repeats the layout of the not-found page"
+    evidence: "src/app/not-found.tsx has the same structure"
+    fix: "None: kept as it is"
+    status: rejected
+    reason: "Sharing it would change the illustration and text of a screen approved with C2"
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/(links)/join/[token]/Confirm.tsx:63"
+    summary: "The field to copy by hand is written twice"
+    evidence: "Confirm.tsx and People.tsx have the same label and read-only textarea"
+    fix: "One CopyField component"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/e2e/send-links.spec.ts:7"
+    summary: "Test helpers are copied between the new specs"
+    evidence: "row, the rights to take away and Instagram's name appeared in two files each"
+    fix: "Moved to tests/support"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/PersonOptions.tsx:28"
+    summary: "With npm run dev, a person's options close as soon as they open"
+    evidence: "React opens, closes and opens a component again in development, and the close event reached onClose. The browser tests only run the production build"
+    fix: "A close event is ignored while the dialog is open. Checked under next dev, before and after: open, make a new link, Escape, remove"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/PersonOptions.tsx:33"
+    summary: "When making a new link or removing someone fails, focus is lost"
+    evidence: "document.activeElement was the body with each right taken away, and with a dropped connection"
+    fix: "The dialog closes before it leaves the page, which gives focus back to the options button. Both failure tests check it"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/People.tsx:174"
+    summary: "No test fails if the rule that hides the \"sent\" news once the person joined is removed"
+    evidence: "29 tests passed without it"
+    fix: "The test checks that the row has no status. It fails without the rule"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/[id]/People.tsx:40"
+    summary: "People has 12 branches; the default limit is 10"
+    evidence: "Counted by the reviewer with a script. This project sets no limits and no gate measures them"
+    fix: "Who has joined is a component of its own"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/proxy.ts:10"
+    summary: "proxy() has 12 branches; the default limit is 10"
+    evidence: "Same count"
+    fix: "The device cookie has a function of its own"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/actions.ts:78"
+    summary: "markSent and newLink name their answer type by referring to themselves"
+    evidence: "Every other action uses a named type"
+    fix: "SentAnswer and NewLinkAnswer"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/server/links.ts:37"
+    summary: "ParticipantGame writes out the fields of Person again"
+    evidence: "The same four fields are in src/server/games.ts"
+    fix: "It uses Person without its link"
+    status: fixed

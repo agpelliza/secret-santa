@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C3: entrar con un link</title>
+<!--
+  Throwaway prototype for the join-by-link change. Not app code: no server, nothing is sent or
+  saved. Every screen and state is listed on the left; the phone can also be used directly.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+
+  /* From create-game */
+  .hdr .title { overflow-wrap: anywhere; line-height: 1.2; }
+  .field textarea { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 140px; width: 100%; font-size: 17px; background: #fff; resize: vertical; }
+  .field textarea[aria-invalid=true] { border-color: var(--error); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two .field label { font-weight: 400; color: var(--muted); }
+  fieldset .err { margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+  .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
+  .card { display: grid; gap: 4px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card b { overflow-wrap: anywhere; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .people { list-style: none; margin: 0; padding: 0; }
+  .people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .people .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 4px; }
+  .hdr .link { padding: 0 8px; }
+
+  /* New in this change */
+  .people .grow { display: grid; }
+  .people .link { white-space: nowrap; flex: none; }
+  .people .said { font-size: 14px; color: var(--ok); font-weight: 600; }
+  .people .said.stop { color: var(--error); }
+  .people .said:empty { display: none; }
+  .message { width: 100%; min-height: 96px; margin-top: 6px; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 10px; font-size: 14px; }
+  .people .message { min-height: 150px; }
+  .next { background: var(--accent-soft); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+  .choice { display: grid; gap: 4px; }
+  .fake { background: #ececf1; border-radius: 20px 20px 0 0; padding: 16px; display: grid; gap: 10px; }
+  .fake pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: 14px/1.4 inherit; background: #fff; border-radius: 10px; padding: 10px; }
+  .fake .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fake .apps button { min-height: 48px; border: 0; border-radius: 10px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C3 · Entrar con un link</h1>
+    <p>Prototipo descartable. Elegí una pantalla, o empezá por «Nadie recibió su link» y usá el teléfono directamente. En «Computadora», mandar un link copia el mensaje.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.";
+const LONG = "Maximiliano Bartolomé Fernández Etchever";
+const DATE = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.now() + 30 * 864e5));
+/* link: none (not sent) | sent | in (used) */
+const p = (name, link = "none", o = {}) => ({ name, link, v: 1, ...o });
+const game = (people, o = {}) => ({ name: "Navidad en familia", plays: true, people, ...o });
+const MIX = () => [p("Juan"), p("Vale", "sent"), p("Pedro", "in")];
+const S = { size: "phone" };
+
+const STATES = [
+  ["Mandar los links (Ana, que organiza)", [
+    ["g-none", "Nadie recibió su link", { screen: "game", game: game([p("Juan"), p("Vale"), p("Pedro")]) }],
+    ["g-mix", "Un link en cada estado", { screen: "game", game: game(MIX()) }],
+    ["g-all", "Ya entraron todas", { screen: "game", game: game([p("Juan", "in"), p("Vale", "in")]) }],
+    ["g-alone", "Sin nadie más", { screen: "game", game: game([]) }],
+    ["g-share", "Menú para compartir del teléfono", { screen: "game", game: game(MIX()), share: 0 }],
+    ["g-shared", "Link compartido", { screen: "game", game: game([p("Juan", "sent", { said: "Anotamos que le mandaste el link." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-copied", "Mensaje copiado", { screen: "game", game: game([p("Juan", "sent", { said: "Copiamos el mensaje para Juan. Pegalo donde quieras mandárselo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-manual", "No se pudo compartir ni copiar", { screen: "game", game: game([p("Juan", "sent", { manual: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-sent-oops", "No se pudo anotar que se mandó", { screen: "game", game: game([p("Juan", "none", { said: OOPS, stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-stale", "El link mandado ya no servía", { screen: "game", game: game([p("Juan", "none", { said: "El link que mandaste ya no funciona, porque hay uno más nuevo. Mandáselo de nuevo.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-stale-in", "El link mandado no servía, pero ya entró", { screen: "game", game: game([p("Juan", "in", { said: "El link que mandaste no funciona, pero Juan ya entró con uno más nuevo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-dropped", "Sin conexión después de mandar", { screen: "game", game: game([p("Juan", "none", { said: OOPS, stop: true, manual: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-gone", "Se mandó a alguien ya quitado", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), notice: "Juan ya no está en el juego. El link que mandaste no funciona." }],
+    ["g-long", "Muchas personas y nombres largos", { screen: "game", game: game([p(LONG), p(LONG.replace("Max", "Mix"), "sent"), p("M".repeat(40), "in"), ...Array.from({ length: 12 }, (_, i) => p(`Persona ${i + 1}`, ["none", "sent", "in"][i % 3]))]) }],
+  ]],
+  ["Las opciones de una persona", [
+    ["o-none", "Su link no se mandó", { screen: "game", game: game(MIX()), options: 0 }],
+    ["o-sent", "Todavía no entró", { screen: "game", game: game(MIX()), options: 1 }],
+    ["o-in", "Ya entró", { screen: "game", game: game(MIX()), options: 2 }],
+    ["o-busy", "Haciendo un link nuevo (cargando)", { screen: "game", game: game(MIX()), options: 2, busy: "newLink" }],
+    ["o-busy2", "Quitando (cargando)", { screen: "game", game: game(MIX()), options: 2, busy: "remove" }],
+    ["o-new", "Link nuevo hecho", { screen: "game", game: game([p("Juan"), p("Vale", "sent"), p("Pedro", "none", { said: "Hicimos un link nuevo para Pedro. Mandáselo." })]) }],
+    ["o-joined", "Entró mientras tanto", { screen: "game", game: game([p("Juan", "in", { said: "Juan entró mientras tanto. Si igual querés hacerle un link nuevo, volvé a abrir sus opciones.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["o-already", "Ya tenía un link nuevo", { screen: "game", game: game([p("Juan", "none", { said: "Juan ya tiene un link más nuevo que el que veías." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["o-oops", "No se pudo hacer el link nuevo, o quitar", { screen: "game", game: game(MIX()), notice: OOPS }],
+    ["o-removed", "Persona quitada", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), ok: "Quitamos a Juan." }],
+  ]],
+  ["Abrir el link (Juan)", [
+    ["l-ask", "¿Sos Juan?", { screen: "ask" }],
+    ["l-app", "Abierto adentro de otra app", { screen: "ask", inApp: true }],
+    ["l-app-copied", "Adentro de otra app, link copiado", { screen: "ask", inApp: true, copied: true }],
+    ["l-app-manual", "Adentro de otra app, no se pudo copiar", { screen: "ask", inApp: true, manual: true }],
+    ["l-busy", "Entrando (cargando)", { screen: "ask", busy: "yes" }],
+    ["l-oops", "No se pudo entrar", { screen: "ask", notice: OOPS }],
+    ["l-nocookie", "El navegador no guarda nada", { screen: "ask", notice: "No pudimos guardar tu lugar en este navegador. Volvé a abrir el link, o abrilo en otro navegador." }],
+    ["l-long", "Nombres largos", { screen: "ask", name: LONG, org: LONG, gameName: "El amigo invisible de toda la familia Fernández de Villa Cre" }],
+    ["l-no", "No soy yo", { screen: "notme" }],
+    ["l-org", "Lo abre quien organiza", { screen: "organizer" }],
+    ["l-org-used", "Lo abre quien organiza, ya usado", { screen: "organizer", used: true }],
+    ["l-used", "Ya se usó en otro dispositivo", { screen: "used" }],
+    ["l-dead", "No funciona", { screen: "dead" }],
+    ["l-error", "Algo salió mal al abrir el link", { screen: "oops" }],
+  ]],
+  ["Crear un juego (Ana)", [
+    ["c-dropped", "Sin conexión al crear", { screen: "create" }],
+  ]],
+  ["La página de quien participa (Juan)", [
+    ["p-first", "Recién entrado", { screen: "play", game: game([p("Juan"), p("Vale")]), joined: true }],
+    ["p", "Al volver", { screen: "play", game: game([p("Juan"), p("Vale")]) }],
+    ["p-noplay", "Quien organiza no juega, sin presupuesto", { screen: "play", game: game([p("Juan"), p("Vale"), p("Pedro")], { plays: false, nobudget: true }) }],
+    ["p-changed", "El juego cambió", { screen: "play", game: game([p("Juan"), p("Vale"), p("Pedro")]) }],
+    ["p-long", "Nombres largos", { screen: "play", game: game([p("Juan"), p(LONG), p("M".repeat(40))], { name: "El amigo invisible de toda la familia Fernández de Villa Cre" }) }],
+  ]],
+];
+
+/* ---------- words ---------- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const persons = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
+const STAND = { none: "Falta mandarle el link", sent: "Todavía no entró", in: "Ya entró" };
+const url = (x) => `https://amigoinvisible.example/join/${x.name.length}Qx7vK2mR9tYc4LwZ0sHbN8eFjU3aGdP5iT1oXq6Vy${x.v}`;
+const message = (x) => `Hola, ${x.name}. Ana te invitó a jugar al amigo invisible en «${S.game.name}». Este link es solo para vos, no lo reenvíes: ${url(x)}`;
+const joined = (g) => { const all = g.people.length, n = g.people.filter((x) => x.link === "in").length;
+  return !all ? "" : !n ? "Todavía no entró nadie." : n === all ? "Ya entraron todas las personas." : `${n === 1 ? "Ya entró" : "Ya entraron"} ${n} de ${persons(all)}.`; };
+
+/* ---------- pieces ---------- */
+const clear = () => { const { size } = S; for (const k of Object.keys(S)) if (k !== "game") delete S[k]; S.size = size; };
+const busy = (k, label, idle) => (S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`);
+const av = (name) => `<span class="av" aria-hidden="true">${esc([...name][0])}</span>`;
+const header = (title, { back, right = "", main = true } = {}) => `<header class="hdr">${back ? `<button class="ib" aria-label="Volver">←</button>` : ""}
+  ${main ? `<h1 class="title" tabindex="-1">${esc(title)}</h1>` : `<p class="title">${esc(title)}</p>`}${right}</header>`;
+const notes = () => `${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}${S.ok ? `<p class="note ok" role="status">${esc(S.ok)}</p>` : ""}`;
+const facts = (g) => `<div class="facts"><p>Entrega: ${DATE}</p>${g.nobudget ? "" : "<p>Presupuesto: de $ 15.000 a $ 25.000</p>"}</div>`;
+const playing = (g) => { const n = g.people.length + (g.plays ? 1 : 0); return [n, `${n === 1 ? "Juega" : "Juegan"} ${persons(n)}`]; };
+const brand = `<span class="brand">Amigo invisible</span>`;
+const art = (what) => `<div class="art" aria-hidden="true" style="height:120px">Ilustración: ${what}</div>`;
+
+function options(i) {
+  const x = S.game.people[i], n = esc(x.name);
+  return `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="who">
+    <h2 class="big" id="who" tabindex="-1" style="overflow-wrap:anywhere">${n}</h2><p class="muted">${STAND[x.link]}</p>
+    <div class="choice"><button class="btn ghost" data-act="newLink" data-i="${i}" ${busy("newLink", "Haciendo el link…", "Hacer un link nuevo")}</button>
+      <p class="muted">${x.link === "in" ? "El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta." : "El link de antes deja de funcionar."}</p></div>
+    <div class="choice"><button class="btn danger" data-act="remove" data-i="${i}" ${busy("remove", "Quitando…", "Quitar del juego")}</button>
+      <p class="muted">Se borra su nombre y su link deja de funcionar.</p></div>
+    <button class="btn ghost" data-act="cancel" data-i="${i}">Cancelar</button></div></div>`;
+}
+const share = (i) => `<div class="dialog-back"><div class="fake" role="dialog" aria-label="Menú del teléfono (dibujado)"><p class="muted">Este menú es del teléfono, no de la app.</p>
+  <pre>${esc(message(S.game.people[i]))}</pre><div class="apps">${["WhatsApp", "Mensajes", "Telegram"].map((a) => `<button data-act="shared" data-i="${i}">${a}</button>`).join("")}</div>
+  <button class="btn ghost" data-act="closeShare" data-i="${i}">Cerrar</button></div></div>`;
+
+const V = {
+  game: () => { const g = S.game, [n, text] = playing(g);
+    return `${header(g.name, { back: true, right: `<button class="link">Editar</button>` })}<main>${notes()}${facts(g)}
+    <div class="facts"><h2 class="big" id="count" tabindex="-1">${text}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}${joined(g) ? `<p class="muted">${joined(g)}</p>` : ""}</div>
+    <ul class="people"><li>${av("Ana")}<span class="grow"><b>Ana (vos)</b><span class="muted">${g.plays ? "Organizás y jugás" : "Organizás, no jugás"}</span></span></li>
+      ${g.people.map((x, i) => `<li style="flex-wrap:wrap">${av(x.name)}<span class="grow"><b>${esc(x.name)}</b><span class="muted">${STAND[x.link]}</span></span>
+        ${x.link === "in" ? "" : `<button class="link" data-act="send" data-i="${i}" aria-label="Mandar link a ${esc(x.name)}">Mandar link</button>`}
+        <button class="ib" data-act="options" data-i="${i}" aria-label="Opciones de ${esc(x.name)}">⋯</button>
+        <span class="said ${x.stop ? "stop" : ""}" role="${x.stop ? "alert" : "status"}" style="flex-basis:100%">${esc(x.said ?? "")}</span>
+        ${x.manual ? `<label class="field" style="flex-basis:100%"><span class="muted">Copiá este mensaje y mandáselo a ${esc(x.name)}:</span><textarea class="message" readonly>${esc(message(x))}</textarea></label>` : ""}</li>`).join("")}</ul>
+    <div class="push"></div><button class="btn">Agregar personas</button></main>
+    ${S.options !== undefined ? options(S.options) : ""}${S.share !== undefined ? share(S.share) : ""}`; },
+
+  ask: () => `<main>${brand}${art("un regalo con etiqueta")}${notes()}
+    <h1 class="huge" tabindex="-1" style="overflow-wrap:anywhere">¿Sos ${esc(S.name ?? "Juan")}?</h1>
+    <p style="overflow-wrap:anywhere">${esc(S.org ?? "Ana")} te invitó a jugar al amigo invisible en «${esc(S.gameName ?? "Navidad en familia")}».</p>
+    <p class="muted">Tu link va a funcionar solo en este dispositivo. Entrá desde el que usás siempre.</p>
+    ${S.inApp ? `<div class="note"><p>Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.</p><button class="link" data-act="copyLink">Copiar link</button><p role="status">${S.copied ? "Copiamos el link. Pegalo en Chrome o Safari." : ""}</p>${S.manual ? `<label class="field"><span>Copiá este link y abrilo en Chrome o Safari:</span><textarea class="message" readonly>${url({ name: "Juan", v: 1 })}</textarea></label>` : ""}</div>` : ""}
+    <div class="push"></div><button class="btn" data-act="yes" ${busy("yes", "Entrando…", "Sí, soy yo")}</button>
+    <button class="btn ghost" data-act="no">No soy yo</button></main>`,
+
+  notme: () => `<main>${brand}${art("un regalo con etiqueta")}<h1 class="big" tabindex="-1">Este link es de Juan</h1><p>Pedile el tuyo a Ana.</p>
+    <div class="push"></div><button class="btn ghost" data-act="ask">Volver</button></main>`,
+  organizer: () => `<main>${brand}${art("un regalo con etiqueta")}<h1 class="big" tabindex="-1">Este link es para Juan</h1><p>${S.used ? "Ya se usó para entrar. Si no fue Juan, hacele un link nuevo desde el juego." : "Si lo usás vos, no le va a servir."}</p>
+    <div class="push"></div><button class="btn" data-act="game">Volver al juego</button></main>`,
+  used: () => `<main>${brand}${art("un candado")}<h1 class="big" tabindex="-1">Este link ya se usó en otro dispositivo</h1>
+    <p>Cada link funciona en un solo dispositivo, para cuidar el secreto. Si querés entrar desde este, o si no fuiste vos, pedile a Ana un link nuevo.</p></main>`,
+  dead: () => `<main>${brand}${art("un moño desatado")}<h1 class="big" tabindex="-1">Este link no funciona</h1>
+    <p>Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.</p></main>`,
+  create: () => `${header("Crear un juego", { back: true })}<main><p class="note stop" role="alert">No sabemos si el juego se creó. Fijate en Mis juegos antes de probar de nuevo.</p>
+    <div class="field"><label for="g">Nombre del juego</label><input id="g" value="Navidad en familia"></div><p class="muted">(El resto del formulario, como en C2, con lo que ya se escribió.)</p>
+    <div class="push"></div><button class="btn">Crear juego</button></main>`,
+  oops: () => `${header("Amigo invisible", { main: false })}<main><div class="empty">${art("un moño desatado")}
+      <h1 class="big" tabindex="-1">Algo salió mal</h1><p class="muted">Probá de nuevo en unos minutos.</p></div>
+    <div class="push"></div><button class="btn" data-act="ask">Reintentar</button></main>`,
+
+  play: () => { const g = S.game;
+    return `${header(g.name)}<main>${S.joined ? `<p class="note ok" role="status">¡Listo, ya estás en el juego!</p>` : ""}
+    <div class="next"><b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p></div>${facts(g)}
+    <h2 class="big">${playing(g)[1]}</h2>
+    <ul class="people"><li>${av("Ana")}<span class="grow"><b>Ana</b><span class="muted">${g.plays ? "Organiza" : "Organiza, no juega"}</span></span></li>
+      ${g.people.map((x) => `<li>${av(x.name)}<span class="grow"><b>${esc(x.name)}${x.name === "Juan" ? " (vos)" : ""}</b></span></li>`).join("")}</ul></main>`; },
+};
+
+function render(focus = true) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (focus) (dev.querySelector("[role=dialog] [tabindex='-1']") || dev.querySelector("h1"))?.focus();
+}
+
+document.getElementById("states").innerHTML = STATES.map(([group, items]) => `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+const said = (i, text) => { const x = S.game.people[i]; Object.assign(x, { said: text, stop: false, manual: false }); };
+const at = (act, i) => document.querySelector(`#device [data-act="${act}"][data-i="${i}"]`);
+const ACTS = {
+  send: (i) => { S.screen = "game"; if (S.size === "phone") { S.share = i; return; } S.game.people[i].link = "sent"; said(i, `Copiamos el mensaje para ${S.game.people[i].name}. Pegalo donde quieras mandárselo.`); return () => at("send", i); },
+  shared: (i) => { S.screen = "game"; S.game.people[i].link = "sent"; said(i, "Anotamos que le mandaste el link."); return () => at("send", i); },
+  closeShare: (i) => { S.screen = "game"; return () => at("send", i); },
+  options: (i) => { S.screen = "game"; S.options = i; },
+  cancel: (i) => { S.screen = "game"; return () => at("options", i); },
+  newLink: (i) => { S.screen = "game"; const x = S.game.people[i]; x.link = "none"; x.v++; said(i, `Hicimos un link nuevo para ${x.name}. Mandáselo.`); return () => at("send", i); },
+  remove: (i) => { S.screen = "game"; S.ok = `Quitamos a ${S.game.people[i].name}.`; S.game.people.splice(i, 1); return () => document.getElementById("count"); },
+  game: () => { S.screen = "game"; S.game = game(MIX()); },
+  ask: () => { S.screen = "ask"; }, no: () => { S.screen = "notme"; },
+  yes: () => { S.screen = "play"; S.game = game([p("Juan"), p("Vale")]); S.joined = true; },
+  copyLink: () => { S.screen = "ask"; S.inApp = true; S.copied = true; return () => document.querySelector("[data-act=copyLink]"); },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    clear(); Object.assign(S, structuredClone(st), { current: b.dataset.state }); return render();
+  }
+  if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
+  clear(); const focus = ACTS[b.dataset.act](+b.dataset.i); render(!focus); focus?.()?.focus();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelector("#device [data-act=cancel], #device [data-act=closeShare]")?.click(); });
+
+clear(); Object.assign(S, structuredClone(STATES[0][1][0][2]), { current: "g-none" }); render(false);
+</script>
+</body>
+</html>

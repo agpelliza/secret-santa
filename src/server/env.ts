@@ -20,5 +20,12 @@ export function limitsKey(): Buffer | null {
   return key.length >= 32 ? key : null;
 }
 
+/** The key that makes and checks people's links. Changing it stops every link sent so far. */
+export function linksKey(): Buffer {
+  const key = Buffer.from(required("LINKS_KEY"), "base64url");
+  if (key.length < 32) throw new Error("LINKS_KEY is shorter than 32 bytes");
+  return key;
+}
+
 /** Whether to read the client's address from x-real-ip (set on Vercel and in tests). */
 export const trustProxyHeaders = () => process.env.TRUST_PROXY_HEADERS === "1";

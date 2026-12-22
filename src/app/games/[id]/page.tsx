@@ -1,9 +1,10 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/Button";
+import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
 import { PEOPLE_MAX } from "@/domain/names";
-import { inWords, pesos } from "@/i18n/format";
-import { People } from "./People";
+import { linkToken } from "@/server/link-token";
+import { People, type Person } from "./People";
 import { requireGame } from "./requireGame";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -12,19 +13,17 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> };
 export default async function GamePage({ params, searchParams }: Props) {
   const game = await requireGame(params);
   const t = await getTranslations("game");
-  const format = await getFormatter();
-  const { budgetMin: from, budgetMax: to } = game;
+  // The browser needs each unused link before the tap: it may share or copy only right after one.
+  const people = game.people.map((person): Person => ({
+    ...person,
+    link: person.link && { ...person.link, path: person.link.used ? null : `/join/${linkToken(person.link.id)}` },
+  }));
   return (
     <div className="screen">
       <Header title={game.name} main back={{ label: t("back"), href: "/games" }} action={{ label: t("edit"), href: `/games/${game.id}/edit` }} />
       <main>
-        <People game={game.id} people={game.people} notice={await addedNotice(await searchParams)}>
-          <div className="facts">
-            <p>{t("delivery", { date: inWords(format, game.date) })}</p>
-            {from !== null && to !== null ? <p>{t("budgetBoth", { from: pesos(format, from), to: pesos(format, to) })}</p>
-              : from !== null ? <p>{t("budgetFrom", { from: pesos(format, from) })}</p>
-              : to !== null ? <p>{t("budgetTo", { to: pesos(format, to) })}</p> : null}
-          </div>
+        <People game={{ id: game.id, name: game.name }} people={people} notice={await addedNotice(await searchParams)}>
+          <GameFacts game={game} />
         </People>
         <div className="push" />
         <ButtonLink href={`/games/${game.id}/people/new`}>{t("add")}</ButtonLink>

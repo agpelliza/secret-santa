@@ -33,7 +33,7 @@ document, this document wins.
 | Entry | Who | Lands on |
 |---|---|---|
 | Public home page | Anyone | What it is, and "Crear un juego". Also the sign-in. |
-| Personal link | A participant | Their game, directly. The first time, they confirm their name and pick a language. |
+| Personal link | A participant | Their game, directly. The first time, they confirm their name. Picking a language comes with C12. |
 | Invite email | A participant | The same as the personal link, plus an offer to make an account. |
 | Sign in (email, then code) | Anyone with an account | My games |
 | Installed app (PWA) | Anyone who installed it | My games, or their game if they only use a link |
@@ -84,8 +84,8 @@ the main action change.
 
 | Phase | Starts when | Organizers' main action | Participants' main action |
 |---|---|---|---|
-| Setup | The game is created | Add people and share invites | (Not invited yet) |
-| Open | The first invite goes out | Chase people who haven't joined, then run the draw | Join. Optionally write a profile, add wishes, set exclusions |
+| Setup | The game is created | Add people and send their links | (Not invited yet) |
+| Open | The first link is sent | Chase people who haven't joined, then run the draw | Join. Optionally write a profile, add wishes, set exclusions |
 | Drawn | The draw runs | Handle dropouts, extend the date if needed | Reveal your recipient, read their profile and wishes, send clues |
 | Delivered | The delivery date passes | Nothing; the game can be reopened by extending the date | Nothing; optionally say "thanks" (*Proposed*) |
 | Archived | Shortly after delivery (*Proposed*) | Read only | Read only |
@@ -99,12 +99,16 @@ These are outlines, not screens. The specs turn each one into scenarios.
    delivery date and an optional budget range. It opens the game's page. From there
    they add people, as names, one at a time or by pasting a list split by commas or
    lines (the app shows who it understood before adding anyone). Later changes add to
-   it: copying each personal link and the Open phase (C3), dependents and their
-   guardians (C7), and emails (C15).
+   it: dependents and their guardians (C7), and emails (C15).
+   **Send the links.** Each person's row has "Mandar link", which opens the phone's
+   share menu or copies a ready message, and says whether they have joined. A person's
+   options hold a new link, when the old one was used by someone else or lost, and
+   removing them.
 2. **Join by link (participant).** One tap from the link, confirm their name,
-   and they're in. Home suggests a short profile, which is optional. The app
-   offers an account
-   once, without blocking.
+   and they're in: they see the game and who is in it. The link then works only on that
+   device; anywhere else it says so and names the organizer, who can send a new one.
+   Later, Home suggests a short profile, which is optional (C4), and the app offers an
+   account once, without blocking (C10).
 3. **Join by account.** Enter email, then enter the code, and the person is in
    My games with the invite waiting.
 4. **The draw (organizer).** Home shows how many people have joined. "Sortear"
@@ -172,7 +176,7 @@ column is what the prototype does today, so it can be tried; it isn't a decision
 | S4 | In a partial redraw, may the organizer know who is affected by the dropout? | No. The app includes them without saying who, because it would reveal a pair. |
 | S5 | What happens to clues already sent when someone's recipient changes? | The old recipient keeps them; the new one starts with none. |
 | S6 | Can someone whose link has no email attached make an account with any email? | Yes. D13 only covers people whose email the game already has. |
-| S7 | What does asking for a new link send, and to whom? | An email and a notice on Home for the organizer, who sends the new link. |
+| S7 | What does asking for a new link send, and to whom? | An email and a notice on Home for the organizer, who sends the new link. Decided (2026-12-22, C3): nothing in the app for now; the person writes to the organizer. |
 | S8 | Can a recipient reply to a clue? | No. |
 | S9 | What happens to a dependent whose guardian leaves? | Not handled: a guardian can't be dropped. |
 | S10 | What if the organizer leaves after the draw? | Not handled: the organizer can't be dropped. |

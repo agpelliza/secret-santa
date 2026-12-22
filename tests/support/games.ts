@@ -38,6 +38,9 @@ export async function gameOf(accountId: string, { name = "Navidad en familia", d
   if (people.length) {
     await db()`insert into app.members (game_id, name) select ${id}::uuid, name from unnest(${people}::text[]) with ordinality as p (name, n) order by n`;
   }
+  // On main's code, where these tests must fail for the right reason, there are no links.
+  const [links] = await db()`select to_regclass('app.links') is not null as there`;
+  if (links!.there) await db()`insert into app.links (member_id) select id from app.members where game_id = ${id}::uuid and not organizer`;
   return id;
 }
 
@@ -57,6 +60,21 @@ export const signOutElsewhere = (accountId: string) => db()`delete from app.sess
 
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const people = (page: Page) => page.getByRole("listitem");
+/** One person's row in a game's list. */
+export const row = (page: Page, name: string) => people(page).filter({ has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) });
+
+/** Opens a person's options on a game's page. */
+export const options = (page: Page, name: string) => page.getByRole("button", { name: `Opciones de ${name}` }).click({ timeout: 5000 });
+
+/** Removes a person through their options. */
+export async function removeSomeone(page: Page, name: string) {
+  await options(page, name);
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click({ timeout: 5000 });
+}
+
+/** Puts a value in every hidden field with a name, as a request made by hand would. */
+export const aim = (page: Page, field: string, value: string) =>
+  page.locator(`input[type=hidden][name=${field}]`).evaluateAll((fields, to) => fields.forEach((input) => { (input as HTMLInputElement).value = to; }), value);
 
 /** Opens a page and checks its main heading, which fails quickly where the page doesn't exist. */
 export async function open(page: Page, path: string, title: string) {
@@ -81,4 +99,11 @@ export async function expectError(page: Page, label: string, text: string) {
   const field = page.getByLabel(label);
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toHaveAccessibleDescription(new RegExp(text.replace(/[.?]/g, "\\$&")));
+}
+
+/** Sends the page's form twice in the same instant, before the page can show the first is on its way. */
+export async function submitTwice(page: Page) {
+  // The page's scripts are what hold the second one back.
+  await page.waitForLoadState("networkidle");
+  await page.locator("main form").evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
 }

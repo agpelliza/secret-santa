@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Notice } from "@/components/Notice";
-import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
+import { SubmitButton } from "@/components/SubmitButton";
 import { useFocusOnError } from "@/components/useFocusOnError";
+import { useFormAction } from "@/components/useFormAction";
+import { textIn } from "@/domain/game-form";
 import { checkList, isListTooLong, type ListProblem } from "@/domain/names";
 import { add, type AddState } from "../../../actions";
 
@@ -25,8 +27,7 @@ const PAUSE_MS = 300;
 export function AddPeople({ game, taken }: { game: string; taken: string[] }) {
   const t = useTranslations("people");
   const format = useFormatter();
-  const [state, send, pending] = useActionState<AddState, FormData>(add, { list: "", error: null });
-  const once = useSubmitOnce(pending);
+  const { state, pending, form: sending } = useFormAction<AddState>(add, { list: "", error: null }, (sent) => ({ list: textIn(sent, "list"), error: null, failed: true }));
   const field = useRef<HTMLTextAreaElement>(null);
   const [typed, setTyped] = useState("");
   const [list, setList] = useState("");
@@ -54,13 +55,13 @@ export function AddPeople({ game, taken }: { game: string; taken: string[] }) {
       return setTooLong({});
     }
     setTooLong(null);
-    once(event);
+    sending.onSubmit(event);
   }
 
   return (
     <>
       {state.failed && !tooLong ? <Notice tone="stop">{t("failed")}</Notice> : null}
-      <form id="people-form" className="form" ref={form} action={send} onSubmit={submit} noValidate>
+      <form id="people-form" className="form" ref={form} action={sending.action} onSubmit={submit} noValidate>
         <input type="hidden" name="game" value={game} />
         <div className="field">
           <label htmlFor="list">{t("label")}</label>

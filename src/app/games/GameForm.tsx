@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Notice } from "@/components/Notice";
-import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
+import { SubmitButton } from "@/components/SubmitButton";
 import { TextField } from "@/components/TextField";
 import { useFocusOnError } from "@/components/useFocusOnError";
-import { TYPED_MAX, type FieldErrors, type Typed } from "@/domain/game-form";
+import { useFormAction } from "@/components/useFormAction";
+import { TYPED_MAX, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { GameFormState } from "./actions";
 
 /** The gameForm message for each problem a field can have. */
@@ -32,8 +32,9 @@ type Props = {
  */
 export function GameForm({ game, action, typed, dates, submit }: Props) {
   const t = useTranslations("gameForm");
-  const [state, send, pending] = useActionState(action, { typed, errors: {}, notice: null });
-  const once = useSubmitOnce(pending);
+  // A game may have been created although its answer was lost, and trying again would create another.
+  const { state, pending, form: sending } = useFormAction<GameFormState>(action, { typed, errors: {}, notice: null },
+    (sent) => ({ typed: typedIn(sent), errors: {}, notice: game ? "failed" : "unsure" }));
   const form = useFocusOnError(state);
   const { errors } = state;
   const budgetError = errors.budget && t(errorKey.budget[errors.budget]);
@@ -48,7 +49,7 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
   return (
     <>
       {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
-      <form id="game-form" className="form" ref={form} action={send} onSubmit={once} noValidate>
+      <form id="game-form" className="form" ref={form} {...sending} noValidate>
         {game ? <input type="hidden" name="game" value={game} /> : null}
         <TextField id="name" name="name" label={t("name")} autoComplete="off" maxLength={TYPED_MAX} readOnly={pending} defaultValue={state.typed.name}
           error={errors.name && t(errorKey.name[errors.name])} />

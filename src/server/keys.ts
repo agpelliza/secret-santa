@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
-/** HMAC-SHA256 of a value with the limits key: a leaked table gives away neither emails nor addresses. */
+/** HMAC-SHA256 of a value with a server key, so a leaked table alone gives away neither emails, addresses nor links. */
 export function keyedHash(key: Buffer, value: string): Buffer {
   return createHmac("sha256", key).update(value, "utf8").digest();
 }

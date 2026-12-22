@@ -5,15 +5,15 @@ import type { TransactionSql } from "postgres";
 import { readGameForm, type FieldErrors, type GameValues, type Typed } from "@/domain/game-form";
 import { checkList, tidyName, type ListCheck } from "@/domain/names";
 import { withAccount } from "./db";
+import { isId } from "./ids";
 
 export const GAMES_MAX = 20;
 
 export type GameSummary = { id: string; name: string; date: string };
-export type Person = { id: string; name: string; organizer: boolean; plays: boolean };
+/** Where a person's link stands. */
+export type Link = { id: string; sent: boolean; used: boolean };
+export type Person = { id: string; name: string; organizer: boolean; plays: boolean; link: Link | null };
 export type Game = GameSummary & { budgetMin: number | null; budgetMax: number | null; people: Person[] };
-
-/** Whether a text from an address or a form can be an id at all. */
-export const isId = (text: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text);
 
 /** The games an account organizes: from today on, the nearest first; then the past ones, the latest first. */
 export function listGames(accountId: string, today: string): Promise<GameSummary[]> {
@@ -36,7 +36,10 @@ export async function findGame(accountId: string, id: string): Promise<Game | nu
 }
 
 const peopleIn = (tx: TransactionSql, gameId: string) => tx<Person[]>`
-  select id, name, organizer, plays from app.members where game_id = ${gameId}::uuid order by organizer desc, position`;
+  select m.id, m.name, m.organizer, m.plays,
+         case when l.id is not null then json_build_object('id', l.id, 'sent', l.sent, 'used', l.used) end as link
+  from app.members m left join app.links l on l.member_id = m.id
+  where m.game_id = ${gameId}::uuid order by m.organizer desc, m.position`;
 
 /** Creates a game with its organizer in it, and returns its id, or null if the account has too many. */
 export function createGame(accountId: string, values: GameValues): Promise<string | null> {
@@ -96,6 +99,7 @@ export const addPeople = (accountId: string, id: string, list: string) =>
       on conflict do nothing returning id`;
     // Postgres has the last word on which names are the same.
     if (!added.length) return { ok: false, error: "repeated" };
+    await tx`insert into app.links (member_id) select id from unnest(${added.map((person) => person.id as string)}::uuid[]) as added (id)`;
     return { ok: true, added: added.length, skipped: check.skipped + check.names.length - added.length };
   });
 
@@ -106,3 +110,34 @@ export const removePerson = (accountId: string, id: string, personId: string) =>
     const [person] = await tx`delete from app.members where id = ${personId}::uuid and game_id = ${id}::uuid and not organizer returning name`;
     return { name: (person?.name as string | undefined) ?? null };
   });
+
+/** What happened to a link named by an out-of-date page: the person joined, has a newer link, or is gone. */
+export type OldLink = "joined" | "replaced" | "gone";
+
+/** Records that a person's link was sent, unless it is no longer their link. */
+export const markSent = (accountId: string, id: string, personId: string, linkId: string) =>
+  changing(accountId, id, async (tx): Promise<"sent" | OldLink> => {
+    if (!isId(personId) || !isId(linkId)) return "gone";
+    const [sent] = await tx`update app.links l set sent = true from app.members m
+      where l.id = ${linkId}::uuid and l.member_id = ${personId}::uuid and m.id = l.member_id and m.game_id = ${id}::uuid returning l.id`;
+    return sent ? "sent" : oldLink(tx, id, personId);
+  });
+
+/**
+ * Gives a person a new link in place of the one the organizer saw. If that one was used or
+ * replaced since, nothing changes: the organizer decided without knowing it.
+ */
+export const replaceLink = (accountId: string, id: string, personId: string, seen: { id: string; used: boolean }) =>
+  changing(accountId, id, async (tx): Promise<"made" | OldLink> => {
+    if (!isId(personId) || !isId(seen.id)) return "gone";
+    const [old] = await tx`delete from app.links l using app.members m
+      where l.id = ${seen.id}::uuid and l.used = ${seen.used} and l.member_id = ${personId}::uuid and m.id = l.member_id and m.game_id = ${id}::uuid returning l.id`;
+    if (!old) return oldLink(tx, id, personId);
+    await tx`insert into app.links (member_id) values (${personId}::uuid)`;
+    return "made";
+  });
+
+async function oldLink(tx: TransactionSql, gameId: string, personId: string): Promise<OldLink> {
+  const person = (await peopleIn(tx, gameId)).find((one) => one.id === personId);
+  return !person?.link ? "gone" : person.link.used ? "joined" : "replaced";
+}
