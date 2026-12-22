@@ -70,7 +70,10 @@
     "budgetAmount": "Escribí un monto en pesos, sin centavos. Por ejemplo, 15.000.",
     "budgetOrder": "El «desde» no puede ser más que el «hasta».",
     "max": "Ya tenés 20 juegos, el máximo por cuenta.",
-    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "editTitle": "Editar el juego",
+    "save": "Guardar",
+    "saving": "Guardando…"
   },
   "game": {
     "back": "Volver",
@@ -82,7 +85,30 @@
     "needed": "Hacen falta al menos {needed} para jugar.",
     "you": "{name} (vos)",
     "organizesAndPlays": "Organizás y jugás",
-    "organizesOnly": "Organizás, no jugás"
+    "organizesOnly": "Organizás, no jugás",
+    "edit": "Editar",
+    "add": "Agregar personas",
+    "remove": "Quitar a {name}",
+    "removed": "Quitamos a {name}.",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
+  },
+  "people": {
+    "title": "Agregar personas",
+    "back": "Volver",
+    "label": "Nombres",
+    "help": "Escribí un nombre, o pegá una lista separada por comas o en líneas distintas. No hacen falta los emails.",
+    "preview": "Vamos a agregar a {count, plural, one {# persona} other {# personas}}: {names}.",
+    "added": "Agregamos a {count, plural, one {# persona} other {# personas}}.",
+    "skipped": "Salteamos {count, plural, one {# nombre repetido} other {# nombres repetidos}}.",
+    "add": "Agregar",
+    "adding": "Agregando…",
+    "none": "Escribí al menos un nombre.",
+    "nameLong": "Cada nombre puede tener hasta 40 caracteres.",
+    "listLong": "La lista es demasiado larga. Pegá hasta 20.000 caracteres.",
+    "repeated": "Ya hay alguien con ese nombre. Agregale el apellido o un apodo.",
+    "over": "Un juego puede tener hasta 50 personas. Podés agregar {left} más.",
+    "full": "Este juego ya tiene 50 personas, el máximo.",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
   },
   "account": {
     "title": "Mi cuenta",

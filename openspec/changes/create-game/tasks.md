@@ -18,15 +18,15 @@
 
 ## 4. Add people
 
-- [ ] 4.1 Write failing tests for participants/add-people#add-one-person, #paste-a-list, #numbered-or-bulleted-list, #list-written-as-a-sentence, #list-from-a-spreadsheet, #list-with-emails (reading every column of both tables) and #names-shown-as-text, and games/the-game-s-page#reopen-a-game; write a failing test for games/only-the-organizer-can-open-a-game#changing-someone-else-s-game (adding), and add this page and its action to the tests for someone else's game and for a signed-out device; see them fail; implement the page, its preview and its action; verify they pass
-- [ ] 4.2 Write failing tests for participants/add-people#nothing-to-add, #person-s-name-too-long and #list-too-long, and participants/no-repeated-names#someone-already-in-the-game, #repeated-within-the-list, #only-repeated-names and #same-name-in-two-games; implement; verify they pass
-- [ ] 4.3 Write failing tests for participants/limit-of-people#list-over-the-limit, #game-already-full and #lists-sent-at-the-same-time; implement; verify they pass, and that the last fails with the lock removed
-- [ ] 4.4 Write failing tests for games/the-game-s-page#fewer-than-three-people and #enough-people; implement; verify they pass
+- [x] 4.1 Write failing tests for participants/add-people#add-one-person, #paste-a-list, #numbered-or-bulleted-list, #list-written-as-a-sentence, #list-from-a-spreadsheet, #list-with-emails (reading every column of both tables) and #names-shown-as-text, and games/the-game-s-page#reopen-a-game; write a failing test for games/only-the-organizer-can-open-a-game#changing-someone-else-s-game (adding), and add this page and its action to the tests for someone else's game and for a signed-out device; see them fail; implement the page, its preview and its action; verify they pass
+- [x] 4.2 Write failing tests for participants/add-people#nothing-to-add, #person-s-name-too-long and #list-too-long, and participants/no-repeated-names#someone-already-in-the-game, #repeated-within-the-list, #only-repeated-names and #same-name-in-two-games; implement; verify they pass
+- [x] 4.3 Write failing tests for participants/limit-of-people#list-over-the-limit, #game-already-full and #lists-sent-at-the-same-time; implement; verify they pass, and that the last fails with the lock removed
+- [x] 4.4 Write failing tests for games/the-game-s-page#fewer-than-three-people and #enough-people; implement; verify they pass
 
 ## 5. Remove and edit
 
-- [ ] 5.1 Write failing tests for participants/remove-a-person#remove-someone, #organizer-can-t-be-removed and #already-removed; add removing to the tests for changing someone else's game and for a signed-out device; see them fail; implement; verify they pass
-- [ ] 5.2 Write failing tests for games/edit-the-game-s-details#change-the-details, #stop-playing, #invalid-change, #date-already-passed and #leave-without-saving, and participants/no-repeated-names#organizer-takes-a-used-name; add this page and its action to the tests for someone else's game, for changing it and for a signed-out device; see them fail; implement; verify they pass
+- [x] 5.1 Write failing tests for participants/remove-a-person#remove-someone, #organizer-can-t-be-removed and #already-removed; add removing to the tests for changing someone else's game and for a signed-out device; see them fail; implement; verify they pass
+- [x] 5.2 Write failing tests for games/edit-the-game-s-details#change-the-details, #stop-playing, #invalid-change, #date-already-passed and #leave-without-saving, and participants/no-repeated-names#organizer-takes-a-used-name; add this page and its action to the tests for someone else's game, for changing it and for a signed-out device; see them fail; implement; verify they pass
 
 ## 6. Access and failures
 

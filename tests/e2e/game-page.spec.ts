@@ -39,7 +39,11 @@ test("[games/only-the-organizer-can-open-a-game#someone-else-s-game]", async ({ 
   const stranger = await browser.newContext({ baseURL });
   await signedInDevice(stranger);
   const other = await stranger.newPage();
-  for (const { path, title } of [{ path: "", title: "Navidad en familia" }]) {
+  for (const { path, title } of [
+    { path: "", title: "Navidad en familia" },
+    { path: "/edit", title: "Editar el juego" },
+    { path: "/people/new", title: "Agregar personas" },
+  ]) {
     await open(page, `/games/${id}${path}`, title);
     const answers = [];
     for (const game of [id, randomUUID(), "no-es-un-id"]) {

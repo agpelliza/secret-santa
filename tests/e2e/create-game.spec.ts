@@ -129,17 +129,21 @@ test("[games/create-a-game#games-created-at-the-same-time]", async ({ context })
   expect(await storedGames(accountId)).toHaveLength(20);
 });
 
-test("[games/only-the-organizer-can-open-a-game#signed-out-device-opens-a-game]", async ({ page, context }) => {
+test("[games/only-the-organizer-can-open-a-game#signed-out-device-opens-a-game]", async ({ page, context, browser, baseURL }) => {
   const { accountId } = await signedInDevice(context);
   const id = await gameOf(accountId);
   // The addresses exist for its organizer.
   await open(page, "/games/new", "Nuevo juego");
   await open(page, `/games/${id}`, "Navidad en familia");
-  await context.clearCookies();
-  for (const path of ["/games/new", `/games/${id}`]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(/\/sign-in$/);
+  await open(page, `/games/${id}/edit`, "Editar el juego");
+  await open(page, `/games/${id}/people/new`, "Agregar personas");
+  const signedOut = await browser.newContext({ baseURL });
+  const other = await signedOut.newPage();
+  for (const path of ["/games/new", `/games/${id}`, `/games/${id}/edit`, `/games/${id}/people/new`]) {
+    await other.goto(path);
+    await expect(other, path).toHaveURL(/\/sign-in$/);
   }
+  await signedOut.close();
 });
 
 test("[games/only-the-organizer-can-open-a-game#signed-out-device-sends-a-change] creating", async ({ page, context }) => {

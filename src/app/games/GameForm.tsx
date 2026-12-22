@@ -18,6 +18,8 @@ const errorKey = {
 } as const satisfies { [Field in keyof FieldErrors]-?: Record<NonNullable<FieldErrors[Field]>, string> };
 
 type Props = {
+  /** The game being edited; none when creating one. */
+  game?: string;
   action: (previous: GameFormState, form: FormData) => Promise<GameFormState>;
   typed: Typed;
   dates: { min: string; max: string };
@@ -25,7 +27,7 @@ type Props = {
 };
 
 /** The form that creates a game or edits its details. */
-export function GameForm({ action, typed, dates, submit }: Props) {
+export function GameForm({ game, action, typed, dates, submit }: Props) {
   const t = useTranslations("gameForm");
   const [state, send, pending] = useActionState(action, { typed, errors: {}, notice: null });
   const once = useSubmitOnce(pending);
@@ -42,6 +44,7 @@ export function GameForm({ action, typed, dates, submit }: Props) {
     <>
       {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
       <form id="game-form" className="form" ref={form} action={send} onSubmit={once} noValidate>
+        {game ? <input type="hidden" name="game" value={game} /> : null}
         <TextField id="name" name="name" label={t("name")} autoComplete="off" defaultValue={state.typed.name}
           error={errors.name && t(errorKey.name[errors.name])} />
         <TextField id="you" name="you" label={t("you")} autoComplete="name" defaultValue={state.typed.you}

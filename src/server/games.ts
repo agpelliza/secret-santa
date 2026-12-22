@@ -2,7 +2,8 @@
 // security keeps every query here to the games it organizes, so someone else's game is
 // simply not there.
 import type { TransactionSql } from "postgres";
-import type { GameValues } from "@/domain/game-form";
+import type { FieldErrors, GameValues, readGameForm } from "@/domain/game-form";
+import { checkList, tidyName, type ListCheck } from "@/domain/names";
 import { withAccount } from "./db";
 
 export const GAMES_MAX = 20;
@@ -51,3 +52,63 @@ export function createGame(accountId: string, values: GameValues): Promise<strin
     return game!.id as string;
   });
 }
+
+/**
+ * Locks a game until the transaction ends, so changes to it happen one at a time. Answers
+ * its saved date, or null if this account has no such game.
+ */
+async function lockGame(tx: TransactionSql, id: string): Promise<string | null> {
+  const [game] = await tx`select to_char(delivery_date, 'YYYY-MM-DD') as date from app.games where id = ${id}::uuid for update`;
+  return (game?.date as string | undefined) ?? null;
+}
+
+/** Runs a change to a game while it is locked, or answers null if this account has no such game. */
+async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, savedDate: string) => Promise<T>): Promise<T | null> {
+  if (!isId(id)) return null;
+  return withAccount(accountId, async (tx) => {
+    const savedDate = await lockGame(tx, id);
+    return savedDate === null ? null : change(tx, savedDate);
+  });
+}
+
+/** Saves a game's details, read by `read` given the date it has now. */
+export const editGame = (accountId: string, id: string, read: (savedDate: string) => ReturnType<typeof readGameForm>) =>
+  changing(accountId, id, async (tx, savedDate): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> => {
+    const form = read(savedDate);
+    const errors: FieldErrors = form.ok ? {} : form.errors;
+    if (!errors.you) {
+      const [used] = await tx`select 1 from app.members
+        where game_id = ${id}::uuid and not organizer and lower(name) = lower(${tidyName(form.typed.you)})`;
+      if (used) errors.you = "repeated";
+    }
+    if (!form.ok || errors.you) return { ok: false, errors };
+    const { name, you, date, budgetMin, budgetMax, plays } = form.values;
+    await tx`update app.games set name = ${name}, delivery_date = ${date}::text::date, budget_min = ${budgetMin}::int, budget_max = ${budgetMax}::int
+      where id = ${id}::uuid`;
+    await tx`update app.members set name = ${you}, plays = ${plays} where game_id = ${id}::uuid and organizer`;
+    return { ok: true };
+  });
+
+/** Adds a list of people to a game: all of them but the repeated ones, or nobody. */
+export const addPeople = (accountId: string, id: string, list: string) =>
+  changing(accountId, id, async (tx): Promise<{ ok: true; added: number; skipped: number } | Extract<ListCheck, { ok: false }>> => {
+    // The game is locked, so nobody else can add people between this check and the insert.
+    const taken = (await peopleIn(tx, id)).map((person) => person.name);
+    const check = checkList(list, taken);
+    if (!check.ok) return check;
+    const added = await tx`
+      insert into app.members (game_id, name)
+      select ${id}::uuid, name from unnest(${check.names}::text[]) with ordinality as list (name, place) order by place
+      on conflict do nothing returning id`;
+    // Postgres has the last word on which names are the same.
+    if (!added.length) return { ok: false, error: "repeated" };
+    return { ok: true, added: added.length, skipped: check.skipped + check.names.length - added.length };
+  });
+
+/** Removes someone but the organizer, and answers their name, or no name if they weren't there. */
+export const removePerson = (accountId: string, id: string, personId: string) =>
+  changing(accountId, id, async (tx): Promise<{ name: string | null }> => {
+    if (!isId(personId)) return { name: null };
+    const [person] = await tx`delete from app.members where id = ${personId}::uuid and game_id = ${id}::uuid and not organizer returning name`;
+    return { name: (person?.name as string | undefined) ?? null };
+  });
