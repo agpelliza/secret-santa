@@ -15,6 +15,8 @@ evidence:
     result: "They match, except that the illustrations are still empty placeholders, as in C1 to C3"
   - what: "Code review, two rounds (2026-12-22)"
     result: "12 findings, 5 blocking, 2 of them faults and 3 missing tests. All fixed. The security reviewer found nothing in either round. The second round's fixes were tested but not reviewed again"
+  - what: "harness test on the last code of the change (2026-12-22)"
+    result: "Tests ready: every new scenario's test fails on main's code. It lists one lost test, in tests/db/role.test.ts, which was renamed because it now checks three more tables"
 learning:
   - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
   - "Storing only what someone marked lost the difference between \"decided no\" and \"was never asked\". The second review found it. When a default can change later, store the answer to each question, not only the yeses."

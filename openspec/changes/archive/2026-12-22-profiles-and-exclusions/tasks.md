@@ -29,7 +29,7 @@
 ## 5. Finish
 
 - [x] 5.1 Update docs/product/capabilities.md (the organizer suggests who to separate, each person has the last word, U6 decided), docs/product/ux.md (no tab bar yet, U6, the flows) and docs/technical-design.md (the four tables, what a link's device may write, who can see exclusions, what a new link hides); verify the links resolve
-- [ ] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/profiles-and-exclusions.yaml
+- [x] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/profiles-and-exclusions.yaml
 - [x] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [x] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
-- [ ] 5.5 Record what was learned, and archive the change with `openspec archive profiles-and-exclusions`
+- [x] 5.5 Record what was learned, and archive the change with `openspec archive profiles-and-exclusions`

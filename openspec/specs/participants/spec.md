@@ -116,13 +116,14 @@ at the same time. A list that would go over the limit SHALL add nobody.
 
 ### Requirement: Remove a person
 The organizer SHALL be able to remove anyone but themselves, from the person's options on
-the game's page. The options SHALL say, beside the button, that the
-person's name is deleted and their link stops working, and offer a way out. Removing a person SHALL delete their name from the app, and their
-link and their device's access with it.
+the game's page. The options SHALL say, beside the button, that what the person wrote is
+deleted and their link stops working, and offer a way out. Removing a person SHALL delete
+from the app their name, their profile, their wishes, what they chose about exclusions and every
+exclusion that names them, and their link and their device's access with it.
 
 #### Scenario: Remove someone
-- **WHEN** an organizer opens Juan's options, which say "Se borra su nombre y su link deja de funcionar." beside "Quitar del juego", and taps it
-- **THEN** Juan is no longer in the list, the page says "Quitamos a Juan.", and his name is no longer stored
+- **WHEN** an organizer opens the options of Juan, who has a profile and a wish, which say "Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar." beside "Quitar del juego", and taps it
+- **THEN** Juan is no longer in the list, the page says "Quitamos a Juan.", and neither his name nor anything he wrote is stored any more
 
 #### Scenario: Change of mind
 - **WHEN** an organizer opens Juan's options and taps "Cancelar" or presses Escape
