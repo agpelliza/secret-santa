@@ -64,7 +64,8 @@ who is signed in, it SHALL change nothing, keep what was typed, and show "Algo s
 When a page about a game can't be opened, the app SHALL show its error page, with a way
 to try again. Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
 send its form twice. When the connection drops before an answer arrives, the app SHALL show
-the same message and keep what was typed, though the change may have been saved.
+the same message and keep what was typed, though the change may have been saved. For a new
+game it SHALL say instead that it may exist already, since trying again would create another.
 
 #### Scenario: Creating fails
 - **WHEN** the app's database fails while a person creates a game
@@ -92,4 +93,8 @@ the same message and keep what was typed, though the change may have been saved.
 
 #### Scenario: The connection drops while saving
 - **WHEN** the connection drops while an organizer adds a list of 5 people, and again while they remove Juan
-- **THEN** each time the page shows "Algo salió mal. Probá de nuevo en unos minutos.", with the list still in the field and Juan still in his
+- **THEN** each time the page shows "Algo salió mal. Probá de nuevo en unos minutos.", with the list still in the field after the first, and Juan still in the game's list after the second
+
+#### Scenario: The connection drops while creating
+- **WHEN** a person taps "Crear juego" and the connection drops before the answer arrives
+- **THEN** the form shows "No sabemos si el juego se creó. Fijate en Mis juegos antes de probar de nuevo.", with everything they typed

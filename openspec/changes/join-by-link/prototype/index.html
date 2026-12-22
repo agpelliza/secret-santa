@@ -187,9 +187,13 @@ const STATES = [
     ["l-long", "Nombres largos", { screen: "ask", name: LONG, org: LONG, gameName: "El amigo invisible de toda la familia Fernández de Villa Cre" }],
     ["l-no", "No soy yo", { screen: "notme" }],
     ["l-org", "Lo abre quien organiza", { screen: "organizer" }],
+    ["l-org-used", "Lo abre quien organiza, ya usado", { screen: "organizer", used: true }],
     ["l-used", "Ya se usó en otro dispositivo", { screen: "used" }],
     ["l-dead", "No funciona", { screen: "dead" }],
     ["l-error", "Algo salió mal al abrir el link", { screen: "oops" }],
+  ]],
+  ["Crear un juego (Ana)", [
+    ["c-dropped", "Sin conexión al crear", { screen: "create" }],
   ]],
   ["La página de quien participa (Juan)", [
     ["p-first", "Recién entrado", { screen: "play", game: game([p("Juan"), p("Vale")]), joined: true }],
@@ -258,12 +262,15 @@ const V = {
 
   notme: () => `<main>${brand}${art("un regalo con etiqueta")}<h1 class="big" tabindex="-1">Este link es de Juan</h1><p>Pedile el tuyo a Ana.</p>
     <div class="push"></div><button class="btn ghost" data-act="ask">Volver</button></main>`,
-  organizer: () => `<main>${brand}${art("un regalo con etiqueta")}<h1 class="big" tabindex="-1">Este link es para Juan</h1><p>Si lo usás vos, no le va a servir.</p>
+  organizer: () => `<main>${brand}${art("un regalo con etiqueta")}<h1 class="big" tabindex="-1">Este link es para Juan</h1><p>${S.used ? "Ya se usó para entrar. Si no fue Juan, hacele un link nuevo desde el juego." : "Si lo usás vos, no le va a servir."}</p>
     <div class="push"></div><button class="btn" data-act="game">Volver al juego</button></main>`,
   used: () => `<main>${brand}${art("un candado")}<h1 class="big" tabindex="-1">Este link ya se usó en otro dispositivo</h1>
     <p>Cada link funciona en un solo dispositivo, para cuidar el secreto. Si querés entrar desde este, o si no fuiste vos, pedile a Ana un link nuevo.</p></main>`,
   dead: () => `<main>${brand}${art("un moño desatado")}<h1 class="big" tabindex="-1">Este link no funciona</h1>
     <p>Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.</p></main>`,
+  create: () => `${header("Crear un juego", { back: true })}<main><p class="note stop" role="alert">No sabemos si el juego se creó. Fijate en Mis juegos antes de probar de nuevo.</p>
+    <div class="field"><label for="g">Nombre del juego</label><input id="g" value="Navidad en familia"></div><p class="muted">(El resto del formulario, como en C2, con lo que ya se escribió.)</p>
+    <div class="push"></div><button class="btn">Crear juego</button></main>`,
   oops: () => `${header("Amigo invisible", { main: false })}<main><div class="empty">${art("un moño desatado")}
       <h1 class="big" tabindex="-1">Algo salió mal</h1><p class="muted">Probá de nuevo en unos minutos.</p></div>
     <div class="push"></div><button class="btn" data-act="ask">Reintentar</button></main>`,

@@ -24,6 +24,8 @@ it is how each person will see who they give to.
 - **The organizer sees who has joined,** and whose link is still to be sent.
 - **A dropped connection** shows a message in place and keeps what was typed, in the game's
   forms too. Until now it replaced the page with the error screen.
+- **Buttons work before a page's scripts load.** Today the server refuses every form sent that
+  early, sign-in included, because of a header the app sends. This change corrects the header.
 - **Removing a person asks first,** in the same menu that makes a new link, since a person
   can now have access to lose.
 

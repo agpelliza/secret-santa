@@ -30,6 +30,7 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | games/failures-with-a-game#pressing-create-twice | Not changed: C2's form |
 | games/failures-with-a-game#making-a-new-link-fails | No se pudo hacer el link nuevo, o quitar |
 | games/failures-with-a-game#the-connection-drops-while-saving | No se pudo hacer el link nuevo, o quitar; for the list, C2's form |
+| games/failures-with-a-game#the-connection-drops-while-creating | Sin conexión al crear |
 | participants/send-each-person-their-link#share-from-a-phone | Menú para compartir del teléfono, then Link compartido |
 | participants/send-each-person-their-link#copy-where-there-is-no-share-menu | Mensaje copiado |
 | participants/send-each-person-their-link#can-t-share-or-copy | No se pudo compartir ni copiar |
@@ -52,6 +53,8 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/confirm-who-you-are#a-message-app-opens-the-link-for-a-preview | Not a screen: ¿Sos Juan? afterwards |
 | personal-links/confirm-who-you-are#this-isn-t-me | No soy yo |
 | personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link | Lo abre quien organiza |
+| personal-links/confirm-who-you-are#the-organizer-opens-a-used-link | Lo abre quien organiza, ya usado |
+| personal-links/confirm-who-you-are#confirm-before-the-scripts-load | Not a screen: ¿Sos Juan?, then Recién entrado |
 | personal-links/confirm-who-you-are#the-organizer-sends-the-confirmation-directly | Not a screen: Lo abre quien organiza |
 | personal-links/one-device-per-link#reopen-on-the-same-device | Al volver |
 | personal-links/one-device-per-link#back-after-months | Not a screen: Al volver |
@@ -87,7 +90,7 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 
 - **States:** empty (nobody but the organizer), loading (confirming, making a new link,
   removing), error (sending, confirming, making a new link, opening) and success.
-- **Sizes:** all 42 states were checked at 375 and 320 px wide: nothing overflows, with
+- **Sizes:** all 44 states were checked at 375 and 320 px wide: nothing overflows, with
   names of 40 characters and a game's name of 60, and every target is at least 44 × 44 px.
   At 320 px a long name breaks inside a word in the organizer's list, which is accepted.
 - **Keyboard:** every action is a button. The options are a modal dialog: focus moves into

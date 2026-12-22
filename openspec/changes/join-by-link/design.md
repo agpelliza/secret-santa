@@ -108,7 +108,7 @@ functions, the only way in, are granted to `app`:
 | Answer | When, in this order | Returns |
 |---|---|---|
 | `here` | this device used it | the person's id |
-| `organizer` | the account organizes the game | the person's and game's ids, the person's name |
+| `organizer` | the account organizes the game | the person's and game's ids, the person's name, and whether the link was used |
 | `elsewhere` | another device used it | the organizer's name |
 | `unused` | otherwise | the person's, organizer's and game's names |
 | no row | no such link | nothing |
@@ -150,16 +150,26 @@ after a new link the old id and the old device get nothing.
 - **Metadata:** the title is always "Amigo invisible", with a general description, so previews
   carry no names.
 - **Headers:** `/join/…` and `/play/…` get `private, no-store` and `X-Robots-Tag: noindex`.
-  Every page already sends no referrer.
+  `Referrer-Policy` changes from `no-referrer` to `same-origin` on every page. Other sites still
+  get nothing. The old value makes browsers send a plain form with `Origin: null`, which Next
+  refuses, so any form sent before the scripts load got "Internal Server Error". The test in
+  `tests/e2e/home.spec.ts` that expects the old value changes with it.
 - **Inside another app:** the server looks for `Instagram`, `FBAN`, `FBAV`, `Messenger`,
   `TikTok` or `musical_ly` in the browser's name. It is advice only, so a wrong guess blocks
   nobody. WhatsApp and Gmail aren't detected, because they don't say so reliably.
 - **Errors:** each new route gets an `error.tsx` with the existing error screen.
 - **Dropped connections:** an action whose request gets no answer is rejected in the browser, and
-  React then replaces the page with the error screen. One small helper wraps the actions called
-  from the browser: it lets Next's own redirects through (`unstable_rethrow`) and turns anything
-  else into the form's usual failure. The link's page, sending, the options, and C2's two game
-  forms use it. The sign-in forms stay as they are.
+  React then replaces the page with the error screen. So one small helper gives a form two ways
+  in. Its `action` stays the server action, which works before the scripts load. Once they have,
+  `onSubmit` calls the same action itself, lets Next's redirects through (`unstable_rethrow`) and
+  turns anything else into the form's usual failure. The link's page, the options, and C2's two
+  game forms use it, and sending catches the same way. The sign-in forms stay as they are.
+  Tried on 2026-12-22 with a production build and a throwaway page: it answered and redirected
+  with and without scripts, and a dropped request kept what was typed and worked on the next tap.
+  "Mandar link" and the options need scripts, since sharing, copying and a modal dialog do.
+- **Creating a game** isn't safe to repeat, and a game can't be deleted yet (C6), so its form has
+  a message of its own for a dropped connection. The other changes are: a name already in the
+  game is left out, and an edit, a removal or a confirmation gives the same result twice.
 
 ### Sending
 
@@ -207,6 +217,8 @@ plurals. The new components are those in prototype.md. No new dependencies.
   and account. Two devices confirming at once run as two connections, many times.
 - **Unit tests:** the token: right, cut, one bit changed, another key, not base64url, not
   canonical; and the browsers' names.
+- **Before the scripts load:** a browser with scripts turned off confirms a link, and also sends
+  the sign-in form.
 - **Dropped connections:** the browser test cuts the action's request, once before it reaches the
   server and, for confirming, once after.
 - **Failures:** as in C2, a grant is taken from `app` and given back.

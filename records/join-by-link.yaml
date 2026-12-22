@@ -2,7 +2,9 @@ evidence:
   - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)
     result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing; a new link asked for with an out-of-date state replaces nothing
   - what: Opened every state of the prototype at 375 and 320 px wide, and shared a link, made a new one, cancelled and removed someone with the keyboard and the mouse
-    result: 42 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+    result: 44 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+  - what: Before approval, sent the sign-in form of main's code with scripts turned off, on a production build in a throwaway copy, with each Referrer-Policy (2026-12-22)
+    result: "no-referrer (today): 500, Internal Server Error. same-origin: the form's own answer. Another site gets no referrer with either"
 learning: []
 findings:
   - reviewer: spec
@@ -140,4 +142,44 @@ findings:
     summary: "The id isn't 128 random bits if it is a normal random uuid"
     evidence: "gen_random_uuid() gives 122"
     fix: "Says 122"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/games/spec.md:95
+    summary: "\"The connection drops while saving\" ends in the middle of a sentence"
+    evidence: "The file ends with \"and Juan still in his\""
+    fix: "Sentence finished with what a test can see"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/design.md:158
+    summary: "The helper for dropped connections makes \"Sí, soy yo\" and C2's game forms need JavaScript, against an approved decision"
+    evidence: "Wrapped in the browser, the form's action becomes \"javascript:throw…\""
+    fix: "The form keeps its server action and the browser takes over only once scripts load; tried on a production build. The trial also showed that forms sent before the scripts load already fail on main (500, Origin: null from Referrer-Policy: no-referrer): the change sets same-origin, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/games/spec.md:66
+    summary: "If the answer to \"Crear juego\" is lost, trying again creates a second game"
+    evidence: "createGame checks only the limit of 20, and a game can't be deleted yet"
+    fix: "Own message that sends the person to Mis juegos first, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:16
+    summary: "The organizer's screen for a used link has no text of its own"
+    evidence: "\"Si lo usás vos, no le va a servir\" is false once it was used"
+    fix: "Own text, scenario and prototype state"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:188
+    summary: "The error page of the participant's page, and that a message shown by hand counts as sent, have no scenario"
+    evidence: "Only the link's error page had one"
+    fix: "Both added to their scenarios and task 6.2"
     status: fixed

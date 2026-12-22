@@ -14,8 +14,8 @@ times and by whomever it is opened. "Sí, soy yo" SHALL tie the link to that dev
 open the participant's page, whose address SHALL NOT contain the link. "No soy yo" SHALL
 change nothing, and say whose link it is and to ask the organizer, by name, for one's own.
 On a device signed in to the account that organizes the game, unless that device already
-holds the link, a link SHALL NOT offer "Sí, soy yo", used or not: it SHALL say that the link is for that person and offer the way back to the
-game.
+holds the link, a link SHALL NOT offer "Sí, soy yo", used or not: it SHALL say that the link is for that person, or that it was already used, and offer the
+way back to the game. "Sí, soy yo" SHALL work before the page's scripts have loaded.
 
 #### Scenario: Yes, it's me
 - **WHEN** Juan opens his unused link and taps "Sí, soy yo"
@@ -36,6 +36,14 @@ game.
 #### Scenario: The organizer opens a person's link
 - **WHEN** Ana, signed in on her device, opens the link she made for Juan
 - **THEN** the main heading is "Este link es para Juan", the page says "Si lo usás vos, no le va a servir.", offers "Volver al juego" and not "Sí, soy yo", and Juan can still use his link
+
+#### Scenario: The organizer opens a used link
+- **WHEN** somebody confirmed Juan's link, and Ana, signed in on her device, opens it
+- **THEN** the main heading is "Este link es para Juan", the page says "Ya se usó para entrar. Si no fue Juan, hacele un link nuevo desde el juego.", and offers "Volver al juego"
+
+#### Scenario: Confirm before the scripts load
+- **WHEN** Juan taps "Sí, soy yo" on a slow phone, before any of the page's scripts have loaded
+- **THEN** his page opens
 
 #### Scenario: The organizer sends the confirmation directly
 - **WHEN** a device signed in as Ana sends the request to confirm as Juan without the page's button
@@ -176,7 +184,7 @@ address. The app's logs SHALL NOT contain a link or a person's name.
 
 #### Scenario: What the server answers
 - **WHEN** a device opens a link and then the participant's page
-- **THEN** both answers say not to store them, not to index them and to send no referrer
+- **THEN** both answers say not to store them, not to index them, and to tell no other site the address the person came from
 
 #### Scenario: A failure is logged
 - **WHEN** the app's database fails while Juan confirms his link
@@ -197,8 +205,8 @@ SHALL say what to do instead.
 - **THEN** the page shows "Algo salió mal. Probá de nuevo en unos minutos.", and he can confirm once the database works again
 
 #### Scenario: Opening a link fails
-- **WHEN** the app's database fails while Juan opens his link
-- **THEN** the main heading is "Algo salió mal", and "Reintentar" opens the link once the database works again
+- **WHEN** the app's database fails while Juan opens his link, or the address of his page
+- **THEN** each time the main heading is "Algo salió mal", and "Reintentar" opens it once the database works again
 
 #### Scenario: Tapping yes twice
 - **WHEN** Juan taps "Sí, soy yo" twice quickly

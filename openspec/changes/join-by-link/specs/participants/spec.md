@@ -24,7 +24,7 @@ failure, and a message shown to copy by hand SHALL stay.
 
 #### Scenario: Can't share or copy
 - **WHEN** the device can neither share nor copy
-- **THEN** Juan's row shows "Copiá este mensaje y mandáselo a Juan:" and the message with its link, ready to select
+- **THEN** Juan's row says "Todavía no entró" and shows "Copiá este mensaje y mandáselo a Juan:" and the message with its link, ready to select
 
 #### Scenario: Close the share menu
 - **WHEN** Ana opens the share menu for Juan and closes it without choosing anything

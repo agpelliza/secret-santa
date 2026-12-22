@@ -8,9 +8,10 @@
 ## 2. Join
 
 - [ ] 2.1 Write failing tests for personal-links/confirm-who-you-are#yes-it-s-me, #what-an-unused-link-shows, #a-message-app-opens-the-link-for-a-preview and #this-isn-t-me, and personal-links/one-device-per-link#reopen-on-the-same-device, #back-after-months (on both pages), and the made-up and incomplete links of personal-links/links-that-don-t-work#replaced-removed-or-made-up; implement the device cookie in src/proxy.ts, the link's page and its action, and enough of the participant's page; verify they pass
-- [ ] 2.2 Write failing tests for personal-links/one-device-per-link#open-on-a-second-device, #two-devices-confirm-at-the-same-time, #two-people-share-a-device and #signing-out-of-an-account; implement; verify they pass, and that the second fails without `device_hash is null`
-- [ ] 2.3 Write failing tests for personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link and #the-organizer-sends-the-confirmation-directly; implement; verify they pass, and that the second fails without the function's check
-- [ ] 2.4 Write failing tests for personal-links/links-opened-inside-another-app#opened-inside-instagram, #the-link-can-t-be-copied and #opened-in-a-phone-s-browser; implement; verify they pass
+- [ ] 2.2 Write failing tests for personal-links/confirm-who-you-are#confirm-before-the-scripts-load and for sending the sign-in form without scripts; change `Referrer-Policy` to `same-origin`, with its test in tests/e2e/home.spec.ts; verify they pass, and that another site still gets no referrer
+- [ ] 2.3 Write failing tests for personal-links/one-device-per-link#open-on-a-second-device, #two-devices-confirm-at-the-same-time, #two-people-share-a-device and #signing-out-of-an-account; implement; verify they pass, and that the second fails without `device_hash is null`
+- [ ] 2.4 Write failing tests for personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link, #the-organizer-opens-a-used-link and #the-organizer-sends-the-confirmation-directly; implement; verify they pass, and that the last fails without the function's check
+- [ ] 2.5 Write failing tests for personal-links/links-opened-inside-another-app#opened-inside-instagram, #the-link-can-t-be-copied and #opened-in-a-phone-s-browser; implement; verify they pass
 
 ## 3. The participant's page
 
@@ -31,12 +32,12 @@
 ## 6. Access and failures
 
 - [ ] 6.1 Extend the tests for games/only-the-organizer-can-open-a-game#changing-someone-else-s-game and #signed-out-device-sends-a-change with making a new link and marking one as sent; see them fail; implement what is missing; verify they pass, and that they fail with the policy removed and with `requireAccount()` removed
-- [ ] 6.2 Write failing tests for personal-links/failures-with-a-link#confirming-fails, #opening-a-link-fails, #tapping-yes-twice, #the-answer-is-lost-on-the-way and #a-browser-that-keeps-no-cookies, games/failures-with-a-game#making-a-new-link-fails and #the-connection-drops-while-saving, participants/send-each-person-their-link#saving-that-it-was-sent-fails, and personal-links/links-stay-private#a-failure-is-logged; implement; verify they pass
+- [ ] 6.2 Write failing tests for personal-links/failures-with-a-link#confirming-fails, #opening-a-link-fails (both pages), #tapping-yes-twice, #the-answer-is-lost-on-the-way and #a-browser-that-keeps-no-cookies, games/failures-with-a-game#making-a-new-link-fails, #the-connection-drops-while-saving and #the-connection-drops-while-creating, participants/send-each-person-their-link#saving-that-it-was-sent-fails, and personal-links/links-stay-private#a-failure-is-logged; implement; verify they pass
 - [ ] 6.3 Run the axe check on every new page, state and the options dialog, and check a 320 px wide screen and the size of every target; verify there are no violations
 
 ## 7. Finish
 
-- [ ] 7.1 Update docs/technical-design.md (how links are made, what a link shows, one kind of new link for now, the `links` table, `LINKS_KEY`, and in Identity, `sessions` and "Who can see what" that a link's device has its own cookie and reads through functions), docs/product/capabilities.md (what C3, C10 and C15 hold, no stored phase) and docs/product/ux.md (join by link, phases); verify the links resolve
+- [ ] 7.1 Update docs/technical-design.md (how links are made, what a link shows, one kind of new link for now, the `Referrer-Policy` value, the `links` table, `LINKS_KEY`, and in Identity, `sessions` and "Who can see what" that a link's device has its own cookie and reads through functions), docs/product/capabilities.md (what C3, C10 and C15 hold, no stored phase) and docs/product/ux.md (join by link, phases); verify the links resolve
 - [ ] 7.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/join-by-link.yaml
 - [ ] 7.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [ ] 7.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
