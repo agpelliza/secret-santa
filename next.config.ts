@@ -11,6 +11,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The build leaves the tests out, so one that can't load doesn't stop the app from
+  // building and hide the end-to-end results. `npm run typecheck` checks everything.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   async headers() {
     const privatePage = [{ key: "Cache-Control", value: "private, no-store" }];
     return [

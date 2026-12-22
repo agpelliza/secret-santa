@@ -1,0 +1,10 @@
+evidence:
+  - what: npm test with a unit test that imports a missing module, before the build change
+    result: Both suites start, but the app doesn't build, because next build type-checks the tests too, so no end-to-end test runs
+  - what: The same, with the tests left out of the build's type check
+    result: The unit test fails, all 72 end-to-end tests run and pass, and the command exits 1
+  - what: npm test with a failing end-to-end test and the unit tests passing
+    result: The command exits 1
+  - what: npm run build with a type error in src, and npm run typecheck with one in tests
+    result: Both fail
+findings: []
