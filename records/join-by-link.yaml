@@ -5,7 +5,12 @@ evidence:
     result: 44 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
   - what: Before approval, sent the sign-in form of main's code with scripts turned off, on a production build in a throwaway copy, with each Referrer-Policy (2026-12-22)
     result: "no-referrer (today): 500, Internal Server Error. same-origin: the form's own answer. Another site gets no referrer with either"
-learning: []
+  - what: Broke each protection on purpose, one at a time, in the local database or a throwaway copy of the code, and ran the tests (2026-12-22)
+    result: "A test failed each time: a used link usable again; the organizer able to use a person's link; any device able to open any page; the games policy open to every account (editing, adding, removing, a new link and marking as sent all got through and were all caught); the links policy open (3 database tests); changes trusting whoever opened the page instead of checking the session (4 browser tests). Replacing requireAccount() with an empty account failed no test, because an empty account reaches no game and the page then asks to sign in. The functions and policies were put back and compared equal"
+  - what: Saw the browser tests of each phase fail before building it
+    result: 27 for joining and the participant's page, 36 for sending, new links and removing, all failing, then passing. The tests in link-failures, link-accessibility and links-log, and the two for dropped connections in game-failures, were written after the code they test
+learning:
+  - Breaking a protection on purpose proves something only if the break is a hole someone could use. Passing an empty account instead of checking the session changed nothing, so the tests passed; trusting whoever opened the page made them fail.
 findings:
   - reviewer: spec
     category: spec

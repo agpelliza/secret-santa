@@ -65,7 +65,7 @@ inactivity pausing, which the daily job handles.
 | Hosting | Vercel Hobby | Free for personal, non-commercial projects; preview deploy per branch | Cloudflare: not in the allowed services, and would mean leaving Next.js |
 | Data | Supabase Free Postgres, reached only from the server through the connection pooler | Row-level security as a second check behind the app's own | Firebase: not allowed, weaker for relational data such as exclusions |
 | Sign-in codes | Supabase Auth, used only to send and verify the 6-digit code | Ready-made code sending and expiry. Its attempt limits count per IP address, and every call comes from our server, so the app adds its own (see [Identity](#identity)) | Writing our own: small, but security code we'd have to get right |
-| Sessions | The app's own device sessions (see [Identity](#identity)) | One mechanism for links and accounts; survives installing on iPhone | Supabase sessions: single-use refresh tokens break when Safari and the installed app share them |
+| Sessions | The app's own device cookies, one for accounts and one for links (see [Identity](#identity)) | The same idea for both; survives installing on iPhone | Supabase sessions: single-use refresh tokens break when Safari and the installed app share them |
 | Email | Resend, also as Supabase Auth's SMTP | Already chosen; Supabase's built-in email is for testing only | Brevo: not allowed, and rewrites Gmail senders |
 | Region | Supabase in São Paulo (`sa-east-1`); Vercel functions in São Paulo (`gru1`) | Closest to Argentina; the data stays in one region | US regions: slower for every request |
 | Languages | `next-intl`, messages in `es-AR` (default) and `en` | Plurals, dates and currency by locale; works with the App Router | Hand-rolled: plurals and formats get fiddly fast |
@@ -80,34 +80,42 @@ mechanical.
 
 ## Identity
 
-Both ways in end the same way: a **device session** the app issues itself.
+Both ways in end the same way: a cookie the app issues itself, holding a secret that
+never changes.
 
-- **Device session:** a random 256-bit secret in a cookie the server sets:
-  `HttpOnly`, `Secure`, `SameSite=Lax`. The database keeps only its hash, who it
-  belongs to (a participant through their link, or an account), and when it was
-  last used. The secret never changes, and each visit renews the cookie's
-  lifetime (browsers cap it at about 400 days). A remembered device stays in
+- **An account's device session:** a random 256-bit secret in a cookie the server sets:
+  `HttpOnly`, `Secure`, `SameSite=Lax`. The database keeps only its hash, the account
+  it belongs to, and when it was last used. Each visit renews the cookie's lifetime (browsers cap it at about 400 days). A remembered device stays in
   until the person signs out or the session is revoked.
+- **A link's device:** a cookie of its own, `__Host-device`, made the same way. The
+  database keeps its hash on each link the device used, so one device can hold several
+  people's links, and signing in or out doesn't touch it. The server sets it when a link
+  is opened, before the tap: if the answer to "Sí, soy yo" is lost, opening the link again
+  still lets the person in. It has no expiry on the server: access ends when the link is
+  replaced, the person is removed or the game is deleted.
 - **Why not Supabase sessions:** their refresh tokens can be used only once.
   When an iPhone user installs the app, Safari copies its cookies into the
   installed app, and from then on both hold the same token: whichever uses it
   second ends the session. A secret that never changes has no such problem, so
   installing the app keeps the person in.
 - **Personal links: one link, one device** (D10, decided 2026-12-13):
-  - each link carries a random token (128 bits), stored only as a hash;
+  - each link carries a random id and a code made from it with `LINKS_KEY`, a secret kept
+    outside the database. So the organizer can send the same link again, and the database
+    alone can't rebuild one. Changing the key stops every link sent so far;
   - opening the link changes nothing. It shows "¿Sos Ana?" first. Message apps
     and email scanners open links to build previews or check them, and must not
     use up the link;
-  - tapping "Sí, soy yo" claims the link for that device: it creates a device
-    session for the participant there, and removes the token from the address
-    bar. The device keeps working from then on, including as an installed app,
+  - tapping "Sí, soy yo" claims the link for that device, and takes the link out of the
+    address bar. The device keeps working from then on, including as an installed app,
     because the copied cookie carries the same secret;
-  - opening a claimed link anywhere else shows "Este link ya se usó en otro
-    dispositivo", with two ways forward: ask the organizers for a link for this
-    device, or create an account with an email, which works on any device;
-  - so someone who gets hold of a link after its owner used it sees nothing.
-- **What an unclaimed link shows:** only the participant's first name and the
-  game's name, with "Sí, soy yo" and "No soy yo". No recipient, profiles,
+  - opening a claimed link anywhere else shows "Este link ya se usó en otro dispositivo"
+    and names the organizer, to ask them for a new one by message. An account, which works
+    on any device, comes with C10;
+  - the organizer can't use up someone's link by mistake: signed in, they see whose it is;
+  - so someone who gets hold of a link after its owner used it sees only the
+    organizer's name.
+- **What an unclaimed link shows:** the participant's name, the
+  organizer's and the game's, with "Sí, soy yo" and "No soy yo". No recipient, profiles,
   wishes, clues or other people. Everything secret is behind the claim, so
   **whoever sees a recipient has claimed the link**, and that locks every other
   device out. The page is never cached or indexed.
@@ -121,22 +129,19 @@ Both ways in end the same way: a **device session** the app issues itself.
   recipient, and if it wasn't the owner's, the owner finds out the moment their
   own device is refused. It can't stop the first person who taps "Sí" from
   seeing; no link can. Someone who needs that guarantee uses an account.
-- **More links for one participant:** organizers can send a participant a link
-  for another device. The participant's request says why, and the organizer's
-  action follows it:
-  - "I want it on another device": a new link is added, and the devices
-    already in keep working;
-  - "I never opened it": someone else claimed the link first, so the new link
-    replaces it and that device is signed out.
-
-  C3's specs settle the details.
+- **A new link replaces the old one** (maintainer, 2026-12-22): the old link stops working
+  and the device that used it loses its access. It is the only kind of new link for now, so
+  a participant uses one device at a time. The organizer makes it from the person's
+  options, and it replaces only the link they were looking at: if the person joined
+  meanwhile, nothing changes and the page says so. A link for a second device, and asking
+  for one inside the app, can come later.
 - **The remaining risk is built-in browsers.** WhatsApp, Instagram and the Gmail
   app on iPhone can open links in their own browser, with cookies separate from
   Safari's or Chrome's. Confirming there claims the link for that built-in
   browser, and the person's real browser later sees "already used". The
   confirmation screen detects the built-in browsers it can, and asks the person
-  to open the link in their browser first. Anyone caught out has the two ways
-  forward above.
+  to open the link in their browser first. Anyone caught out asks
+  for a new link.
 - **Accounts:** the person types their email, Supabase Auth sends a 6-digit code
   (not a magic link: on iPhone, links open in Safari, not the installed app), and
   the server verifies it. The app then creates its own device session and
@@ -175,8 +180,7 @@ Both ways in end the same way: a **device session** the app issues itself.
   Remembered devices mean most people rarely need a code. organizer-sign-in's
   design lists them in full.
 - **Moving to an account** (D13): the participant verifies an email code, and the
-  server ties their game membership to the account. Their device session carries
-  on.
+  server ties their game membership to the account. Their device keeps its access.
 - **No anonymous Supabase users.** Supabase Auth holds only accounts, so there
   is nothing to clean up for link users, and no per-IP sign-up limit to hit.
 
@@ -189,8 +193,8 @@ and is deleted with it.
 |---|---|---|
 | `games` | The account that organizes it, name, delivery date, budget range; later language, retention and phase | Built in C2. An account with games can't be deleted until C10 decides how |
 | `members` | A person in a game: name, whether they organize it and whether they play, and the order they were added in; later email, co-organizers, guardian and account once linked | Built in C2. Names are unique in a game, in any letter case. Dependents are members with a guardian |
-| `links` | Token hash, state (not sent, sent, used), the device session that claimed it, "new link asked for" and why | A member can have several links, one per device |
-| `sessions` | Device session hash, member (through a link) or account, created, last used | Deleted on sign-out, when its link is replaced, with the game or the account |
+| `links` | One row for each person but the organizer: a random id, whether it was sent, and the hash of the device that used it | Built in C3. A new link is a new row in place of the old one. The app's role can see whether a link was used, never by which device |
+| `sessions` | Device session hash, account, created, last used | Accounts only; a link holds its own device. Deleted on sign-out and with the account |
 | `profiles` | Free text and wishes per member | Wishes as rows or a small JSON list; decided in C4 |
 | `account_profiles` | The profile an account carries to new games (D20) | Deleted with the account |
 | `exclusions` | Pairs of members, stored once | Guardian and dependent pairs are implied, not stored |
@@ -212,9 +216,16 @@ hold when requests arrive together.
 ### Who can see what
 
 The server connects as a database role that cannot bypass row-level security.
-Each request runs in a transaction that first records who is asking (their
-member ids and account, taken from the device session), and the policies check
-that. Supabase's public data API is turned off, so nothing reaches the tables
+Each request from an account runs in a transaction that first records who is asking
+(the account, taken from its device session), and the policies check that.
+
+A participant with a link isn't an account, so the policies give them nothing. They read
+through a few database functions that take their device's hash and return only what the
+screen shows: where a link stands, and the game of a person whose link that device used.
+Policies choose rows, not columns, and a participant may see only some of what the game
+holds about others: never whose link was sent or used.
+
+Supabase's public data API is turned off, so nothing reaches the tables
 except through the app.
 
 ### Keeping pairs secret
@@ -347,9 +358,13 @@ asymmetric signing keys from the start.
 
 - Personal data: names, optional emails, profiles, wishes, clues. No tracking,
   no analytics cookies, no third-party scripts.
-- Link tokens and device session secrets are random and stored only as hashes.
-  Tokens are removed from the address bar after use. Pages send
-  `Referrer-Policy: no-referrer`.
+- Device secrets are random and stored only as hashes. Links are remade from a random id
+  and `LINKS_KEY`, so the database alone can't rebuild one. They leave the address bar
+  after use. The host's own request log does record the addresses of links, unused ones
+  included (accepted with C3).
+- Pages send `Referrer-Policy: same-origin`: other sites get nothing. With `no-referrer`,
+  browsers send a form without its origin and Next refuses it, so forms sent before the
+  page's scripts load would fail.
 - Opening a link (a `GET`) never changes anything; only a deliberate tap does.
 - Every write goes through a server action that checks permissions; row-level
   security checks them again.
@@ -398,6 +413,7 @@ Still open:
 | T10 | Sign-in codes for existing accounts can be used up for a day by someone who knows a few of their emails (accepted for now, 2026-12-15) | Find a fix by design, not a cap per account |
 | T11 | Auth's `/verify` can be called directly, outside the app's limits (accepted for now, 2026-12-15) | Find a fix by design |
 | T12 | No manual VoiceOver pass yet: the maintainer deferred it on 2026-12-22 to reach a working MVP (C1–C5) first | One pass over the MVP's screens after C5, including C1's email step, code step and sign-out dialog |
+| T13 | Sending a link through a real phone's share menu hasn't been tried: nothing is deployed, and the tests use a stand-in | Try it on an iPhone and an Android phone at the first deployment, before real people use the app |
 
 ### T8: one repository or two (decided: one)
 

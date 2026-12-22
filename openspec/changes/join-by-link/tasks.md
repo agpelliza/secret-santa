@@ -15,29 +15,29 @@
 
 ## 3. The participant's page
 
-- [ ] 3.1 Write failing tests for personal-links/the-participant-s-page#what-a-participant-sees, #who-has-joined-stays-private, #the-game-changed and #a-participant-sends-a-change (every action); implement; verify they pass
+- [x] 3.1 Write failing tests for personal-links/the-participant-s-page#what-a-participant-sees, #who-has-joined-stays-private, #the-game-changed and #a-participant-sends-a-change (every action); implement; verify they pass
 - [x] 3.2 Write failing tests for personal-links/links-that-don-t-work#another-person-s-page and personal-links/links-stay-private#what-the-server-answers; implement; verify they pass, and that the first fails without the device check
 
 ## 4. Send the links
 
-- [ ] 4.1 Write failing tests for games/the-game-s-page#where-each-link-stands, #nobody-or-everybody-has-joined and #only-the-organizer; implement; verify they pass
-- [ ] 4.2 Write failing tests for participants/send-each-person-their-link#share-from-a-phone, #copy-where-there-is-no-share-menu, #can-t-share-or-copy, #close-the-share-menu and #send-it-again; implement "Mandar link" and its action; verify they pass
-- [ ] 4.3 Write failing tests for participants/send-each-person-their-link#tap-send-twice, #the-connection-drops-after-sending, #send-a-link-that-was-replaced, #send-a-replaced-link-when-the-newer-one-was-used, #send-a-link-to-someone-removed and #send-a-link-to-someone-who-just-joined (made ready through the database, since the options come in 5.1); implement; verify they pass
+- [x] 4.1 Write failing tests for games/the-game-s-page#where-each-link-stands, #nobody-or-everybody-has-joined and #only-the-organizer; implement; verify they pass
+- [x] 4.2 Write failing tests for participants/send-each-person-their-link#share-from-a-phone, #copy-where-there-is-no-share-menu, #can-t-share-or-copy, #close-the-share-menu and #send-it-again; implement "Mandar link" and its action; verify they pass
+- [x] 4.3 Write failing tests for participants/send-each-person-their-link#tap-send-twice, #the-connection-drops-after-sending, #send-a-link-that-was-replaced, #send-a-replaced-link-when-the-newer-one-was-used, #send-a-link-to-someone-removed and #send-a-link-to-someone-who-just-joined (made ready through the database, since the options come in 5.1); implement; verify they pass
 
 ## 5. New links and removing
 
-- [ ] 5.1 Write failing tests for personal-links/a-new-link-replaces-the-old-one#making-a-new-link, #somebody-else-used-the-link, #sent-to-the-wrong-chat, #a-link-never-marked-as-sent, #the-person-joined-meanwhile and #already-replaced-or-removed, personal-links/links-that-don-t-work#a-device-that-lost-its-access, and the replaced link of #replaced-removed-or-made-up; implement the options and `newLink`; verify they pass
-- [ ] 5.2 Change C2's tests that remove someone to go through the options, and write failing tests for participants/remove-a-person#remove-someone, #change-of-mind and #remove-someone-who-joined, and the removed person's link of personal-links/links-that-don-t-work#replaced-removed-or-made-up; implement; verify they pass, with #organizer-can-t-be-removed and #already-removed
+- [x] 5.1 Write failing tests for personal-links/a-new-link-replaces-the-old-one#making-a-new-link, #somebody-else-used-the-link, #sent-to-the-wrong-chat, #a-link-never-marked-as-sent, #the-person-joined-meanwhile and #already-replaced-or-removed, personal-links/links-that-don-t-work#a-device-that-lost-its-access, and the replaced link of #replaced-removed-or-made-up; implement the options and `newLink`; verify they pass
+- [x] 5.2 Change C2's tests that remove someone to go through the options, and write failing tests for participants/remove-a-person#remove-someone, #change-of-mind and #remove-someone-who-joined, and the removed person's link of personal-links/links-that-don-t-work#replaced-removed-or-made-up; implement; verify they pass, with #organizer-can-t-be-removed and #already-removed
 
 ## 6. Access and failures
 
-- [ ] 6.1 Extend the tests for games/only-the-organizer-can-open-a-game#changing-someone-else-s-game and #signed-out-device-sends-a-change with making a new link and marking one as sent; see them fail; implement what is missing; verify they pass, and that they fail with the policy removed and with `requireAccount()` removed
-- [ ] 6.2 Write failing tests for personal-links/failures-with-a-link#confirming-fails, #opening-a-link-fails (both pages), #tapping-yes-twice, #the-answer-is-lost-on-the-way and #a-browser-that-keeps-no-cookies, games/failures-with-a-game#making-a-new-link-fails, #the-connection-drops-while-saving and #the-connection-drops-while-creating, participants/send-each-person-their-link#saving-that-it-was-sent-fails, and personal-links/links-stay-private#a-failure-is-logged; implement; verify they pass
-- [ ] 6.3 Run the axe check on every new page, state and the options dialog, and check a 320 px wide screen and the size of every target; verify there are no violations
+- [x] 6.1 Extend the tests for games/only-the-organizer-can-open-a-game#changing-someone-else-s-game and #signed-out-device-sends-a-change with making a new link and marking one as sent; see them fail; implement what is missing; verify they pass, and that they fail with the policy removed and with `requireAccount()` removed
+- [x] 6.2 Write failing tests for personal-links/failures-with-a-link#confirming-fails, #opening-a-link-fails (both pages), #tapping-yes-twice, #the-answer-is-lost-on-the-way and #a-browser-that-keeps-no-cookies, games/failures-with-a-game#making-a-new-link-fails, #the-connection-drops-while-saving and #the-connection-drops-while-creating, participants/send-each-person-their-link#saving-that-it-was-sent-fails, and personal-links/links-stay-private#a-failure-is-logged; implement; verify they pass
+- [x] 6.3 Run the axe check on every new page, state and the options dialog, and check a 320 px wide screen and the size of every target; verify there are no violations
 
 ## 7. Finish
 
-- [ ] 7.1 Update docs/technical-design.md (how links are made, what a link shows, one kind of new link for now, the `Referrer-Policy` value, the `links` table, `LINKS_KEY`, and in Identity, `sessions` and "Who can see what" that a link's device has its own cookie and reads through functions), docs/product/capabilities.md (what C3, C10 and C15 hold, no stored phase) and docs/product/ux.md (join by link, phases); verify the links resolve
+- [x] 7.1 Update docs/technical-design.md (how links are made, what a link shows, one kind of new link for now, the `Referrer-Policy` value, the `links` table, `LINKS_KEY`, and in Identity, `sessions` and "Who can see what" that a link's device has its own cookie and reads through functions), docs/product/capabilities.md (what C3, C10 and C15 hold, no stored phase) and docs/product/ux.md (join by link, phases); verify the links resolve
 - [ ] 7.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/join-by-link.yaml
 - [ ] 7.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [ ] 7.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
