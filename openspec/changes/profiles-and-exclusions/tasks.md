@@ -1,6 +1,6 @@
 ## 1. Foundations
 
-- [ ] 1.1 Check that join-by-link was merged and that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
+- [x] 1.1 Check that join-by-link was merged and that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
 - [ ] 1.2 Write unit tests for cleaning a text and a wish, their limits, and web addresses (each case in the profiles spec, with letter case and trailing marks), and for joining two names with "y" or "e"; see them fail; implement src/domain/profile.ts, src/domain/web-addresses.ts and the joining in src/domain/names.ts; verify they pass
 - [ ] 1.3 Write database tests for the four tables and `links.renewed` (what `app` may do, own game, another account's game, pairs across games, a pair in either order, deleted with the person and the game) and add them to tests/db/role.test.ts; see them fail; write the migration; verify they pass
 - [ ] 1.4 Write database tests for each function with each kind of device and account, for the 20 wishes, for ids of another game, for an organizer who doesn't play, for a choice after a new link (the same answer whatever the hidden choice holds, and a refused save leaves it stored), for a suggestion about someone not listed, for an organizer who stops playing before a save or before a new link, for an organizer with two games, and for a save and a removal at once; see them fail; write the functions; verify they pass, and that they fail with the check of who may write removed
