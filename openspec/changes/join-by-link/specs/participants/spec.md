@@ -1,0 +1,63 @@
+## ADDED Requirements
+
+### Requirement: Send each person their link
+The game's page SHALL offer "Mandar link" for everyone but the organizer who hasn't joined.
+It SHALL open the device's share menu with a message that names the person, the organizer
+and the game, holds the person's link and asks not to forward it. Where there is no share
+menu, or it fails, the app SHALL copy the message and say so; if it can't copy either, it
+SHALL show the message so the person can copy it by hand. Once the message is shared or
+copied, or shown, the person's link counts as sent. Closing the share menu without choosing
+SHALL change nothing. Until somebody uses a person's link or it is replaced, sending again
+SHALL give the same link.
+
+#### Scenario: Share from a phone
+- **WHEN** Ana taps "Mandar link" for Juan on a device with a share menu, and picks an app
+- **THEN** the shared message is "Hola, Juan. Ana te invitó a jugar al amigo invisible en «Navidad en familia». Este link es solo para vos, no lo reenvíes:" followed by Juan's link, and Juan's row says "Todavía no entró"
+
+#### Scenario: Copy where there is no share menu
+- **WHEN** Ana taps "Mandar link" for Juan on a device without a share menu
+- **THEN** the same message is copied, the page says "Copiamos el mensaje para Juan. Pegalo donde quieras mandárselo.", and Juan's row says "Todavía no entró"
+
+#### Scenario: Can't share or copy
+- **WHEN** the device can neither share nor copy
+- **THEN** the page shows the message with its link, ready to select
+
+#### Scenario: Close the share menu
+- **WHEN** Ana opens the share menu for Juan and closes it without choosing anything
+- **THEN** Juan's row still says "Falta mandarle el link", and no error is shown
+
+#### Scenario: Send it again
+- **WHEN** Ana sends Juan's link twice before he uses it
+- **THEN** both messages hold the same link, and it works
+
+#### Scenario: Saving that it was sent fails
+- **WHEN** the app's database fails just after Ana copies Juan's message
+- **THEN** the page shows "Algo salió mal. Probá de nuevo en unos minutos.", Juan's row still says "Falta mandarle el link", and the link in the message works
+
+## MODIFIED Requirements
+
+### Requirement: Remove a person
+The organizer SHALL be able to remove anyone but themselves, from the person's options on
+the game's page. Before removing, the app SHALL say that the person's name is deleted and
+their link stops working. Removing a person SHALL delete their name from the app, and their
+link and their device's access with it.
+
+#### Scenario: Remove someone
+- **WHEN** an organizer opens Juan's options and taps "Quitar del juego"
+- **THEN** Juan is no longer in the list, the page says "Quitamos a Juan.", and his name is no longer stored
+
+#### Scenario: Change of mind
+- **WHEN** an organizer opens Juan's options and taps "Cancelar"
+- **THEN** Juan is still in the game, and focus goes back to the button that opened his options
+
+#### Scenario: Remove someone who joined
+- **WHEN** Juan has joined and Ana removes him
+- **THEN** his device can no longer open his page, and his link shows "Este link no funciona"
+
+#### Scenario: Organizer can't be removed
+- **WHEN** an organizer opens their game, and also sends a request to remove themselves
+- **THEN** the page offers no way to remove them, and the request changes nothing
+
+#### Scenario: Already removed
+- **WHEN** an organizer has the game open in two tabs, removes Juan in one, and then removes him in the other
+- **THEN** the second tab shows the list without Juan, and no error
