@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
-import { account, db, signedInDevice } from "../support/e2e";
+import { account, signedInDevice } from "../support/e2e";
 import { heading, open, people, removeSomeone, row } from "../support/games";
 import { anasGame, join, otherDevice } from "../support/links";
 import { about, ABOUT, follow, homeOf, NOTHING, organizerOf, save, saved, typeAbout, typeWish, wish, wishes, written, wrote } from "../support/profiles";
+import { sent, setPlays } from "../support/exclusions";
 
 const VALE = { about: "Leo mucho.\nYa tengo termo.", wishes: [{ title: "Un libro", detail: "Hasta $ 20.000" }, { title: "Medias" }] };
-const setPlays = (game: string, plays: boolean) => db()`update app.members set plays = ${plays} where game_id = ${game}::uuid and organizer`;
 
 /** Vale's profile, as anyone else sees it. */
 async function valesProfile(page: Page) {
@@ -58,18 +58,16 @@ test("[profiles/see-a-person-s-profile#nothing-is-shown-as-pending]", async ({ p
   const { id, juan, vale } = await anasGame(accountId, { people: ["Juan", "Vale", "Pedro"] });
   const his = await otherDevice(browser);
   await join(his.page, juan.path);
-  const values = new RegExp([vale.path.slice("/join/".length)].join("|"), "g");
-  const sent = async (tab: Page, path: string) => {
-    const html = await (await tab.goto(path))!.text();
+  const visible = async (tab: Page, path: string) => {
+    const html = await sent(tab, path);
     await expect(row(tab, "Vale").getByRole("link")).toBeVisible();
-    // Next.js names each load with an id of its own.
-    return html.replace(values, "").replace(/\\?"b\\?":\\?"[\w-]+\\?"|nonce="[^"]*"/g, "");
+    return html;
   };
   const pages: [Page, string][] = [[his.page, homeOf(juan)], [page, `/games/${id}`]];
   const before = [];
-  for (const [tab, path] of pages) before.push(await sent(tab, path));
+  for (const [tab, path] of pages) before.push(await visible(tab, path));
   await wrote(vale.member, VALE);
-  for (const [i, [tab, path]] of pages.entries()) expect(await sent(tab, path), path).toBe(before[i]);
+  for (const [i, [tab, path]] of pages.entries()) expect(await visible(tab, path), path).toBe(before[i]);
   // And it is where it should be.
   await open(page, `/games/${id}/people/${vale.member}`, "Vale");
   await expect(about(page)).toBeVisible();

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Art } from "@/components/EmptyState";
+import { EmptyState } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
 import { readProfile } from "@/server/profiles";
 import type { AskerAt } from "./asker";
@@ -18,7 +18,7 @@ export async function PersonProfile({ asker, params }: { asker: AskerAt; params:
       <main>
         {about ? <Written text={about} /> : null}
         {wishes.length ? <><h2 className="big">{t("wishes")}</h2><Wishes wishes={wishes} /></> : null}
-        {!about && !wishes.length ? <div className="empty"><Art small /><p className="wrap">{t("nothing", { name })}</p></div> : null}
+        {!about && !wishes.length ? <EmptyState>{t("nothing", { name })}</EmptyState> : null}
       </main>
     </div>
   );

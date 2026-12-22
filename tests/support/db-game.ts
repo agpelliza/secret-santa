@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Sql } from "postgres";
 import { asAccount, unique } from "./db";
 
-export type Game = { account: string; id: string; ana: string; juan: string; vale: string; pedro: string };
+export type Game = { id: string; ana: string; juan: string; vale: string; pedro: string };
 export const devices = { juan: randomBytes(32), vale: randomBytes(32), pedro: randomBytes(32), nobody: randomBytes(32) };
 
 export async function newAccount(pg: Sql): Promise<string> {
@@ -25,7 +25,7 @@ export async function newGame(pg: Sql, account: string, held = true): Promise<Ga
   const id = game!.id as string;
   const [ana] = await pg`insert into app.members (game_id, name, organizer) values (${id}::uuid, 'Ana', true) returning id`;
   const person = (name: string, device: Buffer) => newPerson(pg, id, name, held ? device : randomBytes(32));
-  return { account, id, ana: ana!.id as string, juan: await person("Juan", devices.juan), vale: await person("Vale", devices.vale), pedro: await person("Pedro", devices.pedro) };
+  return { id, ana: ana!.id as string, juan: await person("Juan", devices.juan), vale: await person("Vale", devices.vale), pedro: await person("Pedro", devices.pedro) };
 }
 
 export const plays = (pg: Sql, member: string, yes: boolean) => pg`update app.members set plays = ${yes} where id = ${member}::uuid`;

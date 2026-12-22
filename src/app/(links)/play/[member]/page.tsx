@@ -40,7 +40,7 @@ export default async function PlayPage({ params, searchParams }: Props) {
         <ul className="people">
           {game.people.map((person) => (
             <li key={person.id}>
-              <PersonName initial={[...person.name][0]!} name={person.id === member ? tGame("you", { name: person.name }) : person.name}
+              <PersonName name={person.id === member ? tGame("you", { name: person.name }) : person.name}
                 href={!person.plays ? null : person.id === member ? `${home}/profile` : `${home}/people/${person.id}`}>
                 {person.organizer ? person.plays ? t("organizes") : t("organizesOnly") : null}
               </PersonName>

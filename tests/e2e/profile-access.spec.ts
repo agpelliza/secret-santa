@@ -1,21 +1,12 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { account, db, signedInDevice } from "../support/e2e";
-import { aim, heading, open, options, row, signOutElsewhere } from "../support/games";
+import { aim, heading, open, signOutElsewhere } from "../support/games";
 import { anasGame, DEAD, join, otherDevice } from "../support/links";
-import { mark, openChoice, openSuggestions, pick, storedChoice, storedPairs, suggest } from "../support/exclusions";
+import { mark, openChoice, openSuggestions, pick, replaceLink, storedChoice, storedPairs, suggest } from "../support/exclusions";
 import { about, follow, homeOf, organizerOf, save, saved, TITLE, typeAbout, typeWish, written, wrote } from "../support/profiles";
 
 const NOT_FOUND = "No encontramos esta página";
 const VALE = { about: "Leo mucho.", wishes: [{ title: "Un libro", detail: "Usado" }] };
-
-/** Makes a new link for Juan, as Ana does. */
-async function replaceJuan(page: Page, game: string) {
-  await open(page, `/games/${game}`, "Navidad en familia");
-  await options(page, "Juan");
-  await page.getByRole("dialog").getByRole("button", { name: "Hacer un link nuevo" }).click();
-  await expect(row(page, "Juan").getByRole("status")).toBeVisible();
-}
 
 test("[profiles/only-yourself-can-write-your-profile#writing-someone-else-s-profile]", async ({ page, context, browser }) => {
   const { accountId } = await signedInDevice(context);
@@ -127,7 +118,7 @@ test("[profiles/only-yourself-can-write-your-profile#a-device-that-was-replaced]
   const his = await otherDevice(browser);
   await join(his.page, juan.path);
   await typeAbout(his.page, homeOf(juan), "Tarde");
-  await replaceJuan(page, id);
+  await replaceLink(page, id, "Juan");
   await save(his.page);
   await expect(heading(his.page)).toHaveText(DEAD);
   expect((await written(juan.member)).about).toBe("Antes");
@@ -153,7 +144,7 @@ test("[exclusions/failures-with-exclusions#losing-access-while-choosing]", async
   await join(his.page, juan.path);
   await openChoice(his.page, homeOf(juan));
   await mark(his.page, ["Vale"]);
-  await replaceJuan(page, id);
+  await replaceLink(page, id, "Juan");
   await save(his.page);
   await expect(heading(his.page)).toHaveText(DEAD);
   expect(await storedChoice(juan.member)).toEqual({});

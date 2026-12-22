@@ -9,11 +9,10 @@ export const WISH_DETAIL_MAX = 300;
 
 // Written with RegExp, since TypeScript's target doesn't take the v flag in a literal.
 // U+FEFF is a format character, though JavaScript calls it white space.
-const HIDDEN = new RegExp("\\p{RGI_Emoji}|\\ufeff|(?!\\s)[\\p{Cc}\\p{Cf}]", "gv");
-const ONE_HIDDEN = /^[\p{Cc}\p{Cf}]$/u;
+const HIDDEN = new RegExp("(\\p{RGI_Emoji})|\\ufeff|(?!\\s)[\\p{Cc}\\p{Cf}]", "gv");
 
 /** Drops control and format characters, except those that hold an emoji together. */
-const visible = (text: string) => text.replace(HIDDEN, (found) => (ONE_HIDDEN.test(found) ? "" : found));
+const visible = (text: string) => text.replace(HIDDEN, "$1");
 
 /** A text about oneself as it is stored, or how long it is if that's too long. */
 export function readAbout(typed: string): { ok: true; about: string } | { ok: false; length: number } {

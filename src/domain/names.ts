@@ -64,4 +64,4 @@ export function checkList(text: string, taken: string[]): ListCheck {
 
 /** Two names joined as Spanish does: "Juan y Vale", but "Juan e Inés". */
 export const pairOf = (first: string, second: string) =>
-  `${first} ${/^(?:i|hi(?!e))/i.test(second.normalize("NFD").replace(/^(h?i)\u0301/i, "$1")) ? "e" : "y"} ${second}`;
+  `${first} ${/^(?:i|hi(?!\u0301?e))/i.test(second.normalize("NFD")) ? "e" : "y"} ${second}`;

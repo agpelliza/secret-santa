@@ -4,7 +4,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import { db } from "./e2e";
 import { heading, open, options, row } from "./games";
 import { join, linkOf, otherDevice, type StoredLink } from "./links";
-import { homeOf, organizerOf, save } from "./profiles";
+import { homeOf, save } from "./profiles";
 
 export const CHOICE = "Con quién no querés que te toque";
 export const SEPARATE = "A quiénes separar";
@@ -80,12 +80,17 @@ export async function deviceOf(browser: Browser, link: StoredLink) {
   return { page, home: homeOf(link), done: () => context.close() };
 }
 
-/** Makes a new link for someone, as the organizer whose browser this is, and opens it on another device. */
-export async function newLinkFor(page: Page, browser: Browser, game: string, name: string) {
+/** Makes a new link for someone, as the organizer whose browser this is. */
+export async function replaceLink(page: Page, game: string, name: string) {
   await open(page, `/games/${game}`, "Navidad en familia");
   await options(page, name);
   await page.getByRole("dialog").getByRole("button", { name: "Hacer un link nuevo" }).click();
   await expect(row(page, name).getByRole("status")).toBeVisible();
+}
+
+/** Makes a new link for someone, and opens it on another device. */
+export async function newLinkFor(page: Page, browser: Browser, game: string, name: string) {
+  await replaceLink(page, game, name);
   const link = await linkOf(game, name);
   return { ...(await deviceOf(browser, link)), link };
 }
@@ -112,4 +117,3 @@ export const pagesOfOrganizer = (game: string, others: string[]) => {
   const home = `/games/${game}`;
   return ["/games", home, ...["profile", "profile/about", "profile/wishes/new", "choice", "suggestions", "edit", "people/new", ...others.map((id) => `people/${id}`)].map((path) => `${home}/${path}`)];
 };
-export { homeOf, organizerOf };

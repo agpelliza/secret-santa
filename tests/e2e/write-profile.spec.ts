@@ -106,6 +106,30 @@ test("a text too large to send is stopped in the browser, with its length", asyn
   await saved(page, "Guardamos tu perfil.");
 });
 
+test("a text too large only with what a browser adds to its line breaks is stopped too", async ({ page }) => {
+  const { juan } = await anasGame(await account());
+  await join(page, juan.path);
+  // Just under 1 MB as typed, and over it as sent, with two characters for each line break.
+  const lines = `${"a".repeat(15)}\n`.repeat(62_000);
+  await typeAbout(page, homeOf(juan), "");
+  await page.getByLabel(ABOUT).evaluate((field, text) => { (field as HTMLTextAreaElement).value = text; }, lines);
+  await save(page);
+  await expectError(page, ABOUT, "Escribí hasta 1.000 caracteres. Ahora hay 992.000.");
+});
+
+test("saving a long text again gives its length again", async ({ page }) => {
+  const { juan } = await anasGame(await account());
+  await join(page, juan.path);
+  await typeAbout(page, homeOf(juan), "a".repeat(600_000));
+  for (let tries = 0; tries < 2; tries++) {
+    const answer = page.waitForResponse((response) => response.request().method() === "POST");
+    await save(page);
+    expect((await answer).status()).toBe(200);
+    await expect(page.getByRole("button", { name: "Guardar" })).toBeEnabled();
+    await expectError(page, ABOUT, "Escribí hasta 1.000 caracteres. Ahora hay 600.000.");
+  }
+});
+
 test("[profiles/write-a-profile#who-will-read-it]", async ({ page }) => {
   const { juan } = await anasGame(await account());
   await join(page, juan.path);

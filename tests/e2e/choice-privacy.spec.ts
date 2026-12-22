@@ -4,10 +4,10 @@ import { account, db, SESSION_COOKIE, signedInDevice } from "../support/e2e";
 import { aim, gameOf, heading, open, removeSomeone, signOutElsewhere } from "../support/games";
 import { anasGame, DEAD, join, linkOf } from "../support/links";
 import {
-  box, choose, deviceOf, expectChoice, homeOf, LEAVE_ONE, listed, mark, NEW_LINK_NOTE, newLinkFor, openChoice, openSuggestions, organizerOf, pagesOf, pagesOfOrganizer, pairs, pick, sent,
+  box, choose, deviceOf, expectChoice, LEAVE_ONE, listed, mark, NEW_LINK_NOTE, newLinkFor, openChoice, openSuggestions, pagesOf, pagesOfOrganizer, pairs, pick, sent,
   setPlays, storedChoice, storedPairs, suggest, suggested, takeBack,
 } from "../support/exclusions";
-import { save } from "../support/profiles";
+import { homeOf, organizerOf, save } from "../support/profiles";
 
 const WITH_PEDRO = { people: ["Juan", "Vale", "Pedro"] };
 const NOT_FOUND = "No encontramos esta página";

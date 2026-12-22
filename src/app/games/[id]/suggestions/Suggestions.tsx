@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { SubmitButton } from "@/components/SubmitButton";
 import { useFocusOnError } from "@/components/useFocusOnError";
@@ -13,7 +14,7 @@ import { changeSuggestions, type SuggestionsState } from "../../actions";
 
 type Props = { game: string; players: { id: string; name: string }[]; suggestions: Suggestion[] };
 
-/** Suggests a pair, and lists those already suggested, each with a way to take it back. */
+/** Suggests a pair, and lists those already suggested, each with a way to take it back. With fewer than two players there is nothing to choose. */
 export function Suggestions({ game, players, suggestions }: Props) {
   const t = useTranslations("suggestions");
   const { state, pending, sent, form: sending } = useFormAction<SuggestionsState>(
@@ -23,6 +24,7 @@ export function Suggestions({ game, players, suggestions }: Props) {
   );
   const form = useFocusOnError(state);
   const { result } = state;
+  const tooFew = players.length < 2;
   const done = result === "added" || result === "already";
   const error = result === "missing" || result === "same" ? t(result) : null;
 
@@ -34,16 +36,18 @@ export function Suggestions({ game, players, suggestions }: Props) {
 
   // Once a pair is in, the fields are ready for another one.
   useEffect(() => {
-    if (done) for (const field of form.current!.querySelectorAll("select")) field.value = "";
+    if (done) for (const field of form.current?.querySelectorAll("select") ?? []) field.value = "";
   }, [state, done, form]);
 
-  // A pair that was taken back goes with its button, so focus moves on once it is gone.
+  // A pair that was taken back goes with its button, and the whole form when too few people
+  // are left, so focus moves on once they are gone.
   const moved = useRef<SuggestionsState | null>(null);
   useEffect(() => {
-    if (result !== "taken" || moved.current === state || suggestions.some(({ id }) => id === state.undo)) return;
+    const gone = result === "taken" ? !suggestions.some(({ id }) => id === state.undo) : result === "gone" && tooFew;
+    if (!gone || moved.current === state) return;
     moved.current = state;
     (document.getElementById("pairs") ?? document.querySelector<HTMLElement>("h1"))?.focus();
-  }, [state, result, suggestions]);
+  }, [state, result, suggestions, tooFew]);
 
   const names = done ? pair(state) : null;
   const news = names ? t(result === "added" ? "added" : "already", { pair: names }) : result === "taken" ? t("taken") : null;
@@ -56,9 +60,11 @@ export function Suggestions({ game, players, suggestions }: Props) {
       </select>
     </div>
   );
+  const refused = result === "failed" || result === "gone" ? <Notice tone="stop">{t(result)}</Notice> : null;
+  if (tooFew) return <>{refused}<EmptyState>{t("tooFew")}</EmptyState></>;
   return (
     <>
-      {result === "failed" || result === "gone" ? <Notice tone="stop">{t(result)}</Notice> : null}
+      {refused}
       {news ? <Notice tone="ok">{news}</Notice> : null}
       <p>{t("help")}</p>
       <form className="form" ref={form} {...sending}>

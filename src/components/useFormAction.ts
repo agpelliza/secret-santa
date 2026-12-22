@@ -8,6 +8,8 @@ import { answerOr } from "./answerOr";
  * page's scripts load, the browser sends the form itself. After that, onSubmit calls the
  * action, one request at a time, and one that gets no answer gives `failed`. What was
  * typed stays in the fields. `sent` is what is being sent, with the button that sent it.
+ * The action always gets `initial` as its previous state: sending the last answer back would
+ * send what was typed twice, and a long text would no longer fit in a request.
  */
 export function useFormAction<State>(action: (previous: Awaited<State>, form: FormData) => Promise<State>, initial: Awaited<State>, failed: (form: FormData) => State) {
   const [first, send] = useActionState(action, initial);
@@ -24,7 +26,7 @@ export function useFormAction<State>(action: (previous: Awaited<State>, form: Fo
     const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
     setSent(form);
     start(async () => {
-      const next = await answerOr(failed(form), action(state as Awaited<State>, form));
+      const next = await answerOr(failed(form), action(initial, form));
       sending.current = false;
       start(() => setLatest({ state: next }));
     });

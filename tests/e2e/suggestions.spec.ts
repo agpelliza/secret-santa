@@ -163,6 +163,20 @@ test("[exclusions/suggest-who-to-separate#someone-left-meanwhile]", async ({ pag
   await expect(pairs(second)).toHaveCount(0);
 });
 
+test("[exclusions/suggest-who-to-separate#someone-left-meanwhile] leaving fewer than two", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId, { people: ["Vale"] });
+  await openSuggestions(page, id);
+  await pick(page, "Ana (vos)", "Vale");
+  await setPlays(id, false);
+  await suggest(page);
+  await expect(page.locator("main").getByRole("alert")).toHaveText(GONE);
+  await expect(page.getByText("Primero agregá personas al juego.")).toBeVisible();
+  await expect(page.locator("main select, main button")).toHaveCount(0);
+  await expect(heading(page)).toBeFocused();
+  expect(await storedPairs(id)).toEqual([]);
+});
+
 test("suggesting works before the page's scripts load", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

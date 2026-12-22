@@ -151,7 +151,7 @@ export function People({ game, people, notice, children }: Props) {
       <ul className="people">
         {people.map((person) => (
           <li key={person.id}>
-            <PersonName initial={[...person.name][0]!} name={person.organizer ? t("you", { name: person.name }) : person.name}
+            <PersonName name={person.organizer ? t("you", { name: person.name }) : person.name}
               href={!person.plays ? null : person.organizer ? `/games/${game.id}/profile` : `/games/${game.id}/people/${person.id}`}>
               {standing(person)}
             </PersonName>

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Art } from "@/components/EmptyState";
+import { EmptyState } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
 import { readChoice } from "@/server/exclusions";
 import { participantGame } from "@/server/links";
@@ -30,7 +30,7 @@ export async function Choice({ asker }: { asker: AskerAt }) {
             <ChoiceForm home={asker.home} suggestedBy={mine ? t("suggestedByYou") : t("suggestedBy", { organizer: organizer.name })}
               people={others.map(({ id, name }) => ({ id, name, marked: choice.marked.includes(id), suggested: choice.suggested.includes(id) }))} />
           </>
-        ) : <div className="empty"><Art small /><p>{t("nobody")}</p></div>}
+        ) : <EmptyState>{t("nobody")}</EmptyState>}
       </main>
     </div>
   );

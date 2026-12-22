@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { askerAtGame } from "@/app/_person/asker";
-import { Art } from "@/components/EmptyState";
 import { Header } from "@/components/Header";
 import { listSuggestions } from "@/server/exclusions";
 import { Suggestions } from "./Suggestions";
@@ -15,8 +14,7 @@ export default async function SuggestionsPage({ params }: { params: Promise<{ id
     <div className="screen">
       <Header title={t("title")} main back={{ label: t("back"), href: `/games/${game.id}` }} />
       <main>
-        {players.length < 2 ? <div className="empty"><Art small /><p>{t("tooFew")}</p></div>
-          : <Suggestions game={game.id} players={players} suggestions={await listSuggestions(account, game.id)} />}
+        <Suggestions game={game.id} players={players} suggestions={await listSuggestions(account, game.id)} />
       </main>
     </div>
   );

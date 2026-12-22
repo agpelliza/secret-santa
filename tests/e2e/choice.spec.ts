@@ -1,9 +1,9 @@
 import { expect, test } from "../support/test";
 import { account, db, signedInDevice } from "../support/e2e";
-import { expectError, gameOf, heading, open, row } from "../support/games";
-import { box, CHOICE, choose, deviceOf, expectChoice, homeOf, LEAVE_ONE, listed, mark, NOBODY_ELSE, openChoice, openSuggestions, pairs, SEPARATE, storedChoice, suggested, takeBack } from "../support/exclusions";
+import { gameOf, heading, open, row } from "../support/games";
+import { box, CHOICE, choose, deviceOf, expectChoice, LEAVE_ONE, listed, mark, NOBODY_ELSE, openChoice, openSuggestions, pairs, SEPARATE, storedChoice, suggested, takeBack } from "../support/exclusions";
 import { anasGame, join, linkOf } from "../support/links";
-import { follow, save, wrote } from "../support/profiles";
+import { follow, homeOf, save, wrote } from "../support/profiles";
 
 const SAVED = "Guardamos tu elección.";
 const WITH_PEDRO = { people: ["Juan", "Vale", "Pedro"] };

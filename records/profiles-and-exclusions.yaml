@@ -169,3 +169,75 @@ findings:
     evidence: "\"Si ya habías elegido…\" gives no reason to save to someone who never chose"
     fix: "The note says \"Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.\", in the prototype too"
     status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/components/useFormAction.ts:27
+    summary: "Saving a text of about 525 KB or more a second time says \"Algo salió mal\" instead of its length, because each try also sends the last answer, which holds the text again"
+    evidence: "Reproduced in the built app with 530,000 and 600,000 characters: the first save gives the length, the second a 413 inside a 500. Nothing was lost"
+    fix: "useFormAction always sends the initial state, which no action reads. A test saves 600,000 characters twice; it failed before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/Choice.tsx:12
+    summary: "No test fails if the choice page reads the marks before the people, which would drop a suggestion the person never saw"
+    evidence: "The committed order was right; with the two reads swapped, all 31 tests of choices passed"
+    fix: "tests/db/choice-page.test.ts adds and suggests someone between the two reads. It passes as committed and fails with the reads swapped"
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: src/app/games/[id]/suggestions/page.tsx:18
+    summary: "When a refused suggestion leaves fewer than two players, the organizer isn't told that someone no longer plays"
+    evidence: "Two scenarios ask for a message each, and the page showed only \"Primero agregá personas al juego.\""
+    fix: "The page shows both, and focus moves to its title. A test covers it; the approved spec didn't change"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/domain/profile.ts:12
+    summary: "Dropping hidden characters takes two regular expressions and a callback where one does it"
+    evidence: "Both gave the same for every code point and for random mixes"
+    fix: "One expression with a group. Compared again here with 300,000 random texts"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/domain/names.ts:67
+    summary: "pairOf nests a replace inside the test, which makes a one-line rule hard to follow"
+    evidence: "Both agreed on 200,000 random strings"
+    fix: "The lookahead allows the accent itself"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/components/PersonName.tsx:5
+    summary: "The initial prop repeats what name already says"
+    evidence: "Both callers passed the first letter of the same name"
+    fix: "The prop is gone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/app/_person/Choice.tsx:33
+    summary: "The same small empty state is written out three times, beside an EmptyState component"
+    evidence: "Choice, PersonProfile and the suggestions page"
+    fix: "EmptyState's title is optional, and the three use it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/e2e/see-profile.spec.ts:61
+    summary: "New browser tests repeat helpers that this change adds to tests/support/exclusions.ts"
+    evidence: "setPlays, sent and the steps to make a new link"
+    fix: "The tests use the shared helpers, and replaceLink is one of them"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/db-game.ts:7
+    summary: "Unused account field in the test Game, and a re-export that gives two helpers two homes"
+    evidence: "No test read Game.account"
+    fix: "Both are gone"
+    status: fixed
