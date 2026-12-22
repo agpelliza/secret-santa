@@ -1,0 +1,301 @@
+evidence:
+  - what: Before approval, tried the design's tables, grants, policies and locks on local Postgres, in a transaction that was rolled back
+    result: Another account sees no game and no people and locks no row; the organizer's row can't be deleted; repeated names are skipped, accents included; the organizer can't be changed
+  - what: Opened every state of the prototype at 375 and 320 px wide, and created a game, added a list, and removed someone
+    result: 48 states, nothing overflows, every target is at least 44 px; the flow works
+  - what: Removed, one at a time, each lock, limit, access policy and the sign-in check from the code or the database, and ran the tests
+    result: A test failed each time, in the browser tests, the database tests or both
+  - what: Walked the design's Verification list on the built app at phone size, signed in with a real emailed code (2026-12-22, commit 824442c)
+    result: Created a game, added one person and a pasted list, removed someone, edited the details and found the game in My games. A form with four errors showed all four, a repeated name was refused with no preview, and another account got "No encontramos esta página" on the game's three pages. The database held the four names and no email
+  - what: Compared 11 screens with the approved prototype side by side, at 375 and 1280 px wide (2026-12-22, commit 824442c)
+    result: They match, apart from the sample data and the illustrations, which are still placeholders
+  - what: Code review, two rounds with the security reviewer in both
+    result: 19 findings, 11 of them blocking, all fixed. The security reviewer found nothing in the second round. The second round's fixes were not reviewed again, since two rounds were the agreed maximum
+learning:
+  - The first draft of the list rules said "such as", and the design and the prototype read the same list differently. Numbered, closed rules, tried on awkward inputs before the review, would have caught it.
+  - The limit of people is checked under the game's lock before adding, not by adding, counting again and rolling back as the design says. The outcome is the same and it is simpler.
+  - A limit on length has to come before cleaning the text, not after. Unicode normalization takes time that grows with the square of the number of accents, so a "too long" check after it froze the server.
+  - A form that answers with what was sent loses what was typed meanwhile. Fields stay read-only while a form is being sent.
+  - The build type-checked the tests, so tests for code that main doesn't have stopped main's app from building and hid the red run. Test helpers now import none of the change's code.
+  - Some tests passed on their first run because an earlier task had built the behavior. Breaking the code on purpose showed that they can fail.
+findings:
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/games/spec.md:27
+    summary: "The \"Game created\" scenario stops being possible on 25 December 2026, because its fixed delivery date falls out of the allowed range"
+    evidence: "The form only accepts dates from today to one year from today, and the end-to-end tests run on the real clock. The prototype's sample date had the same problem."
+    fix: "The scenario uses a date one month from today, the design says end-to-end tests work out their dates from today in Buenos Aires, and the prototype's date is relative."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/design.md:83
+    summary: "tidyName as designed joins words separated by a tab, so a list pasted from a spreadsheet gets wrong names"
+    evidence: "Removing control characters before joining spaces turns \"Juan<TAB>Pérez\" into \"JuanPérez\". The spec said nothing about tabs."
+    fix: "The specs count tabs and other white space as spaces, the design does that first, and there is a scenario for a spreadsheet."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/participants/spec.md:11
+    summary: "The rules for reading a list are open-ended, so two readers would build different parsers"
+    evidence: "The list marks were not a closed set, a \"y\" after a comma or at the start of a line was not covered, and an email stuck to a name read differently in the design and the prototype."
+    fix: "The rules are numbered and closed, in the order they apply. The prototype follows them, and task 1.3 lists the inputs."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/design.md:116
+    summary: "When the database is down, the designed actions fail before their error handling, which would lose what was typed"
+    evidence: "requireAccount() queries the database, and the design did not say what happens if it throws. The planned test would not have seen it."
+    fix: "Every action runs inside one wrapper, requireAccount() included, and each change is also tested without the right to run session_account."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/games/spec.md:135
+    summary: "Nothing says or tests what happens when a signed-out device sends a request to create or change a game"
+    evidence: "The only signed-out scenario opened a page. A device can be signed out from another one while its form is open."
+    fix: "New scenario \"Signed-out device sends a change\". Losing what was typed is accepted, and the spec says so."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/design.md:120
+    summary: "After adding people and then removing one, the page would show the old notice beside the new one"
+    evidence: "The notice after adding comes from the address, which removing does not change. The heading that gets focus was not named."
+    fix: "The removal's notice replaces the one from the address, and focus moves to the \"Juegan N personas\" heading, also in the prototype."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:11
+    summary: "The app writes lists with \"e\" but does not read them, so \"Juan e Inés\" becomes one person"
+    evidence: "Intl.ListFormat prints \"Pedro e Inés\" for es-AR, and the prototype read it as one name."
+    fix: "\"e\" separates names when the next word starts with \"i\", \"í\" or \"hi\"."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:9
+    summary: "The list field has no maximum length, and Next.js refuses a very large one before the action runs"
+    evidence: "Next.js limits a server action's request to 1 MB."
+    fix: "Up to 20.000 characters, with a message, checked in the browser and on the server."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/tasks.md:23
+    summary: "Some tests are scheduled after the code they cover, so they cannot be seen failing first"
+    evidence: "Task 6.1 wrote the access tests after every page and action existed."
+    fix: "Each access test moved to the task that builds its page or action. Task 6.1 now checks they fail with a policy or the session check removed."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/accounts/spec.md:7
+    summary: "The order of games with the same delivery date is not defined"
+    evidence: "Without a second key the database may return them in a different order on each visit."
+    fix: "The most recently created goes first, with a scenario."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: docs/product/capabilities.md:145
+    summary: "The product docs still describe behavior this change replaces, and one open item is still marked as needed by C2"
+    evidence: "Optional emails, the invitation language and U5 were still tied to creating a game."
+    fix: "Emails and their language point to C15, U5 to C6, and task 7.1 also checks ux.md."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:23
+    summary: "The preview is undefined for a list that will be refused, so it can promise to add people the app then won't add"
+    evidence: "In \"La lista pasa el límite\" the prototype said it would add 3 people beside an error saying only 2 fit."
+    fix: "While a list can't be added as it is, there is no preview. The spec, the design and the prototype agree."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/design.md:83
+    summary: "How invisible characters are handled is ambiguous, so two people who look identical can be added"
+    evidence: "\"Ana\" followed by a zero-width space was a different name from \"Ana\"."
+    fix: "The design names the characters (Unicode Cc and Cf, except white space) and the order; the specs say they are ignored."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:12
+    summary: "\"y\" at the end of a line, and \"e\" at the start of one, become part of a person's name"
+    evidence: "\"Juan y\" followed by \"Vale\" on a new line gave a person called \"Juan y\"."
+    fix: "Rule 4 leaves both out, and the sentence scenario covers the first. A capital \"Y\" at the end stays, since it can be an initial."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/games/spec.md:35
+    summary: "Two texts the game's page will show are not specified: a budget with only \"Desde\", and nobody playing yet"
+    evidence: "\"desde $ ...\" was only in the prototype's code, and with nobody playing the page would say \"Juegan 0 personas\"."
+    fix: "Both texts are in their scenarios (\"Todavía no juega nadie\") and in the prototype."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: docs/product/ux.md:98
+    summary: "The UX overview still describes a create flow that this change does not build"
+    evidence: "It described three steps ending with sending invitations."
+    fix: "The outline matches this change and names the change that adds each later step."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/domain/names.ts:17
+    summary: "Some words with an email in them are not recognised, so the email is stored and shown as a person's name"
+    evidence: "\"juan@ejemplo.com@\" and \"@pablo@ejemplo.com\" were added as people. The check looked only at the first and the last \"@\"."
+    fix: "A word is an email when any \"@\" has text on both sides. Unit cases with an extra \"@\" at the start, the end and in the middle."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/games/[id]/people/new/AddPeople.tsx:77
+    summary: "When the server refuses a list because the game changed since the page loaded, the preview still promises to add those people, beside the error"
+    evidence: "Reproduced end to end by adding people in the database while the page was open: the alert said the name was taken, and the status still said \"Vamos a agregar a 1 persona: Juan.\""
+    fix: "A refusal refreshes the page's names, so the preview agrees. Two end-to-end tests change the game after the page loads; both failed before the fix."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/domain/names.ts:12
+    summary: "The invisible character U+FEFF inside a name becomes a space instead of being ignored, so a repeated name gets through"
+    evidence: "readNames(\"Ju\\ufeffan\") returned [\"Ju an\"]: JavaScript counts U+FEFF as white space, though it is a format character."
+    fix: "It is removed with the other invisible characters, with unit cases in the middle of a name."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/games/actions.ts:33
+    summary: "No test fails when goTo stops clearing the browser's older copies of a game's pages, though removing that line shows out-of-date people"
+    evidence: "Without the line, going back twice after adding Juan showed the game without him, and every test still passed."
+    fix: "A test adds someone through the links and goes back twice. It fails with the line removed."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/server/games.ts:79
+    summary: "No test checks that editing reports a repeated \"Tu nombre\" together with the form's other problems"
+    evidence: "Checking the repeated name only when everything else was right passed every test."
+    fix: "#organizer-takes-a-used-name also clears the game's name and expects both errors. It fails with that change."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: tests/e2e/add-people.spec.ts:161
+    summary: "The number in \"Podés agregar N más\" is only ever tested as 2, so a fixed 2 passes"
+    evidence: "Replacing the number with a fixed 2 passed every test."
+    fix: "A test with 45 people expects 5. It fails with a fixed 2."
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:13
+    summary: "The spec doesn't say whether a capital \"E\" separates names, and the code splits a person with a middle initial in two"
+    evidence: "readNames(\"María E Ibarra\") returned [\"María\", \"Ibarra\"]. The spec says \"in either case\" for \"y\" but not for \"e\"."
+    fix: "Only a small \"e\" separates, as the approved text reads, with unit cases. The spec was not edited."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/log.ts:5
+    summary: "The change adds a second logFailure and a second orFailed, with the same names and jobs as the sign-in ones but different argument orders"
+    evidence: "Both pairs did the same. The sign-in orFailed also logged the whole error, whose details can hold emails."
+    fix: "One logFailure (src/server/log.ts) and one orFailed (src/server/or-failed.ts), used by sign-in and games. Sign-in now logs only the error's code and message there."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/games.ts:75
+    summary: "editGame takes a callback that parses the form, where passing the form and today's date is enough"
+    evidence: "It had one caller, and the reader had to go from the action to editGame and back to see which rules run."
+    fix: "editGame takes what was typed and today's date, and reads the form itself."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/games.ts:60
+    summary: "lockGame is a separate layer with one caller, and it converts a missing row to null only for changing to test for null again"
+    evidence: "It was used only by changing."
+    fix: "The lock is taken in changing."
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: src/app/games/actions.ts:38
+    summary: "One request with a long game name of combining accents freezes the server for seconds, even when the sender is signed out"
+    evidence: "Putting accents in order takes time that grows with the square of their number: a 480,000-byte name with no session cookie kept every other request waiting for 17 seconds."
+    fix: "Names and amounts over 500 characters are refused before they are cleaned, and the form is read only once the account is known. A unit test sends 400,000 accents in each field and allows 100 ms. The browser stops typing at the same length."
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: src/domain/names.ts:17
+    summary: "Emails with an extra \"@\" at the start or the end are stored as people's names, though the spec says no email is stored"
+    evidence: "The running app stored \"juan@ejemplo.com@\" and \"Ana @ana@ejemplo.com\" as names."
+    fix: "The same fix and unit cases as the correctness reviewer's first finding."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/people/new/AddPeople.tsx:30"
+    summary: "The preview can name people who aren't in the field, because it follows the last key typed and not the field's content, and it is missing if the list was written before the page's scripts loaded"
+    evidence: "Typing \" Pérez\" after tapping \"Agregar\" with \"Juan\" left the field with \"Juan\" and the preview with \"Juan Pérez\". A list written while the scripts loaded was added without ever being shown."
+    fix: "The preview reads the field when the page is ready and after each answer, and the field can't change while it is being sent. An end-to-end test for each case; both failed before the fix."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/server/or-failed.ts:10"
+    summary: "No test fails if the game actions log the whole database error, names included"
+    evidence: "The log test called logFailure itself, so logging the raw error in orFailed passed every test."
+    fix: "The log test goes through orFailed, which every action uses. It fails with the raw error logged."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/new/page.tsx:19"
+    summary: "No test checks the date field's min and max, so a wrong value could stop people from picking a valid delivery date and every test would still pass"
+    evidence: "Offering only today, when creating and when editing, passed every test."
+    fix: "Tests check both limits when creating, when editing, and for a game whose date has passed. They fail with those changes."
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/create-game/specs/games/spec.md:23"
+    summary: "The spec doesn't say what happens to changes typed while a form is being sent, and today they are discarded without a word when the form comes back with a problem"
+    evidence: "A name written while \"Creando…\" was showing disappeared when the answer came."
+    fix: "Nothing in either form can be changed while it is being sent, so nothing typed is lost. The spec was not edited."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/page.tsx:15"
+    summary: "The three pages of a game repeat the same steps to check the account, load the game and answer not found"
+    evidence: "The same three lines were in the game's page, the edit page and the add-people page."
+    fix: "One requireGame does the three steps."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/people/new/AddPeople.tsx:47"
+    summary: "Before sending, the browser reads the whole list and checks it against the game's names, only to find out whether it is too long"
+    evidence: "Every other result of checkList was thrown away."
+    fix: "isListTooLong in src/domain/names.ts, used by both."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/actions.ts:21"
+    summary: "The change adds two helpers called text that read a form's text field, and they treat a file differently"
+    evidence: "One gave \"[object File]\" and the other an empty text."
+    fix: "One textIn, in src/domain/game-form.ts."
+    status: fixed

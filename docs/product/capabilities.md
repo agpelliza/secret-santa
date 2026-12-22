@@ -120,7 +120,8 @@ The private link each participant gets, and keeping it to one device.
 Creating and running one game, and its phases.
 
 - **Create a game.** Name, delivery date (today or later), optional budget range
-  (D19), invitation language (D16), and whether the organizer takes part.
+  (D19), and whether the organizer takes part. The invitation language (D16) comes with
+  the emails (C15).
   Scenarios: valid; missing name; past date; "from" above "to"; organizer not
   playing.
 - **The game moves through phases** setup, open, drawn, delivered, and is deleted
@@ -142,10 +143,10 @@ Creating and running one game, and its phases.
 
 Who is in a game.
 
-- **Add people.** A name, with an optional email. Scenarios: with email; without;
-  duplicate email refused.
+- **Add people.** A name, with no repeated names in a game. Scenarios: one person;
+  repeated name left out. An optional email comes with C15.
 - **Add several people at once** by pasting a list split by commas, semicolons,
-  " y " or lines. An email on its own joins the name before it. The app shows
+  " y " or lines. Emails are left out until C15. The app shows
   who it understood first. Scenarios: as tested in the prototype.
 - **Invite people.** People with an email get it by email; for anyone else the
   organizer copies the link. Scenarios: email; copy; resend.
@@ -292,10 +293,10 @@ Building starts after the technical design and the scaffold.
 | # | Change | Capabilities | Delivers |
 |---|---|---|---|
 | C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in. Specs: [accounts](../../openspec/specs/accounts/spec.md), [localization](../../openspec/specs/localization/spec.md) |
-| C2 | `create-game` | games (create, phases, home), participants (add, paste, invite) | An organizer creates a game and invites people |
-| C3 | `join-by-link` | personal-links (all but moving to an account), participants (remind) | People join from their link, one device each |
+| C2 | `create-game` | games (create, its page, edit details), participants (add, paste, remove), accounts (My games lists games) | An organizer creates a game and adds people, by name only |
+| C3 | `join-by-link` | personal-links (all but moving to an account), participants (invite by copying each link), games (phases) | The organizer sends each person their link, for example by WhatsApp, and people join from it, one device each |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
-| C5 | `draw-and-reveal` | draw, notifications (draw email) | The draw runs and people see their recipient |
+| C5 | `draw-and-reveal` | draw | The draw runs and people see their recipient. The organizer tells everyone |
 | C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |
 | C7 | `guardians` | participants (dependents and guardians) | Someone plays for a child |
 | C8 | `clues` | clues | Givers send anonymous clues |
@@ -305,6 +306,11 @@ Building starts after the technical design and the scaffold.
 | C12 | `english` | localization (English), notifications (language) | Everything in English too |
 | C13 | `install-and-reminders` | install, notifications (reminder, limits) | Installing the app, and the last emails |
 | C14 | `admin-basics` | admin (to be specified) | The maintainer can look after the platform |
+| C15 | `game-emails` | participants (emails, invite by email, remind), notifications (invitations, draw email, the outbox) | People with an email get their invitation and the draw's news by email |
+
+The MVP is C1 to C5 (maintainer, 2026-12-22). It asks for no participant's email and
+sends no email but sign-in codes, so C15 comes after it, and before the changes that need
+participants' emails (C10 and the emails in C8, C9, C11 and C13).
 
 C6 comes early on purpose: the app holds personal data, so it shouldn't run for
 real without deletion in place.
@@ -320,6 +326,7 @@ real without deletion in place.
 
 | # | Question | Decided in | Decision |
 |---|---|---|---|
+| U2 | Organizer who doesn't play | C2 | Allowed, chosen when creating the game (2026-12-22). Same screens, without a recipient |
 | U1 | Product name | C1 | **Amigo invisible**, the working name (2026-12-14). It lives in the messages file, the code email's template and the email sender name, so a later name is a text change in those three places |
 
 ## Open items
@@ -328,8 +335,7 @@ Decide before or while writing the change that needs them.
 
 | # | Question | Needed by | Recommendation |
 |---|---|---|---|
-| U2 | Organizer who doesn't play | C2 | Same screens, without a recipient |
-| U5 | Archived as its own phase? | C2 | No: delivered is enough; deletion follows retention |
+| U5 | Archived as its own phase? | C6 | No: delivered is enough; deletion follows retention |
 | U6 | What a wish holds | C4 | A title and one optional detail line |
 | S6 | Link with no email moving to an account | C10 | Allow any email the person proves they own |
 | S9 | A guardian drops out | C11 | Their dependents go with them, or get a new guardian first |

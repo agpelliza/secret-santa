@@ -1,24 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
+import { accessible, inSpanish } from "../support/accessible";
 import { askForCode, db, freshEmail, signedInDevice } from "../support/e2e";
-
-/** No WCAG 2.2 A or AA violations, nor best-practice ones. */
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-}
-
-async function inSpanish(page: Page, heading: string) {
-  await expect(page.locator("html")).toHaveAttribute("lang", "es-AR");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-  // After a server action's redirect, Next.js streams the new page's <title> in just after
-  // its content; the page must get one, and axe then checks the page whole.
-  await expect(page).toHaveTitle(/\S/);
-  await accessible(page);
-}
 
 test("[localization/spanish-argentina#pages-declare-spanish] the home page", async ({ page }) => {
   await page.goto("/");

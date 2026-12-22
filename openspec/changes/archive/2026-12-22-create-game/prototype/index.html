@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C2: crear un juego</title>
+<!--
+  Throwaway prototype for the create-game change. Not app code: no server, nothing is sent or
+  saved. Every screen and state is listed on the left; the phone can also be used directly.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+
+  /* New in this change */
+  .hdr .title { overflow-wrap: anywhere; line-height: 1.2; }
+  .field textarea { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 140px; width: 100%; font-size: 17px; background: #fff; resize: vertical; }
+  .field textarea[aria-invalid=true] { border-color: var(--error); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two .field label { font-weight: 400; color: var(--muted); }
+  fieldset .err { margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+  .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
+  .card { display: grid; gap: 4px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card b { overflow-wrap: anywhere; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .people { list-style: none; margin: 0; padding: 0; }
+  .people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .people .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 4px; }
+  .hdr .link { padding: 0 8px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C2 · Crear un juego</h1>
+    <p>Prototipo descartable. Elegí una pantalla, o empezá por «Mis juegos, vacío» y usá el teléfono directamente.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.";
+const REPEATED = "Ya hay alguien con ese nombre. Agregale el apellido o un apodo.";
+const AMOUNT = "Escribí un monto en pesos, sin centavos. Por ejemplo, 15.000.";
+const iso = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(d);
+const plus = (days) => iso(new Date(Date.now() + days * 864e5));
+const TODAY = plus(0), YEAR = `${+TODAY.slice(0, 4) + 1}${TODAY.slice(4)}`;
+const filled = () => ({ name: "Navidad en familia", you: "Ana", date: plus(30), from: "15.000", to: "25.000", plays: true });
+const blank = () => ({ name: "", you: "", date: "", from: "", to: "", plays: true });
+const game = (people, o = {}) => ({ ...filled(), people, ...o });
+const FEW = ["Juan"], SOME = ["Juan", "Vale", "Pedro", "María José"];
+const S = { size: "phone" };
+
+const STATES = [
+  ["Mis juegos", [
+    ["games-empty", "Mis juegos, vacío", { screen: "games", games: [] }],
+    ["games", "Mis juegos, con juegos", { screen: "games", games: [game(SOME, { name: "Oficina", date: plus(1) }), game(SOME), game(SOME, { name: "Cumple de la abuela", date: plus(-7) })] }],
+  ]],
+  ["Crear un juego", [
+    ["new", "Formulario vacío", { screen: "form", form: blank() }],
+    ["new-filled", "Formulario completo", { screen: "form", form: filled() }],
+    ["new-busy", "Creando (cargando)", { screen: "form", form: filled(), busy: "save" }],
+    ["new-missing", "Faltan los nombres", { screen: "form", form: { ...filled(), name: "", you: "" }, errs: { name: "Ponele un nombre al juego.", you: "Escribí tu nombre." } }],
+    ["new-long", "Nombre muy largo", { screen: "form", form: { ...filled(), name: "El amigo invisible de toda la familia Fernández de Villa Crespo" }, errs: { name: "El nombre puede tener hasta 60 caracteres." } }],
+    ["new-date", "Fecha fuera de rango", { screen: "form", form: { ...filled(), date: plus(-1) }, errs: { date: "Elegí una fecha entre hoy y dentro de un año." } }],
+    ["new-upside", "Presupuesto al revés", { screen: "form", form: { ...filled(), from: "25.000", to: "15.000" }, errs: { budget: "El «desde» no puede ser más que el «hasta»." } }],
+    ["new-amount", "Presupuesto que no es un monto", { screen: "form", form: { ...filled(), from: "20 lucas" }, errs: { budget: AMOUNT } }],
+    ["new-max", "Ya hay 20 juegos", { screen: "form", form: filled(), notice: "Ya tenés 20 juegos, el máximo por cuenta." }],
+    ["new-oops", "No se pudo crear", { screen: "form", form: filled(), notice: OOPS }],
+  ]],
+  ["El juego", [
+    ["game-one", "Recién creado, sin nadie más", { screen: "game", game: game([]) }],
+    ["game-few", "Faltan personas", { screen: "game", game: game(FEW) }],
+    ["game", "Con gente suficiente", { screen: "game", game: game(SOME) }],
+    ["game-nobody", "Recién creado, organiza y no juega", { screen: "game", game: game([], { plays: false }) }],
+    ["game-noplay", "Organiza y no juega", { screen: "game", game: game(SOME, { plays: false }) }],
+    ["game-nobudget", "Sin presupuesto", { screen: "game", game: game(SOME, { from: "", to: "" }) }],
+    ["game-from", "Presupuesto, solo desde", { screen: "game", game: game(SOME, { to: "" }) }],
+    ["game-to", "Presupuesto, solo hasta", { screen: "game", game: game(SOME, { from: "" }) }],
+    ["game-added", "Personas agregadas", { screen: "game", game: game(SOME), ok: "Agregamos a 4 personas." }],
+    ["game-skipped", "Agregadas, con un repetido", { screen: "game", game: game(["Juan", "Vale"]), ok: "Agregamos a 1 persona. Salteamos 1 nombre repetido." }],
+    ["game-removed", "Persona quitada", { screen: "game", game: game(["Vale", "Pedro"]), ok: "Quitamos a Juan." }],
+    ["game-removing", "Quitando (cargando)", { screen: "game", game: game(SOME), busy: "Juan" }],
+    ["game-remove-oops", "No se pudo quitar", { screen: "game", game: game(SOME), notice: OOPS }],
+    ["game-full", "50 personas y nombres largos", { screen: "game", game: game(["Maximiliano Bartolomé Fernández Etcheverry", "<b>Ana</b>", ...Array.from({ length: 47 }, (_, i) => `Persona ${i + 1}`)]) }],
+    ["game-oops", "Algo salió mal al abrir el juego", { screen: "oops" }],
+  ]],
+  ["Agregar personas", [
+    ["add", "Vacío", { screen: "add", game: game([]), list: "" }],
+    ["add-list", "Lista pegada", { screen: "add", game: game([]), list: "Pedro, Pablo; Vale y Bill\nMaría José" }],
+    ["add-bullets", "Lista con viñetas y números", { screen: "add", game: game([]), list: "1. Pedro\n- Pablo\n• Vale\n2) Bill" }],
+    ["add-sentence", "Lista escrita como una frase", { screen: "add", game: game([]), list: "Pedro, Vale, y Juan e Inés" }],
+    ["add-sheet", "Lista de una planilla", { screen: "add", game: game([]), list: "Juan\tPérez\nVale\tGómez" }],
+    ["add-emails", "Lista con emails", { screen: "add", game: game([]), list: "Juan Pérez<juan@ejemplo.com>, vale@ejemplo.com, Pablo pablo@ejemplo.com" }],
+    ["add-skip", "Lista con un repetido", { screen: "add", game: game(["Juan"]), list: "juan, Vale" }],
+    ["add-busy", "Agregando (cargando)", { screen: "add", game: game([]), list: "Pedro, Pablo", busy: "add" }],
+    ["add-none", "Sin nombres", { screen: "add", game: game([]), list: ", ,", err: "Escribí al menos un nombre." }],
+    ["add-same", "Solo repetidos", { screen: "add", game: game(["Juan"]), list: "Juan", err: REPEATED }],
+    ["add-long", "Nombre muy largo", { screen: "add", game: game([]), list: "Vale, Maximiliano Bartolomé Fernández Etcheverry", err: "Cada nombre puede tener hasta 40 caracteres." }],
+    ["add-huge", "La lista es demasiado larga", { screen: "add", game: game([]), list: "Pedro Pablo, ".repeat(1600), err: "La lista es demasiado larga. Pegá hasta 20.000 caracteres." }],
+    ["add-over", "La lista pasa el límite", { screen: "add", game: game(Array.from({ length: 47 }, (_, i) => `Persona ${i + 1}`)), list: "Pedro, Pablo, Vale", err: "Un juego puede tener hasta 50 personas. Podés agregar 2 más." }],
+    ["add-full", "El juego está lleno", { screen: "add", game: game(Array.from({ length: 49 }, (_, i) => `Persona ${i + 1}`)), list: "Pedro", err: "Este juego ya tiene 50 personas, el máximo." }],
+    ["add-oops", "No se pudo agregar", { screen: "add", game: game([]), list: "Pedro, Pablo", notice: OOPS }],
+  ]],
+  ["Editar el juego", [
+    ["edit", "Formulario con los datos", { screen: "form", edit: true, game: game(SOME), form: filled() }],
+    ["edit-busy", "Guardando (cargando)", { screen: "form", edit: true, game: game(SOME), form: filled(), busy: "save" }],
+    ["edit-missing", "Sin nombre", { screen: "form", edit: true, game: game(SOME), form: { ...filled(), name: "" }, errs: { name: "Ponele un nombre al juego." } }],
+    ["edit-same", "Tu nombre ya está usado", { screen: "form", edit: true, game: game(SOME), form: { ...filled(), you: "Juan" }, errs: { you: REPEATED } }],
+    ["edit-oops", "No se pudo guardar", { screen: "form", edit: true, game: game(SOME), form: filled(), notice: OOPS }],
+  ]],
+  ["Otras", [
+    ["notfound", "Juego de otra persona, o que no existe", { screen: "notfound" }],
+  ]],
+];
+
+/* ---------- words ---------- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const day = (d) => new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(d + "T00:00Z"));
+const pesos = (n) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n);
+const list = (names) => new Intl.ListFormat("es-AR").format(names);
+const persons = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
+const skippedText = (n) => (n ? ` Salteamos ${n} ${n === 1 ? "nombre repetido" : "nombres repetidos"}.` : "");
+const amount = (raw) => { const t = raw.replace(/[$\s]/g, ""); if (!t) return null; if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(t)) return NaN; const n = +t.replace(/\./g, ""); return n >= 1 && n <= 99999999 ? n : NaN; };
+const budget = (g) => { const a = amount(g.from), b = amount(g.to); return a && b ? `de ${pesos(a)} a ${pesos(b)}` : a ? `desde ${pesos(a)}` : b ? `hasta ${pesos(b)}` : ""; };
+const clean = (s) => s.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "").normalize("NFC");
+const tidy = (s) => clean(s).replace(/\s+/g, " ").trim();
+
+/* ---------- reading a list of names ---------- */
+function readNames(text) {
+  const email = (w) => { const at = w.indexOf("@"); return at > 0 && w.lastIndexOf("@") < w.length - 1; };
+  return clean(text).split(/[\n,;]+/).flatMap((line) => line.split(/\s+(?:y|e(?=\s+(?:i|í|hi)))\s+/i)).map((part) => {
+    const words = tidy(part.split(/\s+/).some(email) || part.includes("@") ? part.replace(/[<>()[\]"]/g, " ") : part).split(" ");
+    return tidy(words.filter((w) => !email(w)).join(" ").replace(/^(?:\s*(?:[-–—•*·]+|\d+[.)]))+/, ""))
+      .replace(/^(?:y(?:\s+|$)|e\s+(?=i|í|hi))/i, "").replace(/\s+y$/, "");
+  }).filter(Boolean);
+}
+function newNames(text, taken) {
+  const seen = new Set(taken.map((n) => n.toLowerCase())), names = readNames(text);
+  const fresh = names.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+  return { names, fresh, skipped: names.length - fresh.length };
+}
+const preview = () => { const { fresh, skipped } = newNames(S.list, [S.game.you, ...S.game.people]); const ok = fresh.length && S.list.length <= 20000 && fresh.every((n) => [...n].length <= 40) && 1 + S.game.people.length + fresh.length <= 50;
+  return ok ? `Vamos a agregar a ${persons(fresh.length)}: ${esc(list(fresh))}.${skippedText(skipped)}` : ""; };
+
+/* ---------- pieces ---------- */
+const clear = () => Object.assign(S, { errs: {}, err: "", notice: "", ok: "", busy: "", edit: false });
+const busy = (k, label, idle) => (S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`);
+const header = (title, { back, account, right = "", main = true } = {}) => `<header class="hdr">
+  ${back ? `<button class="ib" data-act="${back}" aria-label="Volver">←</button>` : ""}
+  ${main ? `<h1 class="title" tabindex="-1">${esc(title)}</h1>` : `<p class="title">${esc(title)}</p>`}${right}
+  ${account ? `<button class="ib" aria-label="Mi cuenta"><span class="av" aria-hidden="true">A</span></button>` : ""}</header>`;
+const notes = () => `${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}${S.ok ? `<p class="note ok" role="status">${esc(S.ok)}</p>` : ""}`;
+const field = (id, label, value, attrs = "", err = S.errs?.[id]) => `<div class="field"><label for="${id}">${label}</label>
+  <input id="${id}" value="${esc(value)}" ${attrs} ${err ? `aria-invalid="true" aria-describedby="${id}-err"` : ""}>${err ? `<p class="err" id="${id}-err" role="alert">${err}</p>` : ""}</div>`;
+
+const V = {
+  games: () => `${header("Mis juegos", { account: true })}<main>
+    ${S.games.length ? `<ul class="games">${S.games.map((g, i) => `<li><button class="card" data-act="open" data-i="${i}"><b>${esc(g.name)}</b><span class="muted">Organizás</span><span class="muted">Entrega: ${day(g.date)}</span></button></li>`).join("")}</ul>` : `
+    <div class="empty"><div class="art" aria-hidden="true" style="height:120px">Ilustración: un regalo cerrado</div>
+      <p class="big">Todavía no tenés juegos.</p><p class="muted">Cuando organices o te sumes a un juego, va a aparecer acá.</p></div>`}
+    <div class="push"></div><button class="btn" data-act="new">Crear un juego</button></main>`,
+
+  form: () => { const f = S.form, e = S.errs?.budget, bad = e ? 'aria-invalid="true" aria-describedby="budget-err"' : "";
+    return `${header(S.edit ? "Editar el juego" : "Nuevo juego", { back: S.edit ? "game" : "games" })}<main>${notes()}
+    <form id="gameForm" novalidate style="display:grid;gap:18px">
+      ${field("name", "Nombre del juego", f.name, 'autocomplete="off"')}
+      ${field("you", "Tu nombre", f.you, 'autocomplete="name"')}
+      ${field("date", "Fecha de entrega de los regalos", f.date, `type="date" min="${TODAY}" max="${YEAR}"`)}
+      <fieldset><legend>Presupuesto sugerido en pesos (opcional)</legend><div class="two">
+        <div class="field"><label for="from">Desde</label><input id="from" inputmode="numeric" autocomplete="off" value="${esc(f.from)}" ${bad}></div>
+        <div class="field"><label for="to">Hasta</label><input id="to" inputmode="numeric" autocomplete="off" value="${esc(f.to)}" ${bad}></div></div>
+        ${e ? `<p class="err" id="budget-err" role="alert">${e}</p>` : ""}</fieldset>
+      <label class="check"><input type="checkbox" id="plays" ${f.plays ? "checked" : ""}> Yo también participo</label>
+    </form><div class="push"></div>
+    <button class="btn" form="gameForm" ${S.edit ? busy("save", "Guardando…", "Guardar") : busy("save", "Creando…", "Crear juego")}</button></main>`; },
+
+  game: () => { const g = S.game, n = g.people.length + (g.plays ? 1 : 0);
+    return `${header(g.name, { back: "games", right: `<button class="link" data-act="edit">Editar</button>` })}<main>${notes()}
+    <div class="facts"><p>Entrega: ${day(g.date)}</p>${budget(g) ? `<p>Presupuesto: ${budget(g)}</p>` : ""}</div>
+    <div class="facts"><h2 class="big" tabindex="-1">${n === 0 ? "Todavía no juega nadie" : `${n === 1 ? "Juega" : "Juegan"} ${persons(n)}`}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}</div>
+    <ul class="people"><li><span class="av" aria-hidden="true">${esc([...g.you][0])}</span><span class="grow"><b>${esc(g.you)} (vos)</b><br><span class="muted">${g.plays ? "Organizás y jugás" : "Organizás, no jugás"}</span></span></li>
+      ${g.people.map((p, i) => `<li><span class="av" aria-hidden="true">${esc([...p][0])}</span><span class="grow"><b>${esc(p)}</b></span>
+        <button class="ib" data-act="remove" data-i="${i}" aria-label="Quitar a ${esc(p)}" ${S.busy === p ? 'aria-disabled="true" aria-busy="true">…' : ">✕"}</button></li>`).join("")}</ul>
+    <div class="push"></div><button class="btn" data-act="add">Agregar personas</button></main>`; },
+
+  add: () => `${header("Agregar personas", { back: "game" })}<main>${notes()}
+    <form id="addForm" novalidate style="display:grid;gap:14px"><div class="field"><label for="list">Nombres</label>
+      <p class="muted" id="list-help">Escribí un nombre, o pegá una lista separada por comas o en líneas distintas. No hacen falta los emails.</p>
+      <textarea id="list" autocomplete="off" aria-describedby="list-help${S.err ? " list-err" : ""}" ${S.err ? 'aria-invalid="true"' : ""}>${esc(S.list)}</textarea>
+      ${S.err ? `<p class="err" id="list-err" role="alert">${S.err}</p>` : ""}</div>
+      <p class="muted" id="preview" role="status">${preview()}</p></form>
+    <div class="push"></div><button class="btn" form="addForm" ${busy("add", "Agregando…", "Agregar")}</button></main>`,
+
+  oops: () => `${header("Mis juegos", { main: false })}<main><div class="empty"><div class="art" aria-hidden="true" style="height:120px">Ilustración: un moño desatado</div>
+      <h1 class="big" tabindex="-1">Algo salió mal</h1><p class="muted">Probá de nuevo en unos minutos.</p></div>
+    <div class="push"></div><button class="btn" data-state="game">Reintentar</button></main>`,
+
+  notfound: () => `<main><span class="brand">Amigo invisible</span><div class="art" aria-hidden="true">Ilustración: un regalo sin etiqueta</div>
+    <h1 class="big" tabindex="-1">No encontramos esta página</h1><p class="muted">Puede que el link esté incompleto.</p>
+    <div class="push"></div><button class="btn" data-act="games">Ir al inicio</button></main>`,
+};
+
+function render(focus = true) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (focus) (dev.querySelector("[aria-invalid=true]") || dev.querySelector("h1"))?.focus();
+}
+
+document.getElementById("states").innerHTML = STATES.map(([group, items]) => `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+const ACTS = {
+  games: () => { S.screen = "games"; S.games ??= []; },
+  new: () => { S.screen = "form"; S.form = blank(); },
+  open: (i) => { S.screen = "game"; S.game = S.games[i]; },
+  game: () => { S.screen = "game"; },
+  edit: () => { const { people, ...f } = S.game; S.screen = "form"; S.edit = true; S.form = f; },
+  add: () => { S.screen = "add"; S.list = ""; },
+  remove: (i) => { S.ok = `Quitamos a ${S.game.people[i]}.`; S.game.people = S.game.people.filter((_, k) => k !== i); },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    clear(); Object.assign(S, structuredClone(st), { current: b.dataset.state }); return render();
+  }
+  if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
+  clear(); S.current = null; ACTS[b.dataset.act](+b.dataset.i); render();
+  if (b.dataset.act === "remove") document.querySelector("#device h2").focus();
+});
+document.addEventListener("input", (e) => { if (e.target.id === "list") { S.list = e.target.value; document.getElementById("preview").innerHTML = preview(); } });
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (S.busy) return;
+  const edit = S.edit; clear(); S.current = null;
+  const val = (id) => document.getElementById(id).value;
+  if (e.target.id === "gameForm") {
+    const f = S.form = { name: tidy(val("name")), you: tidy(val("you")), date: val("date"), from: val("from"), to: val("to"), plays: document.getElementById("plays").checked };
+    const a = amount(f.from), b = amount(f.to), errs = {};
+    if (!f.name) errs.name = "Ponele un nombre al juego."; else if ([...f.name].length > 60) errs.name = "El nombre puede tener hasta 60 caracteres.";
+    if (!f.you) errs.you = "Escribí tu nombre."; else if ([...f.you].length > 40) errs.you = "Tu nombre puede tener hasta 40 caracteres.";
+    else if (edit && S.game.people.some((p) => p.toLowerCase() === f.you.toLowerCase())) errs.you = REPEATED;
+    if (!(edit && f.date === S.game.date) && !(f.date >= TODAY && f.date <= YEAR)) errs.date = "Elegí una fecha entre hoy y dentro de un año.";
+    if (Number.isNaN(a) || Number.isNaN(b)) errs.budget = AMOUNT; else if (a && b && a > b) errs.budget = "El «desde» no puede ser más que el «hasta».";
+    if (Object.keys(errs).length) Object.assign(S, { errs, edit });
+    else if (edit) { Object.assign(S.game, f); S.screen = "game"; }
+    else { S.game = { ...f, people: [] }; (S.games ??= []).push(S.game); S.screen = "game"; }
+  } else {
+    S.list = val("list");
+    const { names, fresh, skipped } = newNames(S.list, [S.game.you, ...S.game.people]), left = 49 - S.game.people.length;
+    if (S.list.length > 20000) S.err = "La lista es demasiado larga. Pegá hasta 20.000 caracteres.";
+    else if (!names.length) S.err = "Escribí al menos un nombre.";
+    else if (names.some((n) => [...n].length > 40)) S.err = "Cada nombre puede tener hasta 40 caracteres.";
+    else if (!fresh.length) S.err = REPEATED;
+    else if (!left) S.err = "Este juego ya tiene 50 personas, el máximo.";
+    else if (fresh.length > left) S.err = `Un juego puede tener hasta 50 personas. Podés agregar ${left} más.`;
+    else { S.game.people.push(...fresh); S.ok = `Agregamos a ${persons(fresh.length)}.${skippedText(skipped)}`; S.screen = "game"; }
+  }
+  render();
+});
+
+clear(); Object.assign(S, structuredClone(STATES[0][1][0][2]), { current: "games-empty" }); render(false);
+</script>
+</body>
+</html>

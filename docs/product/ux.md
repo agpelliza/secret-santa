@@ -95,12 +95,12 @@ the main action change.
 
 These are outlines, not screens. The specs turn each one into scenarios.
 
-1. **Create a game (organizer).** Three steps: (1) name, delivery date and an
-   optional budget range; (2) add people, as names with an optional email,
-   one at a time or by pasting a list split by commas or lines (the app shows
-   who it understood before adding anyone), and mark any
-   dependents and their guardians; (3) send invites or copy each personal link.
-   Then the organizer lands on the game Home, in the Open phase.
+1. **Create a game (organizer).** One form: the game's name, the organizer's, the
+   delivery date and an optional budget range. It opens the game's page. From there
+   they add people, as names, one at a time or by pasting a list split by commas or
+   lines (the app shows who it understood before adding anyone). Later changes add to
+   it: copying each personal link and the Open phase (C3), dependents and their
+   guardians (C7), and emails (C15).
 2. **Join by link (participant).** One tap from the link, confirm their name,
    and they're in. Home suggests a short profile, which is optional. The app
    offers an account
@@ -153,7 +153,7 @@ Meet WCAG 2.2 AA:
 | # | Question | Recommendation |
 |---|---|---|
 | U1 | The product's name. In Argentina the game is called *amigo invisible*, not Secret Santa. | Decided (2026-12-14, C1): **Amigo invisible**, the working name. The repository name stays. |
-| U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Yes. The tabs stay the same, and Home shows their organizer tasks. |
+| U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Decided (2026-12-22, C2): yes, chosen when creating the game. The tabs stay the same, and Home shows their organizer tasks. |
 | U3 | Phone push notifications? On iPhone they only work once the app is installed. | Not in v1; email covers it. Revisit after real use. |
 | U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
 | U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |

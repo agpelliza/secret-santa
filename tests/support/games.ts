@@ -1,0 +1,84 @@
+// Helpers for tests about games. Dates are worked out from today in Buenos Aires, since
+// the end-to-end tests run on the real clock. Nothing here imports the change's own code,
+// so these tests also load on main's code, where they must fail.
+import { expect, type Page } from "@playwright/test";
+import { db } from "./e2e";
+
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+
+/** The date some days from today, as YYYY-MM-DD. */
+export function inDays(days: number): string {
+  const date = new Date(`${today()}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** The last date a game can have today: one year from today (28 February when that day is a 29th). */
+export const lastDay = () => `${Number(today().slice(0, 4)) + 1}${today().slice(4).replace("-02-29", "-02-28")}`;
+
+/** Slows down the page's own requests, so something can happen while one is running. */
+export const slowly = (page: Page) =>
+  page.route("**/games/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+
+/** A date as the app writes it, such as "jueves, 24 de diciembre de 2026". */
+export const inWords = (date: string) =>
+  new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+type Details = { name?: string; date?: string; organizer?: string; plays?: boolean; min?: number | null; max?: number | null; people?: string[] };
+
+/** Puts a game straight into the database, and returns its id. */
+export async function gameOf(accountId: string, { name = "Navidad en familia", date = inDays(30), organizer = "Ana", plays = true, min = null, max = null, people = [] }: Details = {}) {
+  const [game] = await db()`insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max)
+    values (${accountId}::uuid, ${name}, ${date}, ${min}::int, ${max}::int) returning id`;
+  const id = game!.id as string;
+  await db()`insert into app.members (game_id, name, organizer, plays) values (${id}::uuid, ${organizer}, true, ${plays})`;
+  if (people.length) {
+    await db()`insert into app.members (game_id, name) select ${id}::uuid, name from unnest(${people}::text[]) with ordinality as p (name, n) order by n`;
+  }
+  return id;
+}
+
+export const somePeople = (count: number) => Array.from({ length: count }, (_, i) => `Persona ${i + 1}`);
+
+/** An account's games as they are stored, oldest first. */
+export const storedGames = (accountId: string) =>
+  db()`select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, budget_min as min, budget_max as max
+       from app.games where organizer_id = ${accountId}::uuid order by created_at`;
+
+/** The names in a game as they are stored, in order. */
+export const storedNames = async (gameId: string): Promise<string[]> =>
+  (await db()`select name from app.members where game_id = ${gameId}::uuid order by position`).map((row) => row.name as string);
+
+/** Signs the account out everywhere, as another of its devices would. */
+export const signOutElsewhere = (accountId: string) => db()`delete from app.sessions where account_id = ${accountId}::uuid`;
+
+export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+export const people = (page: Page) => page.getByRole("listitem");
+
+/** Opens a page and checks its main heading, which fails quickly where the page doesn't exist. */
+export async function open(page: Page, path: string, title: string) {
+  await page.goto(path);
+  await expect(heading(page)).toHaveText(title);
+}
+
+type Typed = { name?: string; you?: string; date?: string; from?: string; to?: string };
+
+/** Opens the create form and fills it in. */
+export async function fillNewGame(page: Page, { name = "Navidad en familia", you = "Ana", date = inDays(30), from = "", to = "" }: Typed = {}) {
+  await open(page, "/games/new", "Nuevo juego");
+  await page.getByLabel("Nombre del juego").fill(name);
+  await page.getByLabel("Tu nombre").fill(you);
+  await page.getByLabel("Fecha de entrega de los regalos").fill(date);
+  await page.getByLabel("Desde").fill(from);
+  await page.getByLabel("Hasta").fill(to);
+}
+
+/** A field's error: announced, and tied to the field. */
+export async function expectError(page: Page, label: string, text: string) {
+  const field = page.getByLabel(label);
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAccessibleDescription(new RegExp(text.replace(/[.?]/g, "\\$&")));
+}

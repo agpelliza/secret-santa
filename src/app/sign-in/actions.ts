@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { redirect } from "next/navigation";
 import { createAuth } from "@/server/auth";
 import {
   cookieOptions,
@@ -17,6 +17,7 @@ import {
 import { db } from "@/server/db";
 import { limitsKey } from "@/server/env";
 import { networkAddress } from "@/server/network";
+import { orFailed } from "@/server/or-failed";
 import { checkCode, countLateCheck } from "@/server/sign-in/check-code";
 import { codeStepOpen } from "@/server/sign-in/code-step";
 import { requestCode, type Limit } from "@/server/sign-in/request-code";
@@ -31,20 +32,9 @@ async function setSignIn(email: string, step: SignIn["step"], value: string | nu
 
 export type EmailStepState = { email: string; error: "incomplete" | "cant_send" | "failed" | Limit | null };
 
-/** Runs a step; if the app itself fails (not a redirect), logs it and answers `failed`. */
-async function orFailed<T>(run: () => Promise<T>, failed: T): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    unstable_rethrow(error);
-    console.error("sign-in: the app failed:", error);
-    return failed;
-  }
-}
-
 export async function askForCode(_previous: EmailStepState, form: FormData): Promise<EmailStepState> {
   const raw = String(form.get("email") ?? "");
-  return orFailed(() => askForCodeStep(raw), { email: raw, error: "failed" });
+  return orFailed<EmailStepState>("sign-in: asking for a code", { email: raw, error: "failed" }, () => askForCodeStep(raw));
 }
 
 async function askForCodeStep(raw: string): Promise<EmailStepState> {
@@ -64,8 +54,8 @@ export type CodeStepState = {
 /** The code step's one form action: "check" a code, or "resend" another. */
 export async function codeStepAction(previous: CodeStepState, form: FormData): Promise<CodeStepState> {
   return form.get("intent") === "resend"
-    ? orFailed(askForAnother, { error: null, notice: "failed" })
-    : orFailed(() => checkCodeAction(form), { error: "failed" });
+    ? orFailed<CodeStepState>("sign-in: asking for another code", { error: null, notice: "failed" }, askForAnother)
+    : orFailed<CodeStepState>("sign-in: checking a code", { error: "failed" }, () => checkCodeAction(form));
 }
 
 /**

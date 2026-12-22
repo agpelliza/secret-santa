@@ -1,6 +1,7 @@
 // Asking for a code, in the order the design gives ("Order of a code request").
 // No database transaction is held while Auth is called.
-import { logFailure, type SignInDeps } from "./deps";
+import { logFailure } from "../log";
+import type { SignInDeps } from "./deps";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 import { looksLikeEmail, normalizeEmail } from "../email";
 import { describeAnswer } from "../auth";
@@ -27,7 +28,7 @@ export async function requestCode(rawEmail: string, network: string, deps: Reque
   const networkKey = keyedHash(deps.key, network);
 
   const failed = (step: string, error: unknown): RequestCodeResult => {
-    logFailure(log, step, error);
+    logFailure(`sign-in: ${step}`, error, log);
     return { ok: false, error: "failed" };
   };
 
