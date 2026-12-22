@@ -36,6 +36,7 @@ people, remove them and edit it. Choose "Computadora" for the large-screen layou
 | games/only-the-organizer-can-open-a-game#someone-else-s-game | Juego de otra persona, o que no existe |
 | games/only-the-organizer-can-open-a-game#changing-someone-else-s-game | Juego de otra persona, o que no existe |
 | games/only-the-organizer-can-open-a-game#signed-out-device-opens-a-game | Not a screen: C1's email step |
+| games/only-the-organizer-can-open-a-game#signed-out-device-sends-a-change | Not a screen: C1's email step |
 | games/failures-with-a-game#creating-fails | No se pudo crear; No se pudo guardar when editing |
 | games/failures-with-a-game#adding-people-fails | No se pudo agregar |
 | games/failures-with-a-game#removing-someone-fails | No se pudo quitar |
@@ -44,6 +45,9 @@ people, remove them and edit it. Choose "Computadora" for the large-screen layou
 | participants/add-people#add-one-person | Agregar personas: Vacío, write a name, "Agregar" |
 | participants/add-people#paste-a-list | Lista pegada, "Agregar", then Personas agregadas |
 | participants/add-people#numbered-or-bulleted-list | Lista con viñetas y números |
+| participants/add-people#list-written-as-a-sentence | Lista escrita como una frase |
+| participants/add-people#list-from-a-spreadsheet | Lista de una planilla |
+| participants/add-people#list-too-long | La lista es demasiado larga |
 | participants/add-people#list-with-emails | Lista con emails |
 | participants/add-people#nothing-to-add | Sin nombres |
 | participants/add-people#person-s-name-too-long | Agregar personas: Nombre muy largo |
@@ -61,8 +65,9 @@ people, remove them and edit it. Choose "Computadora" for the large-screen layou
 | participants/remove-a-person#already-removed | Not a screen: the list without Juan, and no notice |
 | accounts/my-games#no-games | Mis juegos, vacío |
 | accounts/my-games#games-in-order | Mis juegos, con juegos |
+| accounts/my-games#games-on-the-same-day | Not a screen: Mis juegos, con juegos, in that order |
 | accounts/my-games#only-my-games | Mis juegos, vacío |
-| localization/dates-money-and-plurals#date-and-budget | Con gente suficiente |
+| localization/dates-money-and-plurals#date-and-budget | Con gente suficiente (with a date a month away) |
 | localization/dates-money-and-plurals#one-person | Recién creado, sin nadie más |
 | localization/dates-money-and-plurals#device-in-another-time-zone | Not a screen: Con gente suficiente |
 
@@ -75,7 +80,8 @@ people, remove them and edit it. Choose "Computadora" for the large-screen layou
   names of 40 characters, and every target is at least 44 × 44 px. Large screens keep the
   same column, at most 440 px wide and centered.
 - **Keyboard:** every action is a button, a link or a form. Focus moves to the new
-  screen's heading, or to the first field with an error.
+  screen's heading, to the first field with an error, or, after removing someone, to the
+  heading above the list.
 - **Headings:** one `h1` per screen: the game's name, the form's title or "Mis juegos".
   How many people play is an `h2`.
 - **Screen readers:** errors are announced and tied to their field; both ends of the

@@ -129,7 +129,7 @@ const AMOUNT = "Escribí un monto en pesos, sin centavos. Por ejemplo, 15.000.";
 const iso = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(d);
 const plus = (days) => iso(new Date(Date.now() + days * 864e5));
 const TODAY = plus(0), YEAR = `${+TODAY.slice(0, 4) + 1}${TODAY.slice(4)}`;
-const filled = () => ({ name: "Navidad en familia", you: "Ana", date: "2026-12-24", from: "15.000", to: "25.000", plays: true });
+const filled = () => ({ name: "Navidad en familia", you: "Ana", date: plus(30), from: "15.000", to: "25.000", plays: true });
 const blank = () => ({ name: "", you: "", date: "", from: "", to: "", plays: true });
 const game = (people, o = {}) => ({ ...filled(), people, ...o });
 const FEW = ["Juan"], SOME = ["Juan", "Vale", "Pedro", "María José"];
@@ -170,13 +170,16 @@ const STATES = [
   ["Agregar personas", [
     ["add", "Vacío", { screen: "add", game: game([]), list: "" }],
     ["add-list", "Lista pegada", { screen: "add", game: game([]), list: "Pedro, Pablo; Vale y Bill\nMaría José" }],
-    ["add-bullets", "Lista con viñetas y números", { screen: "add", game: game([]), list: "1. Pedro\n- Pablo\n• Vale" }],
-    ["add-emails", "Lista con emails", { screen: "add", game: game([]), list: "Juan Pérez <juan@ejemplo.com>, vale@ejemplo.com, Pablo pablo@ejemplo.com" }],
+    ["add-bullets", "Lista con viñetas y números", { screen: "add", game: game([]), list: "1. Pedro\n- Pablo\n• Vale\n2) Bill" }],
+    ["add-sentence", "Lista escrita como una frase", { screen: "add", game: game([]), list: "Pedro, Vale, y Juan e Inés" }],
+    ["add-sheet", "Lista de una planilla", { screen: "add", game: game([]), list: "Juan\tPérez\nVale\tGómez" }],
+    ["add-emails", "Lista con emails", { screen: "add", game: game([]), list: "Juan Pérez<juan@ejemplo.com>, vale@ejemplo.com, Pablo pablo@ejemplo.com" }],
     ["add-skip", "Lista con un repetido", { screen: "add", game: game(["Juan"]), list: "juan, Vale" }],
     ["add-busy", "Agregando (cargando)", { screen: "add", game: game([]), list: "Pedro, Pablo", busy: "add" }],
     ["add-none", "Sin nombres", { screen: "add", game: game([]), list: ", ,", err: "Escribí al menos un nombre." }],
     ["add-same", "Solo repetidos", { screen: "add", game: game(["Juan"]), list: "Juan", err: REPEATED }],
     ["add-long", "Nombre muy largo", { screen: "add", game: game([]), list: "Vale, Maximiliano Bartolomé Fernández Etcheverry", err: "Cada nombre puede tener hasta 40 caracteres." }],
+    ["add-huge", "La lista es demasiado larga", { screen: "add", game: game([]), list: "Pedro Pablo, ".repeat(1600), err: "La lista es demasiado larga. Pegá hasta 20.000 caracteres." }],
     ["add-over", "La lista pasa el límite", { screen: "add", game: game(Array.from({ length: 47 }, (_, i) => `Persona ${i + 1}`)), list: "Pedro, Pablo, Vale", err: "Un juego puede tener hasta 50 personas. Podés agregar 2 más." }],
     ["add-full", "El juego está lleno", { screen: "add", game: game(Array.from({ length: 49 }, (_, i) => `Persona ${i + 1}`)), list: "Pedro", err: "Este juego ya tiene 50 personas, el máximo." }],
     ["add-oops", "No se pudo agregar", { screen: "add", game: game([]), list: "Pedro, Pablo", notice: OOPS }],
@@ -206,9 +209,11 @@ const tidy = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
 /* ---------- reading a list of names ---------- */
 function readNames(text) {
-  return text.split(/[\n,;]+/).flatMap((line) => line.split(/\s+y\s+/i)).map((part) =>
-    tidy(part.replace(/[<>()[\]]/g, (c) => (part.includes("@") ? " " : c)).split(/\s+/).filter((w) => !/^[^@]+@[^@]+$/.test(w)).join(" ")
-      .replace(/^\s*(?:[-–—•*·]+|\d+[.)])\s*/, ""))).filter(Boolean);
+  const email = (w) => { const at = w.indexOf("@"); return at > 0 && w.lastIndexOf("@") < w.length - 1; };
+  return text.split(/[\n,;]+/).flatMap((line) => line.split(/\s+(?:y|e(?=\s+(?:i|í|hi)))\s+/i)).map((part) => {
+    const words = tidy(part.split(/\s+/).some(email) || part.includes("@") ? part.replace(/[<>()[\]"]/g, " ") : part).split(" ");
+    return tidy(words.filter((w) => !email(w)).join(" ").replace(/^(?:\s*(?:[-–—•*·]+|\d+[.)]))+/, "")).replace(/^y(?:\s+|$)/i, "");
+  }).filter(Boolean);
 }
 function newNames(text, taken) {
   const seen = new Set(taken.map((n) => n.toLowerCase())), names = readNames(text);
@@ -252,7 +257,7 @@ const V = {
   game: () => { const g = S.game, n = g.people.length + (g.plays ? 1 : 0);
     return `${header(g.name, { back: "games", right: `<button class="link" data-act="edit">Editar</button>` })}<main>${notes()}
     <div class="facts"><p>Entrega: ${day(g.date)}</p>${budget(g) ? `<p>Presupuesto: ${budget(g)}</p>` : ""}</div>
-    <div class="facts"><h2 class="big">${n === 1 ? "Juega" : "Juegan"} ${persons(n)}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}</div>
+    <div class="facts"><h2 class="big" tabindex="-1">${n === 1 ? "Juega" : "Juegan"} ${persons(n)}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}</div>
     <ul class="people"><li><span class="av" aria-hidden="true">${esc([...g.you][0])}</span><span class="grow"><b>${esc(g.you)} (vos)</b><br><span class="muted">${g.plays ? "Organizás y jugás" : "Organizás, no jugás"}</span></span></li>
       ${g.people.map((p, i) => `<li><span class="av" aria-hidden="true">${esc([...p][0])}</span><span class="grow"><b>${esc(p)}</b></span>
         <button class="ib" data-act="remove" data-i="${i}" aria-label="Quitar a ${esc(p)}" ${S.busy === p ? 'aria-disabled="true" aria-busy="true">…' : ">✕"}</button></li>`).join("")}</ul>
@@ -305,6 +310,7 @@ document.addEventListener("click", (e) => {
   }
   if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
   clear(); S.current = null; ACTS[b.dataset.act](+b.dataset.i); render();
+  if (b.dataset.act === "remove") document.querySelector("#device h2").focus();
 });
 document.addEventListener("input", (e) => { if (e.target.id === "list") { S.list = e.target.value; document.getElementById("preview").innerHTML = preview(); } });
 document.addEventListener("submit", (e) => {
@@ -326,7 +332,8 @@ document.addEventListener("submit", (e) => {
   } else {
     S.list = val("list");
     const { names, fresh, skipped } = newNames(S.list, [S.game.you, ...S.game.people]), left = 49 - S.game.people.length;
-    if (!names.length) S.err = "Escribí al menos un nombre.";
+    if (S.list.length > 20000) S.err = "La lista es demasiado larga. Pegá hasta 20.000 caracteres.";
+    else if (!names.length) S.err = "Escribí al menos un nombre.";
     else if (names.some((n) => [...n].length > 40)) S.err = "Cada nombre puede tener hasta 40 caracteres.";
     else if (!fresh.length) S.err = REPEATED;
     else if (!left) S.err = "Este juego ya tiene 50 personas, el máximo.";

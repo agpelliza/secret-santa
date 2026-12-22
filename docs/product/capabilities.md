@@ -120,7 +120,8 @@ The private link each participant gets, and keeping it to one device.
 Creating and running one game, and its phases.
 
 - **Create a game.** Name, delivery date (today or later), optional budget range
-  (D19), invitation language (D16), and whether the organizer takes part.
+  (D19), and whether the organizer takes part. The invitation language (D16) comes with
+  the emails (C15).
   Scenarios: valid; missing name; past date; "from" above "to"; organizer not
   playing.
 - **The game moves through phases** setup, open, drawn, delivered, and is deleted
@@ -142,10 +143,10 @@ Creating and running one game, and its phases.
 
 Who is in a game.
 
-- **Add people.** A name, with an optional email. Scenarios: with email; without;
-  duplicate email refused.
+- **Add people.** A name, with no repeated names in a game. Scenarios: one person;
+  repeated name left out. An optional email comes with C15.
 - **Add several people at once** by pasting a list split by commas, semicolons,
-  " y " or lines. An email on its own joins the name before it. The app shows
+  " y " or lines. Emails are left out until C15. The app shows
   who it understood first. Scenarios: as tested in the prototype.
 - **Invite people.** People with an email get it by email; for anyone else the
   organizer copies the link. Scenarios: email; copy; resend.
@@ -334,7 +335,7 @@ Decide before or while writing the change that needs them.
 
 | # | Question | Needed by | Recommendation |
 |---|---|---|---|
-| U5 | Archived as its own phase? | C2 | No: delivered is enough; deletion follows retention |
+| U5 | Archived as its own phase? | C6 | No: delivered is enough; deletion follows retention |
 | U6 | What a wish holds | C4 | A title and one optional detail line |
 | S6 | Link with no email moving to an account | C10 | Allow any email the person proves they own |
 | S9 | A guardian drops out | C11 | Their dependents go with them, or get a new guardian first |

@@ -7,17 +7,23 @@ and removing them, storing only the name the organizer writes for each one.
 
 ### Requirement: Add people
 The organizer SHALL be able to add people by writing one name, or a list of names, in a
-single field. The app SHALL read the list this way:
-- names are separated by commas, semicolons, new lines, or " y " between spaces;
-- list marks at the start of a name, such as "-", "•" or "1.", are left out;
-- email addresses are left out, with any brackets around them, and are not stored. A
-  part with only an email adds nobody;
-- spaces around a name are ignored, and repeated spaces inside it count as one.
+single field of up to 20.000 characters. The app SHALL read the list this way, in order:
+1. Tabs and other white space count as spaces, except new lines.
+2. Commas, semicolons and new lines separate names. So does "y" between spaces, in
+   either case, and "e" between spaces when the next word starts with "i", "í" or "hi",
+   as in "Juan e Inés".
+3. In a part that has an email, the characters `<>()[]"` count as spaces. An email is any
+   word with text on both sides of an "@". Emails are left out and not stored, so a part
+   with only an email adds nobody.
+4. List marks at the start of a name are left out: any run of "-", "–", "—", "•", "*" and
+   "·", or a number followed by "." or ")". So is a "y" left at the start, as in
+   "Pedro, y Bill".
+5. Spaces around a name are ignored, and repeated spaces inside it count as one.
 
 Before anything is added, the app SHALL show who it is going to add: how many people and
-their names (the first 50), without the repeated ones, updated as the person types. Each name SHALL have up to 40 characters. If the
-list has no names, or has one that is too long, the app SHALL say so, add nobody and
-keep the list in the field.
+their names (the first 50), without the repeated ones, updated as the person types. Each
+name SHALL have up to 40 characters. If the list has no names, has one that is too long, or is too long itself, the app SHALL say so,
+add nobody and keep the list in the field.
 
 #### Scenario: Add one person
 - **WHEN** an organizer writes "Juan" and taps "Agregar"
@@ -28,11 +34,19 @@ keep the list in the field.
 - **THEN** before adding, the app shows "Vamos a agregar a 5 personas: Pedro, Pablo, Vale, Bill y María José.", and tapping "Agregar" adds those 5, in that order
 
 #### Scenario: Numbered or bulleted list
-- **WHEN** an organizer pastes three lines: "1. Pedro", "- Pablo" and "• Vale"
-- **THEN** the app understands Pedro, Pablo and Vale
+- **WHEN** an organizer pastes four lines: "1. Pedro", "- Pablo", "• Vale" and "2) Bill"
+- **THEN** the app understands Pedro, Pablo, Vale and Bill
+
+#### Scenario: List written as a sentence
+- **WHEN** an organizer writes "Pedro, Vale, y Juan e Inés"
+- **THEN** the app understands Pedro, Vale, Juan and Inés
+
+#### Scenario: List from a spreadsheet
+- **WHEN** an organizer pastes two rows of two columns, first name and surname, with a tab between them
+- **THEN** the app understands two people, each with their first name, a space and their surname
 
 #### Scenario: List with emails
-- **WHEN** an organizer pastes "Juan Pérez <juan@ejemplo.com>, vale@ejemplo.com, Pablo pablo@ejemplo.com" and taps "Agregar"
+- **WHEN** an organizer pastes "Juan Pérez<juan@ejemplo.com>, vale@ejemplo.com, Pablo pablo@ejemplo.com" and taps "Agregar"
 - **THEN** only Juan Pérez and Pablo are added, and no email is stored anywhere
 
 #### Scenario: Nothing to add
@@ -42,6 +56,10 @@ keep the list in the field.
 #### Scenario: Person's name too long
 - **WHEN** an organizer adds a list with one name of 41 characters
 - **THEN** the app shows "Cada nombre puede tener hasta 40 caracteres.", adds nobody, and keeps the list in the field
+
+#### Scenario: List too long
+- **WHEN** an organizer pastes a list of 20.001 characters and taps "Agregar"
+- **THEN** the app shows "La lista es demasiado larga. Pegá hasta 20.000 caracteres.", adds nobody, and keeps the list in the field
 
 #### Scenario: Names shown as text
 - **WHEN** an organizer adds a person called "<b>Ana</b>"

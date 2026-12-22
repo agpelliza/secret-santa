@@ -81,13 +81,14 @@ preview and the server run the same code:
 
 - **`names.ts`**
   - `tidyName`: puts accents in one form (Unicode NFC, since a list pasted from an iPhone
-    or a Mac can write "é" as two characters), removes control characters and the
-    invisible ones that change text direction, joins repeated spaces and trims. Lengths
+    or a Mac can write "é" as two characters); then turns every run of white space, tabs
+    included, into one space; then removes the remaining control characters and the
+    invisible ones that change text direction; then trims. Lengths
     count characters as Postgres's `char_length` does. A name made only of invisible
     characters counts as empty.
-  - `readNames`: the list rules in the participants spec. It drops a word when it has
-    text on both sides of an "@", so there is no email pattern to get wrong or to make
-    slow on a long text. It reads each character a fixed number of times.
+  - `readNames`: the participants spec's numbered rules, in that order. Emails need no
+    pattern: once brackets are spaces, a word with text on both sides of an "@" is
+    dropped. That can't get slow on a long text.
   - `newNames`: leaves out the repeated ones, comparing in lower case.
 - **`game-form.ts`:** reads the form into either values or one error per field: names,
   the date's range, the budget's two ends.
@@ -96,7 +97,7 @@ preview and the server run the same code:
   `to_char`, since the driver turns a `date` into a moment in the server's time zone.
   They are shown with `Intl` in UTC, so every device sees the same day.
 
-The order of the checks when adding people: no names, a name too long, only repeated
+The order of the checks when adding people: the list too long, no names, a name too long, only repeated
 names, a full game, over the limit.
 
 The server never trusts the preview. The database's unique index has the last word on
@@ -114,7 +115,13 @@ name is counted as repeated.
 | `/games/[id]/people/new` | The list field and its preview |
 
 - **Every page and action** starts with `requireAccount()`. An id that isn't a uuid, and a
-  game the account can't see, both end in `notFound()`.
+  game the account can't see, both end in `notFound()`. A signed-out device's request goes
+  to the sign-in page before anything else is read; what was typed is lost, which is
+  accepted.
+- **Every action runs inside one wrapper**, `requireAccount()` included, since checking the
+  session also uses the database. It lets redirects and `notFound()` through
+  (`unstable_rethrow`) and turns any other error into the form's "Algo salió mal", with
+  what was typed. Otherwise the error page would replace the form.
 - **Ids in a request** (game and member) are untrusted: the action checks their form, and
   the policies decide.
 - **After saving**, creating and editing redirect to the game's page. Adding redirects to
@@ -122,7 +129,11 @@ name is counted as repeated.
   range. No name ever goes in an address. Reloading shows the notice again, which is
   harmless, as with C1's sign-in notices.
 - **Removing** answers in place: the action returns the removed name, the page refreshes,
-  and focus moves to the list's heading, since the button it was on is gone.
+  and focus moves to the "Juegan N personas" heading above the list, since the button it
+  was on is gone. Its notice, success or failure, replaces the one from the address.
+- **A list's length** is checked in the browser before sending, and again on the server,
+  counting a new line as one character on both. Next.js refuses a request over 1 MB before
+  the action runs, so without the first check a huge paste would lose the form.
 - **When saving fails**, the action returns what was typed and the errors, and focus moves
   to the first field with one.
 - **The preview** updates 300 ms after the last key, so a screen reader isn't interrupted
@@ -144,9 +155,13 @@ those in prototype.md, as plain React and CSS. No new dependencies.
   tests** (Vitest) cover requests at the same time, policies, grants and the clock.
   **Unit tests** cover `src/domain/`.
 - **The clock:** functions that need today take the date as an argument, so "Today in
-  Buenos Aires" is tested at an exact moment.
+  Buenos Aires" is tested at an exact moment. End-to-end tests run on the real clock, so
+  every date they type is worked out from today in Buenos Aires. A fixed date, such as 24
+  December 2026, appears only in a game a test puts straight into the database.
 - **A failing database:** as in C1, a test takes a grant away from `app` and gives it back
-  in a `finally` block.
+  in a `finally` block. Creating, editing, adding and removing are each tested twice, once
+  the page has loaded: without the right to change the table, and without the right to run
+  `session_account`.
 - **Accessibility:** the axe check runs on every new page, with and without errors.
 - **Red proof.** `harness test` runs this change's tests on main's code, where each new
   scenario's test must fail:
@@ -185,7 +200,7 @@ prototype at phone and desktop sizes. The manual VoiceOver pass waits until afte
 
 - **Nothing deletes a game yet:** → C6 comes before real people use the app. Nothing is
   deployed until then.
-- **" y " splits names:** a couple written as "Ana y Juan" becomes two people. → That is
+- **" y " and " e " split names:** a couple written as "Ana y Juan" becomes two people. → That is
   what the draw needs, and the preview shows it before adding.
 - **A real name can be left out as repeated:** two cousins called Juan. → The app says how
   many it left out, and asks for a surname or nickname when it is the only one.

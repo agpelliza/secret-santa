@@ -23,7 +23,7 @@ an organizer create a game and say who is in it, which every later step of the M
 
 Not in this change:
 - personal links and joining (C3), so nobody but the organizer can open a game yet;
-- emails to participants (C15, new, after the MVP);
+- emails to participants, and the language for them (D16) (C15, new, after the MVP);
 - dependents and guardians (C7), co-organizers (C9), deleting a game (C6);
 - the tab bar from the UX overview, until a game has more than one section;
 - naming the game's phase. A game stays in setup until C3 and C5 add what moves it on.

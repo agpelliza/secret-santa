@@ -17,14 +17,15 @@ form SHALL ask for:
   between thousands and with or without "$". "Desde" can't be more than "Hasta";
 - "Yo también participo": on unless the person turns it off.
 
-Spaces around a value SHALL be ignored, and repeated spaces inside a name SHALL count as
-one. When something is wrong, the app SHALL create nothing, keep everything typed, and
-show every problem next to its field. A name for the organizer that is too long shows
-"Tu nombre puede tener hasta 40 caracteres." An account SHALL be able to have at most 20 games,
-also when requests arrive at the same time.
+Tabs and other white space count as spaces. Spaces around a value SHALL be ignored, and
+repeated spaces inside a name SHALL count as one. When something is wrong, the app SHALL
+create nothing, keep everything typed, and show every problem next to its field. A name
+for the organizer that is too long shows "Tu nombre puede tener hasta 40 caracteres."
+An account SHALL be able to have at most 20 games, also when requests arrive at the same
+time.
 
 #### Scenario: Game created
-- **WHEN** a person fills in "Navidad en familia", "Ana", a delivery date of 24 December 2026, a budget from 15000 to 25000, and taps "Crear juego"
+- **WHEN** a person fills in "Navidad en familia", "Ana", a delivery date one month from today, a budget from 15000 to 25000, and taps "Crear juego"
 - **THEN** the game's page opens, with "Navidad en familia" as its main heading, its delivery date and budget, and Ana as the only person in it
 
 #### Scenario: Only the required details
@@ -122,7 +123,9 @@ the rule against repeated names in a game (see the participants spec).
 ### Requirement: Only the organizer can open a game
 Until people can join (C3), only the account that organizes a game SHALL be able to see
 it or change it, whether through a page or by sending a request directly. For anyone
-else signed in, the app SHALL answer as it does for a game that doesn't exist.
+else signed in, the app SHALL answer as it does for a game that doesn't exist. A device
+that isn't signed in SHALL be taken to the sign-in page. If it was signed out while a
+form was open, what was typed is lost.
 
 #### Scenario: Someone else's game
 - **WHEN** a signed-in person opens the address of another account's game, of its edit page or of its add-people page
@@ -136,9 +139,13 @@ else signed in, the app SHALL answer as it does for a game that doesn't exist.
 - **WHEN** a device that isn't signed in opens a game's address or the create-a-game page
 - **THEN** it is taken to the sign-in page
 
+#### Scenario: Signed-out device sends a change
+- **WHEN** a device that was signed out from another one, with a form or a game still open, sends a request to create or edit a game, or to add or remove people
+- **THEN** nothing is created or changed, and the device is taken to the sign-in page
+
 ### Requirement: Failures with a game
-When the app fails while creating or changing a game or its people, it SHALL change
-nothing, keep what was typed, and show "Algo salió mal. Probá de nuevo en unos minutos."
+When the app fails while creating or changing a game or its people, even while checking
+who is signed in, it SHALL change nothing, keep what was typed, and show "Algo salió mal. Probá de nuevo en unos minutos."
 When a page about a game can't be opened, the app SHALL show its error page, with a way
 to try again. Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
 send its form twice.

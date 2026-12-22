@@ -96,7 +96,7 @@ the main action change.
 These are outlines, not screens. The specs turn each one into scenarios.
 
 1. **Create a game (organizer).** Three steps: (1) name, delivery date and an
-   optional budget range; (2) add people, as names with an optional email,
+   optional budget range; (2) add people, as names (with an optional email from C15),
    one at a time or by pasting a list split by commas or lines (the app shows
    who it understood before adding anyone), and mark any
    dependents and their guardians; (3) send invites or copy each personal link.

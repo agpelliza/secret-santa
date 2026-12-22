@@ -1,0 +1,91 @@
+evidence: []
+learning: []
+findings:
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/games/spec.md:27
+    summary: "The \"Game created\" scenario stops being possible on 25 December 2026, because its fixed delivery date falls out of the allowed range"
+    evidence: "The form only accepts dates from today to one year from today, and the end-to-end tests run on the real clock. The prototype's sample date had the same problem."
+    fix: "The scenario uses a date one month from today, the design says end-to-end tests work out their dates from today in Buenos Aires, and the prototype's date is relative."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/design.md:83
+    summary: "tidyName as designed joins words separated by a tab, so a list pasted from a spreadsheet gets wrong names"
+    evidence: "Removing control characters before joining spaces turns \"Juan<TAB>Pérez\" into \"JuanPérez\". The spec said nothing about tabs."
+    fix: "The specs count tabs and other white space as spaces, the design does that first, and there is a scenario for a spreadsheet."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/participants/spec.md:11
+    summary: "The rules for reading a list are open-ended, so two readers would build different parsers"
+    evidence: "The list marks were not a closed set, a \"y\" after a comma or at the start of a line was not covered, and an email stuck to a name read differently in the design and the prototype."
+    fix: "The rules are numbered and closed, in the order they apply. The prototype follows them, and task 1.3 lists the inputs."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/design.md:116
+    summary: "When the database is down, the designed actions fail before their error handling, which would lose what was typed"
+    evidence: "requireAccount() queries the database, and the design did not say what happens if it throws. The planned test would not have seen it."
+    fix: "Every action runs inside one wrapper, requireAccount() included, and each change is also tested without the right to run session_account."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/create-game/specs/games/spec.md:135
+    summary: "Nothing says or tests what happens when a signed-out device sends a request to create or change a game"
+    evidence: "The only signed-out scenario opened a page. A device can be signed out from another one while its form is open."
+    fix: "New scenario \"Signed-out device sends a change\". Losing what was typed is accepted, and the spec says so."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/design.md:120
+    summary: "After adding people and then removing one, the page would show the old notice beside the new one"
+    evidence: "The notice after adding comes from the address, which removing does not change. The heading that gets focus was not named."
+    fix: "The removal's notice replaces the one from the address, and focus moves to the \"Juegan N personas\" heading, also in the prototype."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:11
+    summary: "The app writes lists with \"e\" but does not read them, so \"Juan e Inés\" becomes one person"
+    evidence: "Intl.ListFormat prints \"Pedro e Inés\" for es-AR, and the prototype read it as one name."
+    fix: "\"e\" separates names when the next word starts with \"i\", \"í\" or \"hi\"."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:9
+    summary: "The list field has no maximum length, and Next.js refuses a very large one before the action runs"
+    evidence: "Next.js limits a server action's request to 1 MB."
+    fix: "Up to 20.000 characters, with a message, checked in the browser and on the server."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/tasks.md:23
+    summary: "Some tests are scheduled after the code they cover, so they cannot be seen failing first"
+    evidence: "Task 6.1 wrote the access tests after every page and action existed."
+    fix: "Each access test moved to the task that builds its page or action. Task 6.1 now checks they fail with a policy or the session check removed."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/accounts/spec.md:7
+    summary: "The order of games with the same delivery date is not defined"
+    evidence: "Without a second key the database may return them in a different order on each visit."
+    fix: "The most recently created goes first, with a scenario."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: docs/product/capabilities.md:145
+    summary: "The product docs still describe behavior this change replaces, and one open item is still marked as needed by C2"
+    evidence: "Optional emails, the invitation language and U5 were still tied to creating a game."
+    fix: "Emails and their language point to C15, U5 to C6, and task 7.1 also checks ux.md."
+    status: fixed
