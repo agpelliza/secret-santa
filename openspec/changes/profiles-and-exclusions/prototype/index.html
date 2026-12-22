@@ -128,6 +128,8 @@
   .ways { display: grid; border-top: 1px solid var(--soft); }
   .way { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border: 0; border-bottom: 1px solid var(--soft); background: none; padding: 6px 0; text-align: left; font-weight: 600; }
   .check span { min-width: 0; overflow-wrap: anywhere; }
+  .check { padding: 6px 0; }
+  .check small { display: block; font-weight: 400; }
   .field select { font: inherit; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; color: inherit; }
   .field select[aria-invalid=true] { border-color: var(--error); }
   .pairs { list-style: none; margin: 0; padding: 0; }
@@ -154,7 +156,7 @@ const DATE = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric",
 const ABOUT = "Me gusta la jardinería.\nRemera talle M.";
 const BOOK = { title: "Un libro de cocina", detail: "Hasta $ 20.000" }, LINK = { title: "Este libro", detail: "Este: https://ejemplo.com/libro?id=1. Gracias" };
 const VALE = { name: "Vale", about: "Leo mucho y tomo mate todo el día.\nYa tengo termo.", wishes: [LINK, { title: "Medias divertidas" }] };
-const base = (o = {}) => ({ who: "Juan", people: ["Juan", "Vale", "Pedro"], plays: true, about: "", wishes: [], marked: [], pairs: [], ...o });
+const base = (o = {}) => ({ who: "Juan", people: ["Juan", "Vale", "Pedro"], plays: true, about: "", wishes: [], marked: null, pairs: [], ...o });
 const ana = (o = {}) => base({ who: "Ana", ...o });
 const S = { size: "phone" };
 
@@ -162,7 +164,7 @@ const STATES = [
   ["La página de quien participa (Juan)", [
     ["p", "Al volver, sin perfil", { screen: "play", d: base() }],
     ["p-with", "Con perfil", { screen: "play", d: base({ about: ABOUT }) }],
-    ["p-chose", "Elección guardada", { screen: "play", d: base({ marked: ["Vale"] }), ok: "Guardamos tu elección." }],
+    ["p-chose", "Elección guardada", { screen: "play", d: base({ marked: ["Pedro"] }), ok: "Guardamos tu elección." }],
     ["p-noplay", "Quien organiza no juega", { screen: "play", d: base({ plays: false }) }],
     ["p-long", "Nombres largos", { screen: "play", d: base({ people: ["Juan", LONG, "M".repeat(40)] }) }],
   ]],
@@ -201,32 +203,37 @@ const STATES = [
     ["o-markup", "Con código adentro", { screen: "person", d: base(), person: { name: "Vale", about: "<b>Hola</b> <script>alert(1)</scr" + "ipt>\njavascript:alert(1) www.ejemplo.com", wishes: [{ title: "<b>Hola</b>", detail: "<b>Hola</b>" }] } }],
     ["o-long", "Palabras y nombre largos", { screen: "person", d: base(), person: { name: "M".repeat(40), about: `${WORD}\nhttps://ejemplo.com/${"m".repeat(80)}`, wishes: [{ title: WORD, detail: WORD }] } }],
   ]],
-  ["Con quién no querés que te toque (Juan)", [
+  ["Con quién no querés que te toque", [
     ["x", "Sin marcar a nadie", { screen: "excl", d: base() }],
-    ["x-on", "Con alguien marcado", { screen: "excl", d: base({ marked: ["Vale"] }) }],
+    ["x-sug", "Con una sugerencia de Ana", { screen: "excl", d: base({ pairs: [["Juan", "Vale"]] }) }],
+    ["x-off", "Sugerencia quitada", { screen: "excl", d: base({ pairs: [["Juan", "Vale"]], marked: [] }) }],
+    ["x-on", "Con alguien marcado por Juan", { screen: "excl", d: base({ marked: ["Pedro"] }) }],
+    ["x-new", "Con un link nuevo", { screen: "excl", d: base(), renewed: true }],
+    ["x-org", "La de quien organiza (Ana)", { screen: "excl", d: ana({ pairs: [["Ana", "Inés"]], people: ["Juan", "Vale", "Inés"] }) }],
     ["x-all", "Todas las personas marcadas", { screen: "excl", d: base({ marked: ["Ana", "Vale", "Pedro"] }), err: "Dejá al menos a una persona sin marcar." }],
     ["x-nobody", "Todavía no hay nadie más", { screen: "excl", d: base({ people: ["Juan"], plays: false }) }],
     ["x-busy", "Guardando (cargando)", { screen: "excl", d: base({ marked: ["Vale"] }), busy: "saveExcl" }],
     ["x-oops", "No se pudo guardar", { screen: "excl", d: base({ marked: ["Vale"] }), notice: OOPS }],
-    ["x-long", "Nombres largos", { screen: "excl", d: base({ people: ["Juan", LONG, "M".repeat(40)] }) }],
+    ["x-long", "Nombres largos", { screen: "excl", d: base({ people: ["Juan", LONG, "M".repeat(40)], pairs: [["Juan", "M".repeat(40)]] }) }],
   ]],
   ["El juego (Ana, que organiza)", [
     ["g", "El juego", { screen: "game", d: ana() }],
+    ["g-chose", "Elección guardada", { screen: "game", d: ana({ marked: ["Pedro"] }), ok: "Guardamos tu elección." }],
     ["g-noplay", "Ana no juega", { screen: "game", d: ana({ plays: false }) }],
     ["g-options", "Opciones de una persona", { screen: "game", d: ana(), options: "Juan" }],
     ["g-long", "Nombres largos", { screen: "game", d: ana({ people: [LONG, "M".repeat(40), "Pedro"] }) }],
   ]],
-  ["Separar personas (Ana)", [
-    ["s", "Nadie separado", { screen: "sep", d: ana() }],
-    ["s-done", "Pareja separada", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Listo, a Juan y Vale no les va a tocar regalarse." }],
-    ["s-me", "Ana y Pedro", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"], ["Ana", "Pedro"]] }) }],
-    ["s-undone", "Pareja quitada", { screen: "sep", d: ana(), ok: "Listo, a Juan y Vale les puede volver a tocar regalarse, salvo que hayan elegido que no por su cuenta." }],
+  ["A quiénes separar (Ana)", [
+    ["s", "Sin sugerencias", { screen: "sep", d: ana() }],
+    ["s-done", "Pareja sugerida", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Listo, sugeriste separar a Juan y Vale." }],
+    ["s-me", "Ana e Inés", { screen: "sep", d: ana({ people: ["Juan", "Vale", "Inés"], pairs: [["Juan", "Vale"], ["Ana", "Inés"]] }) }],
+    ["s-undone", "Sugerencia quitada", { screen: "sep", d: ana(), ok: "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia." }],
     ["s-same", "La misma persona dos veces", { screen: "sep", d: ana(), pick: ["Juan", "Juan"], err: "Elegí dos personas distintas." }],
     ["s-one", "Falta elegir una", { screen: "sep", d: ana(), pick: ["Juan", ""], err: "Elegí a las dos personas." }],
-    ["s-already", "Ya estaban separadas", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Ya habías separado a Vale y Juan." }],
+    ["s-already", "Ya estaba sugerida", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Ya habías sugerido separar a Vale y Juan." }],
     ["s-few", "Falta gente", { screen: "sep", d: ana({ people: [] }) }],
-    ["s-gone", "Alguien ya no está", { screen: "sep", d: ana({ people: ["Vale", "Pedro"] }), pick: ["", "Vale"], notice: "Una de esas personas ya no está en el juego." }],
-    ["s-busy", "Separando (cargando)", { screen: "sep", d: ana(), pick: ["Juan", "Vale"], busy: "separate" }],
+    ["s-gone", "Alguien ya no juega", { screen: "sep", d: ana({ people: ["Vale", "Pedro"] }), pick: ["", "Vale"], notice: "Una de esas personas ya no juega." }],
+    ["s-busy", "Sugiriendo (cargando)", { screen: "sep", d: ana(), pick: ["Juan", "Vale"], busy: "separate" }],
     ["s-busy2", "Quitando (cargando)", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), busy: "undo" }],
     ["s-oops", "No se pudo guardar", { screen: "sep", d: ana(), pick: ["Juan", "Vale"], notice: OOPS }],
     ["s-long", "Nombres largos", { screen: "sep", d: ana({ people: [LONG, "M".repeat(40)], pairs: [[LONG, "M".repeat(40)]] }) }],
@@ -239,14 +246,18 @@ const STATES = [
 
 /* ---------- words ---------- */
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const trimmed = (url) => { for (;;) { const c = url.at(-1), o = { ")": "(", "]": "[", "}": "{" }[c];
+  if (o ? url.split(c).length <= url.split(o).length : !/[.,;:!?…"'”’»>*]/.test(c)) return url; url = url.slice(0, -1); } };
 const linked = (s) => String(s).split(/(https?:\/\/\S+)/i).map((part, i) => {
   if (i % 2 === 0) return esc(part);
-  const end = part.match(/[.,;:!?)\]}"'»]*$/)[0], url = part.slice(0, part.length - end.length);
-  return URL.canParse(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${esc(end)}` : esc(part);
+  const url = trimmed(part);
+  return URL.canParse(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${esc(part.slice(url.length))}` : esc(part);
 }).join("");
 const isAna = () => S.d.who === "Ana";
 const players = () => [...(S.d.plays ? ["Ana"] : []), ...S.d.people];
 const you = (n) => (n === S.d.who ? `${n} (vos)` : n);
+const both = (pair) => new Intl.ListFormat("es-AR").format(pair.map(you));
+const suggested = (n) => S.d.pairs.some((p) => p.includes(n) && p.includes(S.d.who));
 const persons = (n) => `${n === 1 ? "Juega" : "Juegan"} ${n} ${n === 1 ? "persona" : "personas"}`;
 
 /* ---------- pieces ---------- */
@@ -280,7 +291,7 @@ const V = {
     <div class="facts"><h2 class="big">${persons(players().length)}</h2><p class="muted">Ya entró 1 de ${S.d.people.length} personas.</p></div>
     <ul class="people">${row("Ana", S.d.plays ? "Organizás y jugás" : "Organizás, no jugás")}${S.d.people.map((n, i) => row(n, STAND[i % 3],
       `${i % 3 ? `<button class="link" aria-label="Mandar link a ${esc(n)}">Mandar link</button>` : ""}<button class="ib" ${go("options", n)} aria-label="Opciones de ${esc(n)}">⋯</button>`)).join("")}</ul>
-    <div class="ways">${S.d.plays ? way("me", "Tu perfil") : ""}${way("sep", "Separar personas")}</div>
+    <div class="ways">${S.d.plays ? way("me", "Tu perfil") + way("excl", "Con quién no querés que te toque") : ""}${way("sep", "A quiénes separar")}</div>
     <div class="push"></div><button class="btn">Agregar personas</button></main>
     ${S.options ? `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="who"><h2 class="big" id="who" tabindex="-1" style="overflow-wrap:anywhere">${esc(S.options)}</h2><p class="muted">Ya entró</p>
       <div class="choice"><button class="btn ghost">Hacer un link nuevo</button><p class="muted">El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta.</p></div>
@@ -310,20 +321,21 @@ const V = {
     return `${header(p.name, { back: "home" })}<main>${none ? `<div class="empty">${art("un regalo con signo de pregunta")}<p>${esc(p.name)} no escribió nada. Alguien cercano te puede dar ideas.</p></div>` : ""}
     ${p.about ? `<p class="written">${linked(p.about)}</p>` : ""}${p.wishes.length ? `<h2 class="big">Deseos</h2>${wishes(p.wishes)}` : ""}</main>`; },
 
-  excl: () => { const others = players().filter((n) => n !== S.d.who);
+  excl: () => { const others = players().filter((n) => n !== S.d.who), on = (n) => (S.d.marked ? S.d.marked.includes(n) : suggested(n));
     return `${header("Con quién no querés que te toque", { back: "home" })}<main>${notes()}
-    ${others.length ? `<p>No les vas a regalar, ni te van a regalar a vos. Nadie ve a quién elegís, tampoco Ana.</p><p class="muted">Ana también puede separar a dos personas.</p>
-    <fieldset ${S.err ? `aria-describedby="e"` : ""}><legend>Marcá a quienes no</legend>${others.map((n) => `<label class="check"><input type="checkbox" value="${esc(n)}" ${S.d.marked.includes(n) ? "checked" : ""}><span>${esc(n)}</span></label>`).join("")}${err("e", S.err)}</fieldset>
+    ${others.length ? `<p>No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís${isAna() ? "" : ", tampoco Ana"}.</p>
+    <p class="muted">Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.</p>
+    ${S.renewed ? `<p class="note">Si ya habías elegido con un link anterior, eso sigue valiendo hasta que guardes de nuevo.</p>` : ""}
+    <fieldset ${S.err ? `aria-describedby="e"` : ""}><legend>Marcá a quienes no</legend>${others.map((n, i) => `<label class="check"><input type="checkbox" value="${esc(n)}" ${on(n) ? "checked" : ""}><span><span id="n${i}">${esc(n)}</span>${suggested(n) ? `<small class="muted">${isAna() ? "Lo sugeriste vos" : "Lo sugirió Ana"}</small>` : ""}</span></label>`).join("")}${err("e", S.err)}</fieldset>
     <div class="push"></div><button class="btn" ${go("saveExcl")} ${busy("saveExcl", "Guardando…", "Guardar")}</button>`
     : `<div class="empty">${art("una silla vacía")}<p>Todavía no hay nadie más en el juego.</p></div>`}</main>`; },
 
   sep: () => { const all = players(), [a, b] = S.pick ?? [], select = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><select id="${id}" ${bad("e", S.err)}><option value="">Elegí a alguien</option>${all.map((n) => `<option value="${esc(n)}" ${n === v ? "selected" : ""}>${esc(you(n))}</option>`).join("")}</select></div>`;
-    return `${header("Separar personas", { back: "home" })}<main>${notes()}
-    ${all.length < 2 ? `<div class="empty">${art("dos regalos")}<p>Primero agregá personas al juego.</p></div>` : `<p>A quienes separes no les va a tocar regalarse. Sirve, por ejemplo, para una pareja.</p>
-    <p class="muted">Acá ves solo lo que separaste vos. Cada persona también puede elegir por su cuenta, y eso no lo ve nadie.</p>
+    return `${header("A quiénes separar", { back: "home" })}<main>${notes()}
+    ${all.length < 2 ? `<div class="empty">${art("dos regalos")}<p>Primero agregá personas al juego.</p></div>` : `<p>Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos.</p>
     ${select("a", "Una persona", a)}${select("b", "La otra", b)}${err("e", S.err)}
-    <button class="btn" ${go("separate")} ${busy("separate", "Separando…", "Separar")}</button>
-    ${S.d.pairs.length ? `<h2 class="big" id="pairs" tabindex="-1">No se van a regalar</h2><ul class="pairs">${S.d.pairs.map((p, i) => `<li><span>${esc(p.map(you).join(" y "))}</span><button class="link" ${go("undo", i)} aria-label="Quitar ${esc(p.map(you).join(" y "))}" ${busy("undo", "Quitando…", "Quitar")}</button></li>`).join("")}</ul>` : ""}`}</main>`; },
+    <button class="btn" ${go("separate")} ${busy("separate", "Sugiriendo…", "Sugerir")}</button>
+    ${S.d.pairs.length ? `<h2 class="big" id="pairs" tabindex="-1">Tus sugerencias</h2><ul class="pairs">${S.d.pairs.map((p, i) => `<li><span>${esc(both(p))}</span><button class="link" ${go("undo", i)} aria-label="Quitar ${esc(both(p))}" ${busy("undo", "Quitando…", "Quitar")}</button></li>`).join("")}</ul>` : ""}`}</main>`; },
 
   dead: () => `<main><span class="brand">Amigo invisible</span>${art("un moño desatado")}<h1 class="big" tabindex="-1">Este link no funciona</h1>
     <p>Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.</p></main>`,
@@ -358,9 +370,9 @@ const ACTS = {
   saveExcl: () => { const all = [...document.querySelectorAll("#device .check input")], on = all.filter((x) => x.checked).map((x) => x.value); S.d.marked = on;
     if (on.length === all.length) return show("excl", { err: "Dejá al menos a una persona sin marcar." }); home({ ok: "Guardamos tu elección." }); },
   separate: () => { const a = val("a"), b = val("b"); if (!a || !b) return show("sep", { pick: [a, b], err: "Elegí a las dos personas." }); if (a === b) return show("sep", { pick: [a, b], err: "Elegí dos personas distintas." });
-    const both = [a, b].map(you).join(" y "); if (S.d.pairs.some((p) => p.includes(a) && p.includes(b))) return show("sep", { ok: `Ya habías separado a ${both}.` });
-    S.d.pairs.push([a, b]); show("sep", { ok: `Listo, a ${both} no les va a tocar regalarse.` }); },
-  undo: (i) => { const [p] = S.d.pairs.splice(+i, 1); show("sep", { ok: `Listo, a ${p.map(you).join(" y ")} les puede volver a tocar regalarse, salvo que hayan elegido que no por su cuenta.` }); },
+    if (S.d.pairs.some((p) => p.includes(a) && p.includes(b))) return show("sep", { ok: `Ya habías sugerido separar a ${both([a, b])}.` });
+    S.d.pairs.push([a, b]); show("sep", { ok: `Listo, sugeriste separar a ${both([a, b])}.` }); },
+  undo: (i) => { S.d.pairs.splice(+i, 1); show("sep", { ok: "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia." }); },
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");

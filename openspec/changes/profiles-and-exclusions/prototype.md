@@ -6,36 +6,45 @@ Applicable
 
 Open `prototype/index.html` in a browser. The panel on the left lists every screen and state.
 The phone also works on its own: start at "Al volver, sin perfil" as Juan, or at "El juego" as
-Ana, and write a profile, add wishes, mark someone or separate two people. Choose "Computadora"
+Ana, and write a profile, add wishes, mark someone or suggest who to separate. Choose "Computadora"
 for the large-screen layout.
 
 ## Coverage
 
 | Scenario id | Where shown |
 |---|---|
-| exclusions/choose-who-not-to-be-drawn-with#mark-someone | Sin marcar a nadie, "Guardar", then Elección guardada |
-| exclusions/choose-who-not-to-be-drawn-with#change-of-mind | Con alguien marcado, unmarked, then Sin marcar a nadie |
+| exclusions/suggest-who-to-separate#suggest-a-couple | Sin sugerencias, "Sugerir", then Pareja sugerida |
+| exclusions/suggest-who-to-separate#suggest-yourself | Ana e Inés |
+| exclusions/suggest-who-to-separate#take-a-suggestion-back | Pareja sugerida, "Quitar", then Sugerencia quitada |
+| exclusions/suggest-who-to-separate#taken-back-in-another-tab | Not a screen: Sin sugerencias, with no notice |
+| exclusions/suggest-who-to-separate#what-the-page-explains-to-the-organizer | Sin sugerencias |
+| exclusions/suggest-who-to-separate#the-same-person-twice-or-nobody | La misma persona dos veces; Falta elegir una |
+| exclusions/suggest-who-to-separate#already-suggested | Ya estaba sugerida |
+| exclusions/suggest-who-to-separate#not-enough-people | Falta gente |
+| exclusions/suggest-who-to-separate#someone-left-meanwhile | Alguien ya no juega |
+| exclusions/choose-who-not-to-be-drawn-with#mark-someone | Sin marcar a nadie, "Guardar", then Elección guardada; Con alguien marcado por Juan |
+| exclusions/choose-who-not-to-be-drawn-with#the-organizer-marks-someone | La de quien organiza (Ana), then Elección guardada in her game |
+| exclusions/choose-who-not-to-be-drawn-with#see-a-suggestion | Con una sugerencia de Ana |
+| exclusions/choose-who-not-to-be-drawn-with#remove-a-suggestion | Sugerencia quitada |
+| exclusions/choose-who-not-to-be-drawn-with#suggested-after-choosing | Not a screen: Con alguien marcado por Juan, with "Lo sugirió Ana" beside Vale |
+| exclusions/choose-who-not-to-be-drawn-with#taken-back-after-choosing | Not a screen: Con una sugerencia de Ana, without the label |
 | exclusions/choose-who-not-to-be-drawn-with#what-the-page-explains | Sin marcar a nadie |
 | exclusions/choose-who-not-to-be-drawn-with#everyone-marked | Todas las personas marcadas |
 | exclusions/choose-who-not-to-be-drawn-with#nobody-else-yet | Todavía no hay nadie más |
-| exclusions/choose-who-not-to-be-drawn-with#the-list-changed-meanwhile | Not a screen: Con alguien marcado, with the new list |
-| exclusions/separate-two-people#separate-a-couple | Nadie separado, "Separar", then Pareja separada |
-| exclusions/separate-two-people#separate-yourself-from-someone | Ana y Pedro |
-| exclusions/separate-two-people#undo-it | Pareja separada, "Quitar", then Pareja quitada |
-| exclusions/separate-two-people#undone-in-another-tab | Not a screen: Nadie separado, with no notice |
-| exclusions/separate-two-people#what-the-page-explains-to-the-organizer | Nadie separado |
-| exclusions/separate-two-people#the-same-person-twice-or-nobody | La misma persona dos veces; Falta elegir una |
-| exclusions/separate-two-people#already-separated | Ya estaban separadas |
-| exclusions/separate-two-people#not-enough-people | Falta gente |
-| exclusions/separate-two-people#someone-was-removed-meanwhile | Alguien ya no está |
-| exclusions/exclusions-are-private#nobody-else-sees-a-choice | Not a screen: Vale's Al volver; El juego; Nadie separado |
-| exclusions/exclusions-are-private#the-organizer-s-pairs-stay-with-the-organizer | Not a screen: Al volver; Sin marcar a nadie |
-| exclusions/exclusions-are-private#both-chose-the-same-pair | Not a screen: Con alguien marcado, after Pareja quitada |
-| exclusions/exclusions-are-private#choosing-for-someone-else | Not a screen |
-| exclusions/exclusions-are-private#another-game-s-people | Not a screen |
-| exclusions/exclusions-follow-the-people#remove-someone-excluded | Not a screen: Sin marcar a nadie; Nadie separado |
-| exclusions/exclusions-follow-the-people#the-organizer-stops-playing | Not a screen: Con alguien marcado, without and with Ana |
+| exclusions/choose-who-not-to-be-drawn-with#the-list-changed-meanwhile | Not a screen: Con alguien marcado por Juan, with the new list |
+| exclusions/choose-who-not-to-be-drawn-with#the-only-one-unmarked-left-meanwhile | Todas las personas marcadas |
+| exclusions/choose-who-not-to-be-drawn-with#everyone-left-is-marked | Not a screen: Todas las personas marcadas, without the error |
+| exclusions/choices-are-private#nobody-else-sees-a-choice | Not a screen: each person's Al volver, El juego and Pareja sugerida |
+| exclusions/choices-are-private#a-suggestion-stays-with-those-it-names | Not a screen: Al volver; Sin marcar a nadie |
+| exclusions/choices-are-private#a-new-link-doesn-t-show-the-choice | Con un link nuevo |
+| exclusions/choices-are-private#a-new-link-when-nothing-was-saved | Con un link nuevo |
+| exclusions/choices-are-private#choose-again-with-a-new-link | Not a screen: Sin marcar a nadie, with Vale marked |
+| exclusions/choices-are-private#choosing-for-someone-else | Not a screen |
+| exclusions/choices-are-private#another-game-s-people | Not a screen |
+| exclusions/exclusions-follow-the-people#remove-someone-excluded | Not a screen: Sin marcar a nadie; Sin sugerencias |
+| exclusions/exclusions-follow-the-people#the-organizer-stops-playing | Ana no juega; for the rest, not a screen |
 | exclusions/failures-with-exclusions#saving-a-choice-fails | No se pudo guardar, in both groups |
+| exclusions/failures-with-exclusions#opening-the-choice-fails | Algo salió mal al abrir |
 | exclusions/failures-with-exclusions#the-connection-drops-while-choosing | No se pudo guardar, then Elección guardada |
 | exclusions/failures-with-exclusions#what-the-log-says-about-a-choice | Not a screen |
 | exclusions/failures-with-exclusions#losing-access-while-choosing | El link dejó de funcionar; for Ana, C1's email step |
@@ -45,7 +54,7 @@ for the large-screen layout.
 | games/the-game-s-page#where-each-link-stands | El juego |
 | games/the-game-s-page#nobody-or-everybody-has-joined | Not changed: C3's page |
 | games/the-game-s-page#only-the-organizer | Not changed: C3's page |
-| games/the-game-s-page#ways-into-profiles-and-separating-people | El juego |
+| games/the-game-s-page#ways-into-profiles-and-exclusions | El juego |
 | participants/remove-a-person#remove-someone | Opciones de una persona, "Quitar del juego" |
 | participants/remove-a-person#change-of-mind | Opciones de una persona, "Cancelar" or Escape |
 | participants/remove-a-person#remove-someone-who-joined | Opciones de una persona; for the person, El link dejó de funcionar |
@@ -71,6 +80,7 @@ for the large-screen layout.
 | profiles/add-wishes#wish-too-long | Un deseo: Demasiado largo |
 | profiles/add-wishes#too-many-wishes | Ya hay 20; Con 20 deseos |
 | profiles/add-wishes#deleted-in-another-tab | Not a screen: Cambiar uno, then Deseo guardado |
+| profiles/add-wishes#open-a-deleted-wish | Not a screen: Tu perfil, without the wish |
 | profiles/add-wishes#deleted-twice | Deseo borrado |
 | profiles/see-a-person-s-profile#a-participant-opens-someone-s-profile | El perfil de otra persona: Con texto y deseos |
 | profiles/see-a-person-s-profile#the-organizer-opens-someone-s-profile | El perfil de otra persona: Con texto y deseos |
@@ -82,6 +92,7 @@ for the large-screen layout.
 | profiles/see-a-person-s-profile#stop-playing-with-the-form-open | Not a screen: Ana no juega |
 | profiles/text-people-write-is-shown-as-text#markup-in-a-profile | Con código adentro |
 | profiles/text-people-write-is-shown-as-text#a-web-address | El perfil de otra persona: Con texto y deseos |
+| profiles/text-people-write-is-shown-as-text#brackets-and-quotes-around-an-address | Not a screen: El perfil de otra persona: Con texto y deseos |
 | profiles/text-people-write-is-shown-as-text#not-a-web-address | Con código adentro |
 | profiles/text-people-write-is-shown-as-text#a-long-word | Palabras y nombre largos |
 | profiles/only-yourself-can-write-your-profile#writing-someone-else-s-profile | Not a screen |
@@ -99,12 +110,12 @@ for the large-screen layout.
 ## States, sizes and accessibility
 
 - **States:** empty (no profile, nobody else, too few people), loading (saving, deleting,
-  separating, undoing), error (each form, and opening a page) and success.
-- **Sizes:** all 58 states were checked at 375 and 320 px wide: nothing overflows, with names of
+  suggesting, taking back), error (each form, and opening a page) and success.
+- **Sizes:** all 63 states were checked at 375 and 320 px wide: nothing overflows, with names of
   40 characters and words of 80, and every button and field is at least 44 × 44 px. Web addresses
   inside a text are as tall as its lines, which WCAG 2.2 AA allows.
-- **Keyboard:** everything is a link, a button or a native field. The two lists in "Separar
-  personas" are native selects, which open the phone's own picker.
+- **Keyboard:** everything is a link, a button or a native field. The two lists in "A quiénes
+  separar" are native selects, which open the phone's own picker.
 - **Focus:** a new page puts it on its heading, a refused form on the first field that is wrong.
 - **Headings:** one `h1` per screen, the person's name on a profile.
 - **Screen readers:** "Editar" and "Quitar" name the wish or the pair. Errors are tied to their
@@ -117,6 +128,6 @@ for the large-screen layout.
 - **Used as they are:** the tokens, header, buttons, notice, text field, error screen, empty state
   and the options dialog.
 - **Changed:** a person's name in both lists opens their page. The options' words about removing.
-- **New:** the rows that lead to other pages, a wish, a text with web addresses, the checklist and
-  the pair of selects.
+- **New:** the rows that lead to other pages, a wish, a text with web addresses, the checklist with
+  its label for a suggestion, and the pair of selects.
 - **Placeholders:** illustrations, as in C1.

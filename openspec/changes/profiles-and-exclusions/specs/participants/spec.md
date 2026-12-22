@@ -4,8 +4,8 @@
 The organizer SHALL be able to remove anyone but themselves, from the person's options on
 the game's page. The options SHALL say, beside the button, that what the person wrote is
 deleted and their link stops working, and offer a way out. Removing a person SHALL delete
-from the app their name, their profile, their wishes and every exclusion that names them, and
-their link and their device's access with it.
+from the app their name, their profile, their wishes, what they chose about exclusions and every
+exclusion that names them, and their link and their device's access with it.
 
 #### Scenario: Remove someone
 - **WHEN** an organizer opens the options of Juan, who has a profile and a wish, which say "Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar." beside "Quitar del juego", and taps it

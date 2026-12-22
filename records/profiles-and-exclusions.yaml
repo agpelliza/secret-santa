@@ -1,0 +1,88 @@
+evidence:
+  - what: "Before approval, tried the design's tables, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)"
+    result: "Another device, the organizer and no proof neither read nor change Juan's profile or choice; a suggestion shows only for its two people, and removing it for one leaves it for the other; a new link shows no choice while the old one stays stored, and saving again replaces it; the server's role can't read the choices; pairs can't cross games; removing a person leaves none of their pairs"
+  - what: "Opened every state of the prototype at 375 and 320 px wide, and wrote a profile, added and deleted wishes, made a choice and suggested a pair in it"
+    result: "63 states, nothing overflows, and every button and field is at least 44 px"
+learning:
+  - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:21
+    summary: "The organizer can read a participant's private choice by making them a new link, though the page promises \"Nadie ve a quién elegís, tampoco Ana\""
+    evidence: "A new link keeps everything else about the person, whoever holds it can read the marks, and use_link refuses only a device signed in as the organizer. So Ana can make a new link and confirm it in a private window. Read in the code and specs, not run"
+    fix: "The maintainer changed the model: the organizer suggests pairs, each person can remove or add, and what they save is private. A choice is shown only on the link that saved it. After a new link it keeps counting, hidden, and the page says the same whether or not there is one"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/design.md:115
+    summary: "Spec and design disagree on what opening a deleted wish does, and no scenario covers it"
+    evidence: "The spec opens \"Tu perfil\"; the design redirects to the list for anything that isn't there"
+    fix: "The design has the exception, and there is a new scenario, open-a-deleted-wish"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:9
+    summary: "The cleaning rules can be built in different ways, and their scenario doesn't match them if read literally"
+    evidence: "The set of characters, where the emoji joiner is kept, what a space is and how characters are counted weren't said. The flag of England lost its code, and a title of two joiners passed as text"
+    fix: "The rules name Unicode's control and format characters, keep those inside an emoji in Unicode's list, say white space and code points, and the scenario gives the exact lines. Tried in Node with families, flags and skin tones"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:8
+    summary: "\"At least one person SHALL be left unmarked\" has no answer for when people leave after or during the choice"
+    evidence: "If the only unmarked person leaves while the page is open, the answer contradicts the list that was sent; a removal can also leave everyone marked with nobody saving"
+    fix: "The rule is checked only when saving, against who plays then; a refused page shows the list up to date; a later removal may leave everyone marked. Two new scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/tasks.md:10
+    summary: "Task 2.1 can't \"verify they pass\", because its scenarios need the page that task 2.3 builds"
+    evidence: "Four of its scenarios check what the others read"
+    fix: "A person's page is now built first, in 2.1"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:114
+    summary: "When the organizer stops playing, the pairs she separated herself in have no scenario, and one message is wrong"
+    evidence: "\"Una de esas personas ya no está en el juego.\" is false for an organizer who only stopped playing"
+    fix: "The scenario covers her suggestion and her own choice, and the message is \"Una de esas personas ya no juega.\""
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:135
+    summary: "The rule for the end of a web address breaks common links"
+    evidence: "An address ending in \"(color)\" lost its bracket, and curly quotes and \">\" became part of the address"
+    fix: "Closing brackets stay when they were opened inside the address, and curly quotes, \">\", \"*\" and \"…\" are left out. New scenario, brackets-and-quotes-around-an-address"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:45
+    summary: "Pairs are always joined with \"y\", which is wrong before names such as Inés or Ignacio"
+    evidence: "\"Juan y Inés\"; Intl.ListFormat gives \"Juan e Inés\""
+    fix: "The spec joins names as Spanish does, and a scenario has \"Ana (vos) e Inés\""
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/proposal.md:13
+    summary: "The proposal promises links anywhere in a wish, and the spec only in its detail"
+    evidence: "proposal.md said \"in a profile or a wish\""
+    fix: "The proposal says a wish's detail, and the spec says an address in a title is plain text, with a case in a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:46
+    summary: "Where a wish that is added again goes, and what happens if there are 20 by then, isn't said"
+    evidence: "The scenario only said \"the wish is there again\""
+    fix: "It goes after the others, and the limit of 20 applies"
+    status: fixed

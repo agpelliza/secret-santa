@@ -3,12 +3,12 @@
 ### Requirement: Write a profile
 Everyone who plays SHALL be able to write a text about themselves in a game, change it and
 clear it, from "Tu perfil". The page where it is written SHALL say that everyone in the game
-can read it. The text SHALL keep its line breaks. Before saving, the app SHALL clean it, in
-this order:
+can read it. The text SHALL keep its line breaks. Characters are counted as Unicode code
+points, as in names. Before saving, the app SHALL clean the text, in this order:
 
-1. Characters that can't be seen are deleted, except white space and the one that joins
-   several emoji into one.
-2. Spaces at the end of each line, and empty lines at the start and the end, are deleted.
+1. Unicode's control and format characters are deleted, except white space and those that are
+   part of an emoji in Unicode's own list, such as a family or a flag.
+2. White space at the end of each line, and empty lines at the start and the end, are deleted.
 3. Two or more empty lines in a row become one.
 
 The result SHALL have at most 1,000 characters, a line break counting as one. If nothing is
@@ -27,8 +27,8 @@ left, the person has no text. If it is changed in two tabs, the last one saved S
 - **THEN** the others read the new text after the first, and "Juan no escribió nada. Alguien cercano te puede dar ideas." after the second
 
 #### Scenario: Cleaning the text
-- **WHEN** Juan saves "Hola", four empty lines, "chau", a zero-width space and three spaces, and an emoji of a family of three
-- **THEN** the others read "Hola", one empty line, "chau" and the same emoji
+- **WHEN** Juan saves these lines: "Hola", four empty ones, "chau" followed by a zero-width space, a tab and three spaces, one with the emoji of a family of three and the flag of England, and an empty one
+- **THEN** the app stores four lines: "Hola", an empty one, "chau", and the same two emoji
 
 #### Scenario: Text too long
 - **WHEN** Juan saves a text of 1,001 characters
@@ -41,11 +41,11 @@ left, the person has no text. If it is changed in two tabs, the last one saved S
 ### Requirement: Add wishes
 Everyone who plays SHALL be able to add wishes to their profile, change them and delete them.
 A wish SHALL have a title of 1 to 80 characters and may have a detail of up to 300. In both,
-characters that can't be seen are deleted as in a person's text, each run of white space
+control and format characters are deleted as in a person's text, each run of white space
 becomes one space, and spaces around are deleted. A person SHALL have at most 20 wishes, shown
 in the order they were added. If a wish was deleted in another tab while it was being changed,
-saving it SHALL add it again, and deleting it again SHALL be no error. Opening a wish that was
-deleted SHALL open "Tu perfil".
+saving it SHALL add it again, after the others, if the limit of 20 allows it, and deleting it
+again SHALL be no error. Opening a wish that was deleted SHALL open "Tu perfil".
 
 #### Scenario: Add a wish
 - **WHEN** Juan taps "Agregar deseo" in "Tu perfil", writes "Un libro de cocina" and "Hasta $ 20.000", and taps "Guardar"
@@ -68,7 +68,7 @@ deleted SHALL open "Tu perfil".
 - **THEN** "Tu perfil" no longer has it and says "Borramos el deseo."
 
 #### Scenario: Wish without a title
-- **WHEN** Juan writes only a detail and taps "Guardar"
+- **WHEN** Juan writes a detail, and a title with nothing in it but spaces and two zero-width joiners, and taps "Guardar"
 - **THEN** the page shows "Escribí qué te gustaría." next to the title, with the detail still in its field, and no wish is added
 
 #### Scenario: Wish too long
@@ -81,7 +81,11 @@ deleted SHALL open "Tu perfil".
 
 #### Scenario: Deleted in another tab
 - **WHEN** Juan has a wish open to change in one tab, deletes it in another, and then saves it in the first
-- **THEN** the wish is there again, with what he typed
+- **THEN** the wish is there again, after his others, with what he typed
+
+#### Scenario: Open a deleted wish
+- **WHEN** Juan has "Tu perfil" open in two tabs, deletes a wish in one, and taps "Editar" on it in the other
+- **THEN** "Tu perfil" opens without that wish, and with no error
 
 #### Scenario: Deleted twice
 - **WHEN** Juan has a wish open in two tabs, and taps "Borrar deseo" in both
@@ -132,9 +136,10 @@ SHALL an organizer opening or saving their own profile when they don't play, wit
 ### Requirement: Text people write is shown as text
 What people write SHALL be shown exactly as it was saved, and never as part of the page. In a
 person's text and in a wish's detail, a web address SHALL be a link that opens in another
-tab. A web address is "http://" or "https://", in any letter case, and everything after it up to the next space or
-line break, without any of `. , ; : ! ? ) ] } " ' »` at its end, if that is a valid address
-with a host. Anything else SHALL be plain text. The address SHALL be shown as it was typed.
+tab. A web address is "http://" or "https://", in any letter case, and everything after it up to the next white space. From its end are left out, one after another, any of
+`. , ; : ! ? … " ' ” ’ » > *` and any `)`, `]` or `}` that has no opening one inside the address.
+What remains SHALL be a valid address with a host. Anything else, and any address in a wish's
+title, SHALL be plain text. The address SHALL be shown as it was typed.
 
 #### Scenario: Markup in a profile
 - **WHEN** Juan writes "<b>Hola</b> <script>alert(1)</script>" in his text and in a wish's title and detail
@@ -144,9 +149,13 @@ with a host. Anything else SHALL be plain text. The address SHALL be shown as it
 - **WHEN** Juan writes "Este: https://ejemplo.com/libro?id=1. Gracias" as a wish's detail
 - **THEN** "https://ejemplo.com/libro?id=1" is a link to that address that opens in another tab, and the full stop and the rest are plain text
 
+#### Scenario: Brackets and quotes around an address
+- **WHEN** Juan writes "(mirá https://es.wikipedia.org/wiki/Rosa_(color)), “https://ejemplo.com/a” y <Https://ejemplo.com/b>…" in his text
+- **THEN** the links are "https://es.wikipedia.org/wiki/Rosa_(color)", "https://ejemplo.com/a" and "Https://ejemplo.com/b", and the rest is plain text
+
 #### Scenario: Not a web address
 - **WHEN** Juan writes "javascript:alert(1) www.ejemplo.com http:// data:text/html,hola"
-- **THEN** all of it is plain text
+- **THEN** all of it is plain text, and so is "https://ejemplo.com" as a wish's title
 
 #### Scenario: A long word
 - **WHEN** a text, a wish's title and its detail each have a word of 80 letters, on a screen 320 px wide

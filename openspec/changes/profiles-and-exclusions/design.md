@@ -9,15 +9,15 @@ See proposal.md for why. C1 to C3 left the patterns this change follows:
   `orFailed` logs only a step, an error's code and its message.
 
 `docs/technical-design.md` left open how to store wishes, and says exclusions are "pairs of
-members, stored once". This change settles the first and differs in the second: what a person
-marks and what the organizer separates are stored apart, since each may see only their own.
+members, stored once". This change settles the first and differs in the second: what each person
+chose and what the organizer suggested are stored apart, since they are seen by different people.
 
 Nothing is deployed.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- The server's own role can't read who marked whom, so no page can show it by mistake.
+- The server's own role can't read who chose whom, so no page can show it by mistake.
 - One implementation of the profile for organizers and participants.
 - Exclusions that the draw (C5) can read as they are.
 
@@ -30,20 +30,30 @@ Nothing is deployed.
 
 ### The tables
 
-One migration adds four tables, all deleted with the person and the game:
+One migration adds five tables, all deleted with the person and the game:
 
 | Table | Columns | `app` may |
 |---|---|---|
 | `profiles` | `member_id` (key), `about` | nothing |
 | `wishes` | `member_id` and `id` (key), `title`, `detail`, `position` | nothing |
-| `exclusions` | `game_id`, `member_id`, `other_id`: whom a person marked | nothing |
-| `separations` | `id`, `game_id`, `one_id`, `other_id`, `position`: pairs the organizer separated | select, insert, delete, for its own games |
+| `choices` | `member_id` (key), `link_id`: that a person saved a choice, and with which link | nothing |
+| `exclusions` | `game_id`, `member_id`, `other_id`: whom they marked | nothing |
+| `suggestions` | `id`, `game_id`, `one_id`, `other_id`, `position`: pairs the organizer suggested | select, insert, delete, for its own games |
+
+`links` gains `renewed`: whether it replaced another. `replaceLink` sets it.
 
 - Checks repeat the limits: 1,000 characters for a text, 80 and 300 for a wish. No text means
   no row. The 20 wishes are counted in the function that saves one.
-- `exclusions` and `separations` point at people through `(game_id, id)`, a new unique key on
+- `exclusions` and `suggestions` point at people through `(game_id, id)`, a new unique key on
   `members`, so a pair can never cross games.
-- `separations` is unique on the pair in either order.
+- `suggestions` is unique on the pair in either order.
+- **What counts for a person** is worked out, not copied: with no row in `choices`, the suggestions
+  that name them, as they are now; with one, their `exclusions`. So a suggestion made later reaches
+  whoever hasn't chosen, and never touches a choice. Two people are kept apart if it counts for
+  either. C5 reads it with this rule.
+- **`link_id` is what hides a choice after a new link.** The choice is shown only if it was saved
+  with the link the person has now. A new link has another id, so nothing needs to be cleared. The
+  organizer has no link, so theirs is null. There is no foreign key, since the old link is deleted.
 - **Wishes are rows,** not JSON: changing one can't lose another that was saved from a second
   tab.
 - **A wish's id is made when its form is opened** and is part of the key with the person's.
@@ -51,15 +61,18 @@ One migration adds four tables, all deleted with the person and the game:
   deleted wish brings it back, and one person can't touch another's by naming its id. Saving
   clears the browser's copy of the form, so going back to it gives a new id.
 
-*Alternative:* one table for both kinds of exclusion, with who made it. The policy that lets the
-organizer read their own would be all that hides the rest. Two tables need no such care.
+*Alternative:* copy each suggestion into both people's marks when it is made. Then the app couldn't
+tell a suggestion from a choice, and taking one back could undo what a person decided.
+
+*Alternative:* delete the choice when a new link is made. Someone who changes phones and doesn't
+choose again could be drawn with the person they wanted to avoid.
 
 *Alternative:* the text as a column of `members`. The organizer may update people's rows, so the
 database would let them write anyone's text.
 
 ### The functions
 
-Security-definer functions are the only way to profiles, wishes and people's marks. Each takes
+Security-definer functions are the only way to profiles, wishes and choices. Each takes
 the person's id and one proof: the device's hash, or the account.
 
 | Function | Answers |
@@ -68,8 +81,8 @@ the person's id and one proof: the device's hash, or the account.
 | `save_about(member, device, account, about)` | Whether it was saved. An empty text deletes it |
 | `save_wish(member, device, account, id, title, detail)` | `saved`, `full`, or null |
 | `delete_wish(member, device, account, id)` | Whether the person may; a wish that isn't there is fine |
-| `read_exclusions(member, device)` | The ids the person marked who still play, or null |
-| `save_exclusions(member, device, listed, marked)` | `saved`, `everyone`, or null |
+| `read_choice(member, device, account)` | Who is marked, who was suggested, and whether to mention an earlier link; or null |
+| `save_choice(member, device, account, listed, marked)` | `saved`, `everyone`, or null |
 
 - **Who may write:** the device that holds the person's link; or, for the organizer's own row,
   the account that organizes the game. And the person must play. One internal function decides
@@ -81,23 +94,29 @@ the person's id and one proof: the device's hash, or the account.
   page asks for.
 - **Locking:** each write locks the game's row, as `changing` does, and then checks again who
   may write. So a write waits for a removal or a new link, and sees it.
-- **`save_exclusions`** changes only people in `listed`, the ids the page showed. An added
-  person stays unmarked, and an organizer who stopped playing keeps their mark. Ids that aren't
-  in the game are ignored without a word. If everyone who plays now would be marked, it changes
-  nothing.
+- **`read_choice`** never says whether something was saved before. With a new link it answers the
+  same whether or not there is an earlier choice.
+- **`save_choice`** changes only people in `listed`, the ids the page showed. An added person stays
+  unmarked, and an organizer who stopped playing keeps their mark. Ids that aren't in the game are
+  ignored without a word. If everyone who plays now would be marked, it changes nothing. If the
+  earlier choice belongs to another link, it is deleted first, all of it.
 - `participant_game` also returns whether the asking person has written something, for the line on
   their own page. It says nothing about anyone else's.
 
-Tried on local Postgres on 2026-12-22, in a transaction that was rolled back: another device, the
-organizer and no proof at all save nothing on Juan's row; `app` is refused `exclusions`, `wishes`
-and the internal function; a pair across games is refused by the key; another account sees and
-adds no pair; and removing a person leaves none of their pairs.
+Tried on local Postgres on 2026-12-22, in transactions that were rolled back: another device, the
+organizer and no proof at all neither read nor change what is Juan's; a suggestion shows for its two
+people and nobody else, and removing it for one leaves it for the other; after a new link the old
+device gets nothing, the new one sees no choice while the old one is still stored, and saving again
+replaces it; `app` is refused `choices`, `exclusions`, `wishes` and the internal functions; a pair
+across games is refused by the key; another account sees and adds no pair; and removing a person
+leaves none of their pairs.
 
-### Separating people
+### Suggesting
 
-Plain queries inside `changing`, under the policy. Adding answers `added`, `already` or `gone`.
-Undoing deletes by the pair's id and answers the names, or nothing if it wasn't there. The page
-lists only pairs in which both play.
+Plain queries inside `changing`, under the policy. Adding answers `added`, `already` or `gone`, which
+also covers an organizer who no longer plays. Taking back deletes by the suggestion's id, and finding
+nothing is fine. The page lists only suggestions in which both play. Names are joined with
+`Intl.ListFormat`, through next-intl, which writes "e" before an "i" sound.
 
 ### Pages and actions
 
@@ -107,18 +126,19 @@ lists only pairs in which both play.
 | `…/profile/about` | The text's form |
 | `…/profile/wishes/new`, `…/profile/wishes/[wish]` | A wish's form |
 | `/play/[member]/people/[person]`, `/games/[id]/people/[person]` | Someone's profile |
-| `/play/[member]/exclusions` | "Con quién no querés que te toque" |
-| `/games/[id]/separate` | "Separar personas" |
+| `/play/[member]/choice`, `/games/[id]/choice` | "Con quién no querés que te toque" |
+| `/games/[id]/suggestions` | "A quiénes separar" |
 
-- The profile's screens, forms and actions are written once and take a small value that says who
+- The screens, forms and actions for a profile and a choice are written once and take a small value that says who
   is writing: a device's person, or a game's organizer. Each route file only builds that value.
-- **No access, or nothing to show,** redirects to the list the page came from: `/play/[member]` or
+- **A wish that isn't there** redirects to "Tu perfil".
+- **No access, or no such person,** redirects to the list the page came from: `/play/[member]` or
   `/games/[id]`. That page already answers a lost device with "Este link no funciona", a signed-out
   one with the sign-in page, and a stranger with "No encontramos esta página". So there is one
   place that decides each answer.
 - After saving, the action redirects with a fixed word in the address (`?saved=about`, `wish`,
   `deleted`, `choice`), as `?joined` does. The page knows the words, so an address can't make it
-  say anything else. "Separar personas" stays on its page and shows its answer there.
+  say anything else. "A quiénes separar" stays on its page and shows its answer there.
 - `/play/…` and `/games/…` already get `no-store`, and `/play/…` `noindex`, at any depth
   (`next.config.ts`), and the proxy renews the device's cookie there.
 - The forms work before the scripts load, as C3's do.
@@ -127,9 +147,10 @@ lists only pairs in which both play.
 ### Text people write
 
 - `src/domain/profile.ts` cleans and checks a text and a wish, without Next.js or the database, by
-  the numbered rules in the spec. It turns the `\r\n` that forms send into one line break first.
+  the numbered rules in the spec. It turns the `\r\n` that forms send into one line break first, and
+  keeps the characters inside an emoji with JavaScript's `\p{RGI_Emoji}`. This runs only on the server.
 - React escapes everything. `src/domain/web-addresses.ts` splits a text into plain parts and
-  addresses, by the spec's rule, with the browser's own `URL` deciding what is valid. Only `http`
+  addresses, by the spec's rule, with JavaScript's own `URL` deciding what is valid. Only `http`
   and `https` can come out, whatever is typed. Links get `target="_blank"` and
   `rel="noopener noreferrer"`.
 - Line breaks are kept with CSS (`white-space: pre-wrap`), and long words break.
@@ -138,16 +159,16 @@ lists only pairs in which both play.
 
 ### Text and components
 
-New strings go in `messages/es-AR.json` under `profile`, `exclusions` and `separate`. The new
+New strings go in `messages/es-AR.json` under `profile`, `choice` and `suggestions`. The new
 components are those in prototype.md. No new dependencies.
 
 ### Tests
 
 - **End to end:** one test per scenario a person can see, in new files beside C3's.
 - **"Looks and is sent the same":** the raw answers for each page are compared before and after
-  someone marks or separates people, with values that change on every load taken out. The test
-  first shows that the person who chose does see it.
-- **Database tests:** grants on the four tables, each function for each kind of device and
+  someone saves a choice or the organizer suggests a pair, with values that change on every load taken
+  out. The test first shows that those who should see it do.
+- **Database tests:** grants on the five tables, each function for each kind of device and
   account, the limits, pairs across games, and removal. A save and a removal at the same moment
   run as two connections, many times.
 - **Unit tests:** cleaning, the limits, and web addresses.
@@ -166,8 +187,11 @@ At most two rounds of code review, with the security reviewer in both, as agreed
 Run the built app against local Supabase and check by hand, at phone size:
 - as Juan, in his own browser, write a text and two wishes, one with a web address; change one and
   delete the other; read them as Vale and as Ana;
-- as Juan, mark Vale; look at every page as Vale and as Ana for any sign of it;
-- as Ana, separate Juan and Vale, and undo it; Juan's mark is still there;
+- as Ana, suggest separating Juan and Vale; as each of them, see it marked; as Juan, remove it, mark
+  Pedro and save; look at every page as Vale, Pedro and Ana for any sign of it;
+- as Ana, take the suggestion back: Juan's choice stays, and Vale has nobody marked;
+- make a new link for Juan and open it in a private window: it shows no choice, the database still
+  holds it, and saving there replaces it;
 - as Ana, stop playing and play again: her profile comes back;
 - remove Vale, and see that the database keeps nothing about her;
 - each form once with `npm run dev` too, since C3 had a fault only there.
@@ -178,9 +202,15 @@ pass waits until after the MVP (T12 in docs/technical-design.md).
 ## Risks / Trade-offs
 
 - **Exclusions do nothing until the draw exists:** → C5 is next, and nothing is deployed before it.
-- **Marks and separations together can make a draw impossible:** → each page can't know about the
-  other without giving it away. C5 says who can't be matched, not why (S2).
-- **The organizer guesses that someone marked a person,** when a draw is impossible: → C5 decides
+- **Choices and suggestions together can make a draw impossible:** → no page can warn of it without
+  giving a choice away. C5 says who can't be matched, not why (S2).
+- **Two people both have to remove a suggestion** for it to stop: → the page says that the other person
+  chooses too. It never says what they chose.
+- **A suggestion can be awkward,** such as two people who fell out: → the organizer is told that both see
+  it, before suggesting. They can ask each one to choose in private instead.
+- **After a new link, a person may not remember what they chose:** → the page says that it still counts,
+  and saving again replaces it.
+- **The organizer guesses that someone chose a person,** when a draw is impossible: → C5 decides
   its words with that in mind.
 - **Someone writes something hurtful or private in a profile:** → the page says who reads it, and the
   organizer can remove a person. Reporting it to an admin comes with the admin's tools.

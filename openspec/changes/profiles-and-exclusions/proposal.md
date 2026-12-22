@@ -10,15 +10,21 @@ needs the exclusions before it can run.
 - **A profile for each person who plays.** Free text, optional: tastes, sizes, what they
   already have. Everyone in the game can read it (D4, D18).
 - **Wishes.** Each with a title and one optional detail, for a price, a link or a note
-  (U6, decided 2026-12-22). Web addresses in a profile or a wish can be tapped.
+  (U6, decided 2026-12-22). Web addresses in a profile or in
+  a wish's detail can be tapped.
 - **A page for each person,** opened from their name in the game's list, for the organizer and
   for participants alike.
-- **Each person chooses, in private, who they don't want to be drawn with.** It works both
-  ways: neither gives to the other. Nobody else sees the choice, the organizer included.
-- **The organizer can separate two people too,** such as a couple who never open their links
-  (decided 2026-12-22). The organizer sees only what they separated. This changes the roles
-  agreed in the capability map, where only each person could choose.
-- **Removing a person** also deletes their profile, their wishes and every exclusion that names them.
+- **The organizer suggests who to separate,** such as a couple, from what they know of the group.
+  Both people see the suggestion, and it counts for each of them until they choose for
+  themselves, so it also covers people who never open their link (decided 2026-12-22).
+- **Each person has the last word, in private.** They can add people they don't want to be drawn
+  with, and remove what the organizer suggested. It works both ways, and two people stay apart
+  while either of them wants it. Nobody else sees what a person saved, nor whether they did, the
+  organizer included. This changes the capability map, where only each person could choose.
+- **A new link doesn't show the earlier choice,** which keeps counting. Otherwise an organizer
+  could read it by making a new link and opening it themselves.
+- **Removing a person** also deletes their profile, their wishes, what they chose and every
+  exclusion that names them.
 - **Nothing is required.** The app never shows a missing profile as something pending, nor who
   has written one.
 
@@ -36,12 +42,13 @@ Not in this change:
 ### New Capabilities
 
 - `profiles`: what each person tells the others: a text about themselves and their wishes.
-- `exclusions`: who must not be drawn for whom, chosen by each person or by the organizer.
+- `exclusions`: who must not be drawn for whom, suggested by the organizer and chosen by each
+  person.
 
 ### Modified Capabilities
 
-- `games`: the game's page leads to each person's page, the organizer's own profile and
-  separating people.
+- `games`: the game's page leads to each person's page, the organizer's own profile
+  and choice, and suggesting who to separate.
 - `participants`: removing a person deletes what they wrote too.
 - `personal-links`: the participant's page leads to each person's page, their own profile and
   their exclusions.
@@ -54,10 +61,15 @@ Not in this change:
   become links. A security review is required (untrusted input, access, personal data).
 - **Privacy:** profiles, wishes and exclusions are personal data that people type freely, so
   they can hold more than the app asks for. The page where they are written says who will read
-  them. Who excluded whom can hurt someone, so it is sent to nobody but the person who chose
-  it, and never logged. **The app must still not be opened to real people before C6.**
+  them. Who excluded whom can hurt someone, so what a person chose is sent only to the
+  device or the account that chose it, and never logged. **The app must still not be opened to real people before C6.**
 - **Accepted risk:** the maintainer can read exclusions in the database. Admins may see
   everything (D2), and nothing in the app shows them.
+- **Accepted risk:** whoever holds a person's link can choose for them, as they can already open
+  their page (C3). An organizer who makes a new link and uses it can replace a choice, without
+  seeing what it was. The real person finds out, because their page stops working.
+- **Accepted risk:** a suggestion tells both people what the organizer thinks. The page says that
+  they see it before the organizer suggests anything.
 - **Accepted risk:** a web address someone writes can lead anywhere. It is shown exactly as
   typed, so people can see where it goes before they tap.
 - **Accessibility:** WCAG 2.2 AA. Errors are tied to their fields, focus moves with the
@@ -72,10 +84,11 @@ $0 a month. No new services, dependencies, secrets or emails.
 
 ## Impact
 
-- **New pages:** a person's page, one's own profile, its text, a wish, one's own exclusions,
-  and separating people. The game's page and the participant's page gain ways into them.
-- **Database:** each person's text, their wishes and the exclusions, all deleted with the
-  person and the game.
-- **Docs:** `docs/product/capabilities.md` (who may set exclusions, U6), `docs/product/ux.md`
+- **New pages:** a person's page, one's own profile, its text, a wish, one's own choice,
+  and the organizer's suggestions. The game's page and the participant's page gain ways into them.
+- **Database:** each person's text, their wishes, their choice and the organizer's
+  suggestions, all deleted with the person and the game. A link remembers whether it replaced
+  another.
+- **Docs:** `docs/product/capabilities.md` (who sets exclusions, U6), `docs/product/ux.md`
   (no tab bar yet, U6, the flows), `docs/technical-design.md` (the tables as built, and what a
   link's device may write).

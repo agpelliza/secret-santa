@@ -10,8 +10,8 @@ el link", "Todavía no entró" once it was sent, or "Ya entró" once somebody co
 SHALL also say how many of them have joined, once there is anyone but the organizer. For
 each of them it SHALL offer their options: making a new link and removing them. The name of
 each person who plays SHALL lead to their profile (see the profiles spec), and the page SHALL
-offer "Separar personas" (see the exclusions spec) and, to an organizer who plays, "Tu
-perfil".
+offer "A quiénes separar" (see the exclusions spec) and, to an organizer who plays, "Tu perfil"
+and "Con quién no querés que te toque".
 
 #### Scenario: Fewer than three people
 - **WHEN** an organizer who plays opens a game with one other person
@@ -37,6 +37,6 @@ perfil".
 - **WHEN** a game has nobody but its organizer
 - **THEN** the page says nothing about who has joined
 
-#### Scenario: Ways into profiles and separating people
+#### Scenario: Ways into profiles and exclusions
 - **WHEN** Ana, who plays, opens her game with Juan in it
-- **THEN** the page offers "Tu perfil" and "Separar personas", and Juan's name leads to his profile
+- **THEN** the page offers "Tu perfil", "Con quién no querés que te toque" and "A quiénes separar", and Juan's name leads to his profile
