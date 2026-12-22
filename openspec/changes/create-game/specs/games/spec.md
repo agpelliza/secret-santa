@@ -19,7 +19,8 @@ form SHALL ask for:
 
 Spaces around a value SHALL be ignored, and repeated spaces inside a name SHALL count as
 one. When something is wrong, the app SHALL create nothing, keep everything typed, and
-show every problem next to its field. An account SHALL be able to have at most 20 games,
+show every problem next to its field. A name for the organizer that is too long shows
+"Tu nombre puede tener hasta 40 caracteres." An account SHALL be able to have at most 20 games,
 also when requests arrive at the same time.
 
 #### Scenario: Game created
@@ -45,6 +46,10 @@ also when requests arrive at the same time.
 #### Scenario: Name too long
 - **WHEN** a person sends a game's name of 61 characters
 - **THEN** the app shows "El nombre puede tener hasta 60 caracteres." next to the field and creates nothing
+
+#### Scenario: Organizer's name too long
+- **WHEN** a person sends their own name with 41 characters
+- **THEN** the app shows "Tu nombre puede tener hasta 40 caracteres." next to the field and creates nothing
 
 #### Scenario: Date out of range
 - **WHEN** a person sends no date, yesterday's date, or a date more than one year from today
@@ -131,10 +136,11 @@ else signed in, the app SHALL answer as it does for a game that doesn't exist.
 - **WHEN** a device that isn't signed in opens a game's address or the create-a-game page
 - **THEN** it is taken to the sign-in page
 
-### Requirement: Failures while saving a game
+### Requirement: Failures with a game
 When the app fails while creating or changing a game or its people, it SHALL change
 nothing, keep what was typed, and show "Algo salió mal. Probá de nuevo en unos minutos."
-Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
+When a page about a game can't be opened, the app SHALL show its error page, with a way
+to try again. Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
 send its form twice.
 
 #### Scenario: Creating fails
@@ -144,6 +150,14 @@ send its form twice.
 #### Scenario: Adding people fails
 - **WHEN** the app's database fails while an organizer adds a list of 5 people
 - **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos." with the list still in the field, and none of the 5 is added
+
+#### Scenario: Removing someone fails
+- **WHEN** the app's database fails while an organizer removes Juan
+- **THEN** the game's page shows "Algo salió mal. Probá de nuevo en unos minutos.", and Juan is still in the game
+
+#### Scenario: Opening a game fails
+- **WHEN** the app's database fails while an organizer opens their game
+- **THEN** the page's heading is "Algo salió mal", and it has a "Reintentar" button that opens the game once the database works again
 
 #### Scenario: Pressing create twice
 - **WHEN** a person taps "Crear juego" twice quickly on a page that has loaded

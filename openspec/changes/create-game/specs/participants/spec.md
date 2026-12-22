@@ -14,8 +14,8 @@ single field. The app SHALL read the list this way:
   part with only an email adds nobody;
 - spaces around a name are ignored, and repeated spaces inside it count as one.
 
-Before anything is added, the app SHALL show how many people it understood and their
-names, updated as the person types. Each name SHALL have up to 40 characters. If the
+Before anything is added, the app SHALL show who it is going to add: how many people and
+their names (the first 50), without the repeated ones, updated as the person types. Each name SHALL have up to 40 characters. If the
 list has no names, or has one that is too long, the app SHALL say so, add nobody and
 keep the list in the field.
 
@@ -55,7 +55,7 @@ names, add the rest, and say how many it left out.
 
 #### Scenario: Someone already in the game
 - **WHEN** Juan is in the game and the organizer adds "juan, Vale"
-- **THEN** only Vale is added, and the app shows "Agregamos a 1 persona. Salteamos 1 nombre repetido."
+- **THEN** before adding, the app shows "Vamos a agregar a 1 persona: Vale. Salteamos 1 nombre repetido.", and tapping "Agregar" adds only Vale and shows "Agregamos a 1 persona. Salteamos 1 nombre repetido."
 
 #### Scenario: Repeated within the list
 - **WHEN** an organizer adds "Vale, Pablo, VALE"
