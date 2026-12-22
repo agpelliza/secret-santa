@@ -9,7 +9,9 @@ import { withAccount } from "./db";
 export const GAMES_MAX = 20;
 
 export type GameSummary = { id: string; name: string; date: string };
-export type Person = { id: string; name: string; organizer: boolean; plays: boolean };
+/** Where a person's link stands. */
+export type Link = { id: string; sent: boolean; used: boolean };
+export type Person = { id: string; name: string; organizer: boolean; plays: boolean; link: Link | null };
 export type Game = GameSummary & { budgetMin: number | null; budgetMax: number | null; people: Person[] };
 
 /** Whether a text from an address or a form can be an id at all. */
@@ -36,7 +38,10 @@ export async function findGame(accountId: string, id: string): Promise<Game | nu
 }
 
 const peopleIn = (tx: TransactionSql, gameId: string) => tx<Person[]>`
-  select id, name, organizer, plays from app.members where game_id = ${gameId}::uuid order by organizer desc, position`;
+  select m.id, m.name, m.organizer, m.plays,
+         case when l.id is not null then json_build_object('id', l.id, 'sent', l.sent, 'used', l.used) end as link
+  from app.members m left join app.links l on l.member_id = m.id
+  where m.game_id = ${gameId}::uuid order by m.organizer desc, m.position`;
 
 /** Creates a game with its organizer in it, and returns its id, or null if the account has too many. */
 export function createGame(accountId: string, values: GameValues): Promise<string | null> {
@@ -96,6 +101,7 @@ export const addPeople = (accountId: string, id: string, list: string) =>
       on conflict do nothing returning id`;
     // Postgres has the last word on which names are the same.
     if (!added.length) return { ok: false, error: "repeated" };
+    await tx`insert into app.links (member_id) select id from unnest(${added.map((person) => person.id as string)}::uuid[]) as added (id)`;
     return { ok: true, added: added.length, skipped: check.skipped + check.names.length - added.length };
   });
 

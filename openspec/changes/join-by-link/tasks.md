@@ -1,9 +1,9 @@
 ## 1. Foundations
 
-- [ ] 1.1 Check that create-game was merged, and main brought into this branch, before the approval; verify `harness check` replays this change's specs on main
-- [ ] 1.2 Write unit tests for the token (right, cut, one bit changed, another key, not base64url, not canonical, no key) and for the names of apps' own browsers; see them fail; implement both, with `LINKS_KEY` in src/server/env.ts and tests/support/env.mjs; verify they pass
-- [ ] 1.3 Write database tests for `app.links` (own game, another account's game, nobody signed in, the organizer's row, the columns `app` can't read or write, `used` following `device_hash`, deleted with the person) and add it to tests/db/role.test.ts; see them fail; write the migration, with links for people already in games, and insert links when adding people; verify they pass
-- [ ] 1.4 Write database tests for `open_link`, `use_link` and `participant_game` for each kind of device and account, for what each answer leaves out, and for two connections using a link at once; see them fail; write the functions; verify they pass
+- [x] 1.1 Check that create-game was merged, and main brought into this branch, before the approval; verify `harness check` replays this change's specs on main
+- [x] 1.2 Write unit tests for the token (right, cut, one bit changed, another key, not base64url, not canonical, no key) and for the names of apps' own browsers; see them fail; implement both, with `LINKS_KEY` in src/server/env.ts and tests/support/env.mjs; verify they pass
+- [x] 1.3 Write database tests for `app.links` (own game, another account's game, nobody signed in, the organizer's row, the columns `app` can't read or write, `used` following `device_hash`, deleted with the person) and add it to tests/db/role.test.ts; see them fail; write the migration, with links for people already in games, and insert links when adding people; verify they pass
+- [x] 1.4 Write database tests for `open_link`, `use_link` and `participant_game` for each kind of device and account, for what each answer leaves out, and for two connections using a link at once; see them fail; write the functions; verify they pass
 
 ## 2. Join
 

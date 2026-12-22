@@ -38,6 +38,9 @@ export async function gameOf(accountId: string, { name = "Navidad en familia", d
   if (people.length) {
     await db()`insert into app.members (game_id, name) select ${id}::uuid, name from unnest(${people}::text[]) with ordinality as p (name, n) order by n`;
   }
+  // On main's code, where these tests must fail for the right reason, there are no links.
+  const [links] = await db()`select to_regclass('app.links') is not null as there`;
+  if (links!.there) await db()`insert into app.links (member_id) select id from app.members where game_id = ${id}::uuid and not organizer`;
   return id;
 }
 
