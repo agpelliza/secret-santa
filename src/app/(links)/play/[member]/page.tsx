@@ -17,14 +17,16 @@ export default async function PlayPage({ params, searchParams }: Props) {
   if (!game) redirect(DEAD_LINK);
   const t = await getTranslations("play");
   const tGame = await getTranslations("game");
-  const tProfile = await getTranslations("profile");
+  const tWays = await getTranslations();
+  const query = await searchParams;
   const home = `/play/${member}`;
   const organizer = game.people.find((person) => person.organizer)!;
   return (
     <div className="screen">
       <Header title={game.name} main />
       <main>
-        {"joined" in (await searchParams) ? <Notice tone="ok">{t("joined")}</Notice> : null}
+        {"joined" in query ? <Notice tone="ok">{t("joined")}</Notice> : null}
+        {query.saved === "choice" ? <Notice tone="ok">{tWays("choice.saved")}</Notice> : null}
         <div className="next">
           <p><b>{t("waiting")}</b></p>
           <p className="wrap">{t("waitingFor", { organizer: organizer.name })}</p>
@@ -32,7 +34,7 @@ export default async function PlayPage({ params, searchParams }: Props) {
         <GameFacts game={game} />
         <div>
           <p className="muted">{game.wrote ? t("wrote") : t("write")}</p>
-          <Ways ways={[{ href: `${home}/profile`, label: tProfile("title") }]} />
+          <Ways ways={[{ href: `${home}/profile`, label: tWays("profile.title") }, { href: `${home}/choice`, label: tWays("choice.title") }]} />
         </div>
         <h2 className="big">{tGame("playing", { count: game.people.filter((person) => person.plays).length })}</h2>
         <ul className="people">

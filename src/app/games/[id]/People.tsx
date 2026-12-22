@@ -31,7 +31,7 @@ type News = {
 type Props = {
   game: { id: string; name: string };
   people: Person[];
-  /** What adding people just did, until something else is the news. */
+  /** What another page just did, until something else is the news. */
   notice: string | null;
   /** The game's details, shown between the notice and the people. */
   children: ReactNode;

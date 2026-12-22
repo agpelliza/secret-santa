@@ -1,21 +1,11 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
-import { inSpanish, misfits } from "../support/accessible";
+import { good } from "../support/accessible";
 import { account, db, signedInDevice } from "../support/e2e";
 import { gameOf, heading, options, somePeople } from "../support/games";
 import { anasGame, DEAD, INSTAGRAM, join, linkOf, OOPS, otherDevice, replaceLink, USED, using, without, yes } from "../support/links";
 
 const LONG = "Maximiliano Bartolomé Fernández Etchever";
 const WIDE = "W".repeat(40);
-
-/** An accessible page that fits a 320 px wide phone, with every target large enough. */
-async function good(page: Page, title: string) {
-  await inSpanish(page, title);
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 320, height: 640 });
-  expect(await misfits(page), title).toEqual([]);
-  await page.setViewportSize(size);
-}
 
 test("every page a link opens is accessible and fits a small phone", async ({ browser }) => {
   const id = await gameOf(await account(), { name: "W".repeat(60), organizer: "M".repeat(40), min: 100, people: [WIDE, LONG] });

@@ -19,10 +19,21 @@ export async function inSpanish(page: Page, heading: string) {
   await accessible(page);
 }
 
+/** An accessible page that fits a 320 px wide phone, with every target large enough. */
+export async function good(page: Page, heading: string) {
+  await inSpanish(page, heading);
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await misfits(page), heading).toEqual([]);
+  await page.setViewportSize(size);
+}
+
 /** What doesn't fit the screen, and the targets smaller than 44 × 44 px. */
 export const misfits = (page: Page) => page.evaluate(() => {
   const found = document.documentElement.scrollWidth > innerWidth ? ["the page scrolls sideways"] : [];
-  for (const target of document.querySelectorAll("main a, main button, header a, header button, input:not([type=hidden], [type=checkbox]), textarea, .check")) {
+  for (const target of document.querySelectorAll("main a, main button, header a, header button, input:not([type=hidden], [type=checkbox]), textarea, select, .check")) {
+    // An address inside what someone wrote is as tall as its line, which WCAG allows.
+    if (target.closest(".written, .wish .muted")) continue;
     const { width, height, right } = target.getBoundingClientRect();
     if (!width && !height) continue;
     if (width < 43.5 || height < 43.5 || right > innerWidth) found.push(`${target.textContent || target.getAttribute("aria-label")}: ${width} × ${height}, to ${right}`);

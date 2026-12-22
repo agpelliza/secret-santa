@@ -89,7 +89,7 @@ test("[profiles/text-people-write-is-shown-as-text#a-long-word]", async ({ page,
     await expect(about(view)).toHaveText(word);
     expect((await about(view).boundingBox())!.height).toBeGreaterThan(40);
     expect(await view.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    expect((await misfits(view)).filter((misfit) => !misfit.startsWith("https://"))).toEqual([]);
+    expect(await misfits(view)).toEqual([]);
   }
   await done();
 });

@@ -24,7 +24,7 @@ body {
   background: #fff;
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, p { margin: 0; }
@@ -93,21 +93,23 @@ main > .push { margin-top: auto; }
 /* Fields */
 .field { display: grid; gap: 6px; }
 .field label { font-size: 14px; font-weight: 600; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%;
   font-size: 17px; background: #fff;
 }
 .field textarea { min-height: 140px; resize: vertical; }
 .field textarea.tall { min-height: 220px; }
 .field textarea.copy { min-height: 96px; font-size: 14px; }
-.field input[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--error); }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--error); }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
 fieldset .err { margin-top: 6px; }
 .form { display: grid; gap: 18px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .two .field label { font-weight: 400; color: var(--muted); }
-.check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; font-weight: 600; cursor: pointer; }
+.check span { min-width: 0; }
+.check small { display: block; font-weight: 400; }
 .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
 .field.code input { letter-spacing: 0.45em; font-size: 26px; text-align: center; font-weight: 700; }
 .err { color: var(--error); font-size: 14px; font-weight: 600; }
@@ -147,6 +149,11 @@ fieldset .err { margin-top: 6px; }
   display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0;
   border-bottom: 1px solid var(--soft); color: inherit; font-weight: 600; text-decoration: none;
 }
+
+.pairs { list-style: none; margin: 0; padding: 0; }
+.pairs li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--soft); }
+.pairs span { min-width: 0; overflow-wrap: anywhere; }
+.pairs .link { min-width: var(--touch); text-align: right; }
 
 /* What people write */
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }

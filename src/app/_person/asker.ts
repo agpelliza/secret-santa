@@ -7,8 +7,11 @@ import { findGame, type Game } from "@/server/games";
 import type { Asker } from "@/server/profiles";
 import { requireAccount } from "@/server/session";
 
-/** home: the page of theirs that the others lead back to, and that says why if they have lost their access. */
-export type AskerAt = Asker & { home: string };
+/**
+ * home: the page of theirs that the others lead back to, and that says why if they have lost
+ * their access. game: the organizer's.
+ */
+export type AskerAt = Asker & { home: string; game?: Game };
 
 export async function askerAtPlay(params: Promise<{ member: string }>): Promise<AskerAt> {
   const { member } = await params;
@@ -16,7 +19,7 @@ export async function askerAtPlay(params: Promise<{ member: string }>): Promise<
 }
 
 /** The organizer of a game: anyone else gets "not found". */
-export async function askerAtGame(params: Promise<{ id: string }>): Promise<AskerAt & { game: Game }> {
+export async function askerAtGame(params: Promise<{ id: string }>): Promise<AskerAt & { game: Game; account: string }> {
   const account = await requireAccount();
   const game = await findGame(account, (await params).id);
   if (!game) notFound();

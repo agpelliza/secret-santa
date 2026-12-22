@@ -15,8 +15,8 @@
 
 ## 3. Exclusions
 
-- [ ] 3.1 Write failing tests for exclusions/suggest-who-to-separate (its eleven scenarios); implement; verify they pass
-- [ ] 3.2 Write failing tests for exclusions/choose-who-not-to-be-drawn-with (its fourteen scenarios), games/the-game-s-page#ways-into-profiles-and-exclusions and personal-links/the-participant-s-page#what-a-participant-can-do; implement; verify they pass
+- [x] 3.1 Write failing tests for exclusions/suggest-who-to-separate (its eleven scenarios); implement; verify they pass
+- [x] 3.2 Write failing tests for exclusions/choose-who-not-to-be-drawn-with (its fourteen scenarios), games/the-game-s-page#ways-into-profiles-and-exclusions and personal-links/the-participant-s-page#what-a-participant-can-do; implement; verify they pass
 - [ ] 3.3 Write failing tests for exclusions/choices-are-private (its nine scenarios) and exclusions/exclusions-follow-the-people#the-organizer-stops-playing #a-suggestion-not-shown-while-the-organizer-didn-t-play, #the-organizer-stops-playing-while-someone-chooses and #a-new-link-while-the-organizer-doesn-t-play; implement what is missing; verify they pass, that the first fails when a page is made to send the choices, and that #a-new-link-doesn-t-show-the-choice fails when `link_id` isn't compared
 
 ## 4. Removing, access and failures

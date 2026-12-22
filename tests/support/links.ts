@@ -63,7 +63,7 @@ export async function anasGame(accountId: string, details: Parameters<typeof gam
 }
 
 /** The right to call one of the functions links go through, to take away and give back. */
-const calling = (name: string) => ({ take: `revoke execute on function app.${name} from app`, back: `grant execute on function app.${name} to app` });
+export const calling = (name: string) => ({ take: `revoke execute on function app.${name} from app`, back: `grant execute on function app.${name} to app` });
 export const using = calling("use_link(uuid, bytea, uuid)");
 export const opening = calling("open_link(uuid, bytea, uuid)");
 export const seeing = calling("participant_game(uuid, bytea)");

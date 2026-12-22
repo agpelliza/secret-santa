@@ -14,7 +14,8 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> };
 export default async function GamePage({ params, searchParams }: Props) {
   const game = await requireGame(params);
   const t = await getTranslations("game");
-  const tProfile = await getTranslations("profile");
+  const tWays = await getTranslations();
+  const plays = game.people.some((person) => person.organizer && person.plays);
   // The browser needs each unused link before the tap: it may share or copy only right after one.
   const people = game.people.map((person): Person => ({
     ...person,
@@ -24,10 +25,13 @@ export default async function GamePage({ params, searchParams }: Props) {
     <div className="screen">
       <Header title={game.name} main back={{ label: t("back"), href: "/games" }} action={{ label: t("edit"), href: `/games/${game.id}/edit` }} />
       <main>
-        <People game={{ id: game.id, name: game.name }} people={people} notice={await addedNotice(await searchParams)}>
+        <People game={{ id: game.id, name: game.name }} people={people} notice={await justDone(await searchParams)}>
           <GameFacts game={game} />
         </People>
-        {game.people.some((person) => person.organizer && person.plays) ? <Ways ways={[{ href: `/games/${game.id}/profile`, label: tProfile("title") }]} /> : null}
+        <Ways ways={[
+          ...(plays ? [{ href: `/games/${game.id}/profile`, label: tWays("profile.title") }, { href: `/games/${game.id}/choice`, label: tWays("choice.title") }] : []),
+          { href: `/games/${game.id}/suggestions`, label: tWays("suggestions.title") },
+        ]} />
         <div className="push" />
         <ButtonLink href={`/games/${game.id}/people/new`}>{t("add")}</ButtonLink>
       </main>
@@ -35,8 +39,9 @@ export default async function GamePage({ params, searchParams }: Props) {
   );
 }
 
-/** What adding people just did, from the counts in the address (?added=4&skipped=1). */
-async function addedNotice(query: Query): Promise<string | null> {
+/** What was just done: a saved choice (?saved=choice), or added people and their counts (?added=4&skipped=1). */
+async function justDone(query: Query): Promise<string | null> {
+  if (query.saved === "choice") return (await getTranslations("choice"))("saved");
   const count = (value: Query[string], max: number) =>
     typeof value === "string" && /^[1-9]\d{0,4}$/.test(value) && Number(value) <= max ? Number(value) : null;
   const added = count(query.added, PEOPLE_MAX);

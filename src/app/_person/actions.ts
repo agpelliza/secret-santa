@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { textIn } from "@/domain/game-form";
 import { readAbout, readWish, type TypedWish, type WishErrors } from "@/domain/profile";
+import { saveChoice } from "@/server/exclusions";
 import { orFailed } from "@/server/or-failed";
 import { deleteWish, saveAbout, saveWish } from "@/server/profiles";
 import { askerFrom, type AskerAt } from "./asker";
 
 /** Runs a change for whoever the form is for. If the app itself fails, it answers `failed`. */
 const changeAs = <T>(step: string, failed: T, form: FormData, run: (asker: AskerAt) => Promise<T>) =>
-  orFailed<T>(`profile: ${step}`, failed, async () => run(await askerFrom(textIn(form, "home"))));
+  orFailed<T>(`person: ${step}`, failed, async () => run(await askerFrom(textIn(form, "home"))));
 
 /** Opens a page after a change, with no older copy of any page left in the browser. */
 function goTo(path: string): never {
@@ -48,5 +49,21 @@ export async function writeWish(_previous: WishState, form: FormData): Promise<W
     if (!read.ok) return answer({ errors: read.errors });
     const saved = await saveWish(asker, id, read.wish);
     return saved === "full" ? answer({ notice: "full" }) : goTo(saved ? `${asker.home}/profile?saved=wish` : asker.home);
+  });
+}
+
+/** sent: what the refused form had, to show it as it was. */
+export type ChoiceState = { sent: { listed: string[]; marked: string[] } | null; problem: "failed" | "everyone" | null };
+
+/** Saves whom a person doesn't want to be drawn with, of the people their page listed. */
+export async function choose(_previous: ChoiceState, form: FormData): Promise<ChoiceState> {
+  const ids = (field: string) => form.getAll(field).filter((value) => typeof value === "string");
+  const sent = { listed: ids("listed"), marked: ids("marked") };
+  return changeAs<ChoiceState>("saving a choice", { sent, problem: "failed" }, form, async (asker) => {
+    const saved = await saveChoice(asker, sent.listed, sent.marked);
+    if (saved !== "everyone") return goTo(saved ? `${asker.home}?saved=choice` : asker.home);
+    // Someone may have left since the page opened, and its list must agree with this.
+    revalidatePath("/", "layout");
+    return { sent, problem: "everyone" };
   });
 }
