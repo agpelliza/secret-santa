@@ -197,7 +197,7 @@ test("[participants/remove-a-person#remove-someone-who-joined]", async ({ page, 
 });
 
 const linksDelete = { take: "revoke delete on app.links from app", back: "grant delete on app.links to app" };
-const linksInsert = { take: "revoke insert on app.links from app", back: "grant insert (member_id) on app.links to app" };
+const linksInsert = { take: "revoke insert (member_id) on app.links from app", back: "grant insert (member_id) on app.links to app" };
 
 test("[games/failures-with-a-game#making-a-new-link-fails]", async ({ page, context, browser }) => {
   const { accountId } = await signedInDevice(context);
