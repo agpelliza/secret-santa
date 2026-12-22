@@ -156,8 +156,10 @@ const STATES = [
     ["game-one", "Recién creado, sin nadie más", { screen: "game", game: game([]) }],
     ["game-few", "Faltan personas", { screen: "game", game: game(FEW) }],
     ["game", "Con gente suficiente", { screen: "game", game: game(SOME) }],
+    ["game-nobody", "Recién creado, organiza y no juega", { screen: "game", game: game([], { plays: false }) }],
     ["game-noplay", "Organiza y no juega", { screen: "game", game: game(SOME, { plays: false }) }],
     ["game-nobudget", "Sin presupuesto", { screen: "game", game: game(SOME, { from: "", to: "" }) }],
+    ["game-from", "Presupuesto, solo desde", { screen: "game", game: game(SOME, { to: "" }) }],
     ["game-to", "Presupuesto, solo hasta", { screen: "game", game: game(SOME, { from: "" }) }],
     ["game-added", "Personas agregadas", { screen: "game", game: game(SOME), ok: "Agregamos a 4 personas." }],
     ["game-skipped", "Agregadas, con un repetido", { screen: "game", game: game(["Juan", "Vale"]), ok: "Agregamos a 1 persona. Salteamos 1 nombre repetido." }],
@@ -205,14 +207,16 @@ const persons = (n) => `${n} ${n === 1 ? "persona" : "personas"}`;
 const skippedText = (n) => (n ? ` Salteamos ${n} ${n === 1 ? "nombre repetido" : "nombres repetidos"}.` : "");
 const amount = (raw) => { const t = raw.replace(/[$\s]/g, ""); if (!t) return null; if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(t)) return NaN; const n = +t.replace(/\./g, ""); return n >= 1 && n <= 99999999 ? n : NaN; };
 const budget = (g) => { const a = amount(g.from), b = amount(g.to); return a && b ? `de ${pesos(a)} a ${pesos(b)}` : a ? `desde ${pesos(a)}` : b ? `hasta ${pesos(b)}` : ""; };
-const tidy = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim();
+const clean = (s) => s.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "").normalize("NFC");
+const tidy = (s) => clean(s).replace(/\s+/g, " ").trim();
 
 /* ---------- reading a list of names ---------- */
 function readNames(text) {
   const email = (w) => { const at = w.indexOf("@"); return at > 0 && w.lastIndexOf("@") < w.length - 1; };
-  return text.split(/[\n,;]+/).flatMap((line) => line.split(/\s+(?:y|e(?=\s+(?:i|í|hi)))\s+/i)).map((part) => {
+  return clean(text).split(/[\n,;]+/).flatMap((line) => line.split(/\s+(?:y|e(?=\s+(?:i|í|hi)))\s+/i)).map((part) => {
     const words = tidy(part.split(/\s+/).some(email) || part.includes("@") ? part.replace(/[<>()[\]"]/g, " ") : part).split(" ");
-    return tidy(words.filter((w) => !email(w)).join(" ").replace(/^(?:\s*(?:[-–—•*·]+|\d+[.)]))+/, "")).replace(/^y(?:\s+|$)/i, "");
+    return tidy(words.filter((w) => !email(w)).join(" ").replace(/^(?:\s*(?:[-–—•*·]+|\d+[.)]))+/, ""))
+      .replace(/^(?:y(?:\s+|$)|e\s+(?=i|í|hi))/i, "").replace(/\s+y$/, "");
   }).filter(Boolean);
 }
 function newNames(text, taken) {
@@ -220,7 +224,8 @@ function newNames(text, taken) {
   const fresh = names.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
   return { names, fresh, skipped: names.length - fresh.length };
 }
-const preview = () => { const { fresh, skipped } = newNames(S.list, [S.game.you, ...S.game.people]); return fresh.length ? `Vamos a agregar a ${persons(fresh.length)}: ${esc(list(fresh.slice(0, 50)))}.${skippedText(skipped)}` : ""; };
+const preview = () => { const { fresh, skipped } = newNames(S.list, [S.game.you, ...S.game.people]); const ok = fresh.length && S.list.length <= 20000 && fresh.every((n) => [...n].length <= 40) && 1 + S.game.people.length + fresh.length <= 50;
+  return ok ? `Vamos a agregar a ${persons(fresh.length)}: ${esc(list(fresh))}.${skippedText(skipped)}` : ""; };
 
 /* ---------- pieces ---------- */
 const clear = () => Object.assign(S, { errs: {}, err: "", notice: "", ok: "", busy: "", edit: false });
@@ -257,7 +262,7 @@ const V = {
   game: () => { const g = S.game, n = g.people.length + (g.plays ? 1 : 0);
     return `${header(g.name, { back: "games", right: `<button class="link" data-act="edit">Editar</button>` })}<main>${notes()}
     <div class="facts"><p>Entrega: ${day(g.date)}</p>${budget(g) ? `<p>Presupuesto: ${budget(g)}</p>` : ""}</div>
-    <div class="facts"><h2 class="big" tabindex="-1">${n === 1 ? "Juega" : "Juegan"} ${persons(n)}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}</div>
+    <div class="facts"><h2 class="big" tabindex="-1">${n === 0 ? "Todavía no juega nadie" : `${n === 1 ? "Juega" : "Juegan"} ${persons(n)}`}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}</div>
     <ul class="people"><li><span class="av" aria-hidden="true">${esc([...g.you][0])}</span><span class="grow"><b>${esc(g.you)} (vos)</b><br><span class="muted">${g.plays ? "Organizás y jugás" : "Organizás, no jugás"}</span></span></li>
       ${g.people.map((p, i) => `<li><span class="av" aria-hidden="true">${esc([...p][0])}</span><span class="grow"><b>${esc(p)}</b></span>
         <button class="ib" data-act="remove" data-i="${i}" aria-label="Quitar a ${esc(p)}" ${S.busy === p ? 'aria-disabled="true" aria-busy="true">…' : ">✕"}</button></li>`).join("")}</ul>

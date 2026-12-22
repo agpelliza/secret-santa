@@ -14,8 +14,8 @@ people, remove them and edit it. Choose "Computadora" for the large-screen layou
 |---|---|
 | games/create-a-game#game-created | Formulario completo, "Crear juego", then Recién creado, sin nadie más |
 | games/create-a-game#only-the-required-details | Sin presupuesto |
-| games/create-a-game#one-end-of-the-budget | Presupuesto, solo hasta |
-| games/create-a-game#organizer-who-doesn-t-play | Organiza y no juega |
+| games/create-a-game#one-end-of-the-budget | Presupuesto, solo hasta; Presupuesto, solo desde |
+| games/create-a-game#organizer-who-doesn-t-play | Recién creado, organiza y no juega; later, Organiza y no juega |
 | games/create-a-game#missing-names | Faltan los nombres |
 | games/create-a-game#name-too-long | Crear un juego: Nombre muy largo |
 | games/create-a-game#organizer-s-name-too-long | Type a long "Tu nombre" in the form; the error looks like Nombre muy largo |

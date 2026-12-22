@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Confirm the chore that makes `npm test` run both suites is on main, and merge main into this branch; verify with a unit test broken on purpose that the end-to-end tests still run and the command fails
 - [ ] 1.2 Write database tests for the new tables' checks, grants and policies (own game, another account's game, nobody signed in, the organizer's row, the columns `app` can't change) and add both tables to tests/db/role.test.ts; see them fail; write the migration; verify they pass
-- [ ] 1.3 Write unit tests for src/domain/ (names, lists, repeated names, budget, date range at both ends, 29 February, accents in two forms, invisible characters, tabs, every list mark, a leading "y", "e" before "i", "í" and "hi", emails stuck to a name or with two "@", a list of 20.000 and 20.001 characters); see them fail; implement; verify they pass
+- [ ] 1.3 Write unit tests for src/domain/ (names, lists, repeated names, budget, date range at both ends, 29 February, accents in two forms, zero-width and direction characters, tabs, every list mark, a "y" left at the start or the end, an "e" left at the start, "e" before "i", "í" and "hi", emails stuck to a name or with two "@", a list of 20.000 and 20.001 characters); see them fail; implement; verify they pass
 - [ ] 1.4 Add the messages, the new components, the header's link and `/games/:path*` to the never-cached pages; verify `npm run typecheck` and C1's tests pass
 
 ## 2. Create a game

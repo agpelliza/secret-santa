@@ -80,13 +80,14 @@ Plain TypeScript in `src/domain/`, with no Next.js and no database, so the brows
 preview and the server run the same code:
 
 - **`names.ts`**
-  - `tidyName`: puts accents in one form (Unicode NFC, since a list pasted from an iPhone
-    or a Mac can write "é" as two characters); then turns every run of white space, tabs
-    included, into one space; then removes the remaining control characters and the
-    invisible ones that change text direction; then trims. Lengths
-    count characters as Postgres's `char_length` does. A name made only of invisible
-    characters counts as empty.
-  - `readNames`: the participants spec's numbered rules, in that order. Emails need no
+  - `tidyName`, in this order: removes the characters in Unicode's categories Cc and Cf
+    that aren't white space (control characters, zero-width ones and those that change
+    text direction); puts accents in one form (NFC, since a list pasted from an iPhone or
+    a Mac can write "é" as two characters); turns every run of white space into one
+    space; trims. Lengths count characters as Postgres's `char_length` does. Emoji made
+    of several joined ones come apart, which is accepted.
+  - `readNames`: the participants spec's numbered rules, in that order. It cleans the whole
+    text first, so an invisible character can't hide a separator. Emails need no
     pattern: once brackets are spaces, a word with text on both sides of an "@" is
     dropped. That can't get slow on a long text.
   - `newNames`: leaves out the repeated ones, comparing in lower case.
@@ -136,7 +137,8 @@ name is counted as repeated.
   the action runs, so without the first check a huge paste would lose the form.
 - **When saving fails**, the action returns what was typed and the errors, and focus moves
   to the first field with one.
-- **The preview** updates 300 ms after the last key, so a screen reader isn't interrupted
+- **The preview** is empty while the list would be refused, using the same check as the
+  server, so it never promises what won't happen. It updates 300 ms after the last key, so a screen reader isn't interrupted
   at each letter. The page passes the game's current names to it.
 - **Caching:** `next.config.ts` adds `/games/:path*` to the pages that are never cached.
 - **Errors:** `src/app/games/error.tsx` already covers the pages below it.

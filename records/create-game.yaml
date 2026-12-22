@@ -2,7 +2,7 @@ evidence:
   - what: Before approval, tried the design's tables, grants, policies and locks on local Postgres, in a transaction that was rolled back
     result: Another account sees no game and no people and locks no row; the organizer's row can't be deleted; repeated names are skipped, accents included; the organizer can't be changed
   - what: Opened every state of the prototype at 375 and 320 px wide, and created a game, added a list, and removed someone
-    result: 46 states, nothing overflows, every target is at least 44 px; the flow works
+    result: 48 states, nothing overflows, every target is at least 44 px; the flow works
 learning:
   - The first draft of the list rules said "such as", and the design and the prototype read the same list differently. Numbered, closed rules, tried on awkward inputs before the review, would have caught it.
 findings:
@@ -93,4 +93,44 @@ findings:
     summary: "The product docs still describe behavior this change replaces, and one open item is still marked as needed by C2"
     evidence: "Optional emails, the invitation language and U5 were still tied to creating a game."
     fix: "Emails and their language point to C15, U5 to C6, and task 7.1 also checks ux.md."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:23
+    summary: "The preview is undefined for a list that will be refused, so it can promise to add people the app then won't add"
+    evidence: "In \"La lista pasa el límite\" the prototype said it would add 3 people beside an error saying only 2 fit."
+    fix: "While a list can't be added as it is, there is no preview. The spec, the design and the prototype agree."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/design.md:83
+    summary: "How invisible characters are handled is ambiguous, so two people who look identical can be added"
+    evidence: "\"Ana\" followed by a zero-width space was a different name from \"Ana\"."
+    fix: "The design names the characters (Unicode Cc and Cf, except white space) and the order; the specs say they are ignored."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:12
+    summary: "\"y\" at the end of a line, and \"e\" at the start of one, become part of a person's name"
+    evidence: "\"Juan y\" followed by \"Vale\" on a new line gave a person called \"Juan y\"."
+    fix: "Rule 4 leaves both out, and the sentence scenario covers the first. A capital \"Y\" at the end stays, since it can be an initial."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/games/spec.md:35
+    summary: "Two texts the game's page will show are not specified: a budget with only \"Desde\", and nobody playing yet"
+    evidence: "\"desde $ ...\" was only in the prototype's code, and with nobody playing the page would say \"Juegan 0 personas\"."
+    fix: "Both texts are in their scenarios (\"Todavía no juega nadie\") and in the prototype."
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: docs/product/ux.md:98
+    summary: "The UX overview still describes a create flow that this change does not build"
+    evidence: "It described three steps ending with sending invitations."
+    fix: "The outline matches this change and names the change that adds each later step."
     status: fixed

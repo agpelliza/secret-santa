@@ -17,9 +17,9 @@ form SHALL ask for:
   between thousands and with or without "$". "Desde" can't be more than "Hasta";
 - "Yo también participo": on unless the person turns it off.
 
-Tabs and other white space count as spaces. Spaces around a value SHALL be ignored, and
-repeated spaces inside a name SHALL count as one. When something is wrong, the app SHALL
-create nothing, keep everything typed, and show every problem next to its field. A name
+Invisible characters SHALL be ignored, and tabs and other white space count as spaces.
+Spaces around a value SHALL be ignored, and repeated spaces inside a name SHALL count as
+one. When something is wrong, the app SHALL create nothing, keep everything typed, and show every problem next to its field. A name
 for the organizer that is too long shows "Tu nombre puede tener hasta 40 caracteres."
 An account SHALL be able to have at most 20 games, also when requests arrive at the same
 time.
@@ -33,12 +33,12 @@ time.
 - **THEN** the game is created, and its page shows no budget
 
 #### Scenario: One end of the budget
-- **WHEN** a person creates a game with only "Hasta" filled in, with "25.000"
-- **THEN** the game's page shows "Presupuesto: hasta $ 25.000"
+- **WHEN** a person creates a game with only "Hasta" filled in, with "25.000", and another with only "Desde", with "15.000"
+- **THEN** the first game's page shows "Presupuesto: hasta $ 25.000", and the second "Presupuesto: desde $ 15.000"
 
 #### Scenario: Organizer who doesn't play
 - **WHEN** a person turns off "Yo también participo" and creates the game
-- **THEN** the game's page shows them as "Organizás, no jugás", and they don't count among the people playing
+- **THEN** the game's page shows them as "Organizás, no jugás", "Todavía no juega nadie" and "Hacen falta al menos 3 para jugar."
 
 #### Scenario: Missing names
 - **WHEN** a person taps "Crear juego" with a date but with the game's name and their name empty

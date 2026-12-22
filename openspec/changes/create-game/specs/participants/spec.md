@@ -8,7 +8,8 @@ and removing them, storing only the name the organizer writes for each one.
 ### Requirement: Add people
 The organizer SHALL be able to add people by writing one name, or a list of names, in a
 single field of up to 20.000 characters. The app SHALL read the list this way, in order:
-1. Tabs and other white space count as spaces, except new lines.
+1. Invisible characters (Unicode's control and format characters) are ignored. Tabs and
+   other white space count as spaces, except new lines.
 2. Commas, semicolons and new lines separate names. So does "y" between spaces, in
    either case, and "e" between spaces when the next word starts with "i", "í" or "hi",
    as in "Juan e Inés".
@@ -16,14 +17,19 @@ single field of up to 20.000 characters. The app SHALL read the list this way, i
    word with text on both sides of an "@". Emails are left out and not stored, so a part
    with only an email adds nobody.
 4. List marks at the start of a name are left out: any run of "-", "–", "—", "•", "*" and
-   "·", or a number followed by "." or ")". So is a "y" left at the start, as in
-   "Pedro, y Bill".
+   "·", or a number followed by "." or ")". So are the joining words that a comma or a new
+   line leaves loose: a "y" at the start, in either case, a small "y" at the end, and an
+   "e" at the start when the next word begins with "i", "í" or "hi".
 5. Spaces around a name are ignored, and repeated spaces inside it count as one.
 
 Before anything is added, the app SHALL show who it is going to add: how many people and
-their names (the first 50), without the repeated ones, updated as the person types. Each
-name SHALL have up to 40 characters. If the list has no names, has one that is too long, or is too long itself, the app SHALL say so,
-add nobody and keep the list in the field.
+their names, without the repeated ones, updated as the person types. While the list can't
+be added as it is, whatever the reason, it SHALL show no such preview; tapping "Agregar"
+says why.
+
+Each name SHALL have up to 40 characters. If the list has no names, has one that is too
+long, or is too long itself, the app SHALL say so, add nobody and keep the list in the
+field.
 
 #### Scenario: Add one person
 - **WHEN** an organizer writes "Juan" and taps "Agregar"
@@ -38,8 +44,8 @@ add nobody and keep the list in the field.
 - **THEN** the app understands Pedro, Pablo, Vale and Bill
 
 #### Scenario: List written as a sentence
-- **WHEN** an organizer writes "Pedro, Vale, y Juan e Inés"
-- **THEN** the app understands Pedro, Vale, Juan and Inés
+- **WHEN** an organizer writes "Pedro, Vale, y Juan e Inés y" and, on a new line, "Bill"
+- **THEN** the app understands Pedro, Vale, Juan, Inés and Bill
 
 #### Scenario: List from a spreadsheet
 - **WHEN** an organizer pastes two rows of two columns, first name and surname, with a tab between them
@@ -55,7 +61,7 @@ add nobody and keep the list in the field.
 
 #### Scenario: Person's name too long
 - **WHEN** an organizer adds a list with one name of 41 characters
-- **THEN** the app shows "Cada nombre puede tener hasta 40 caracteres.", adds nobody, and keeps the list in the field
+- **THEN** the app shows "Cada nombre puede tener hasta 40 caracteres.", without saying that it is going to add anyone, adds nobody, and keeps the list in the field
 
 #### Scenario: List too long
 - **WHEN** an organizer pastes a list of 20.001 characters and taps "Agregar"
@@ -67,8 +73,8 @@ add nobody and keep the list in the field.
 
 ### Requirement: No repeated names
 Two people in one game SHALL NOT have the same name, since nobody could tell who they
-were drawn for. Names that differ only in letter case or in spaces are the same; names
-that differ in an accent are not. When adding, the app SHALL leave out the repeated
+were drawn for. Names that differ only in letter case, in spaces or in invisible characters
+are the same; names that differ in an accent are not. When adding, the app SHALL leave out the repeated
 names, add the rest, and say how many it left out.
 
 #### Scenario: Someone already in the game
@@ -97,7 +103,7 @@ at the same time. A list that would go over the limit SHALL add nobody.
 
 #### Scenario: List over the limit
 - **WHEN** a game has 48 people and the organizer adds 3 new names
-- **THEN** the app shows "Un juego puede tener hasta 50 personas. Podés agregar 2 más.", adds nobody, and keeps the list in the field
+- **THEN** the app shows "Un juego puede tener hasta 50 personas. Podés agregar 2 más.", without saying that it is going to add anyone, adds nobody, and keeps the list in the field
 
 #### Scenario: Game already full
 - **WHEN** a game has 50 people and the organizer adds one more
