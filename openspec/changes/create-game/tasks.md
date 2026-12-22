@@ -30,13 +30,13 @@
 
 ## 6. Access and failures
 
-- [ ] 6.1 Check that games/only-the-organizer-can-open-a-game's tests cover every page and every action, and ids that aren't uuids; verify they fail with each policy removed, and with `requireAccount()` removed from each action
-- [ ] 6.2 Write failing tests for games/failures-with-a-game#creating-fails (and editing), #adding-people-fails, #removing-someone-fails, #opening-a-game-fails and #pressing-create-twice, with each change also tried without the right to run `session_account`, and a test that the logs carry no name; implement; verify they pass
-- [ ] 6.3 Run the axe check on every new page, with and without errors; verify there are no violations
+- [x] 6.1 Check that games/only-the-organizer-can-open-a-game's tests cover every page and every action, and ids that aren't uuids; verify they fail with each policy removed, and with `requireAccount()` removed from each action
+- [x] 6.2 Write failing tests for games/failures-with-a-game#creating-fails (and editing), #adding-people-fails, #removing-someone-fails, #opening-a-game-fails and #pressing-create-twice, with each change also tried without the right to run `session_account`, and a test that the logs carry no name; implement; verify they pass
+- [x] 6.3 Run the axe check on every new page, with and without errors; verify there are no violations
 
 ## 7. Finish
 
-- [ ] 7.1 Update docs/technical-design.md (the `games` and `members` tables as built, `src/domain/`, the limits) and check docs/product/capabilities.md and docs/product/ux.md still match; verify the links resolve
+- [x] 7.1 Update docs/technical-design.md (the `games` and `members` tables as built, `src/domain/`, the limits) and check docs/product/capabilities.md and docs/product/ux.md still match; verify the links resolve
 - [ ] 7.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/create-game.yaml
 - [ ] 7.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [ ] 7.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result

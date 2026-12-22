@@ -187,8 +187,8 @@ and is deleted with it.
 
 | Table | Holds | Notes |
 |---|---|---|
-| `games` | Name, delivery date, budget range, language, retention, phase | |
-| `members` | A person in a game: name, optional email, role (organizer, co-organizer, participant), guardian, account once linked | Dependents are members with a guardian |
+| `games` | The account that organizes it, name, delivery date, budget range; later language, retention and phase | Built in C2. An account with games can't be deleted until C10 decides how |
+| `members` | A person in a game: name, whether they organize it and whether they play, and the order they were added in; later email, co-organizers, guardian and account once linked | Built in C2. Names are unique in a game, in any letter case. Dependents are members with a guardian |
 | `links` | Token hash, state (not sent, sent, used), the device session that claimed it, "new link asked for" and why | A member can have several links, one per device |
 | `sessions` | Device session hash, member (through a link) or account, created, last used | Deleted on sign-out, when its link is replaced, with the game or the account |
 | `profiles` | Free text and wishes per member | Wishes as rows or a small JSON list; decided in C4 |
@@ -198,6 +198,16 @@ and is deleted with it.
 | `secret.clues` | Giver, recipient, text, time | Reveals pairs too, so it gets the same protection |
 | `outbox` | Emails waiting or sent: type, recipient, game, state, bounce | Never holds a recipient's name. Visible to admins only |
 | `admin_access` | Each time an admin reads secret data: who, what, when | Kept for the life of the game |
+
+### Rules and limits
+
+What a name, a pasted list, a date or a budget may be is written once, in
+`src/domain/`, without Next.js or the database. The browser's preview and the
+server run the same code, and the database's own checks repeat the rules.
+
+An account has at most 20 games, and a game at most 50 people. Creating a game
+takes a lock on the account, and changing one locks its row, so the limits also
+hold when requests arrive together.
 
 ### Who can see what
 
