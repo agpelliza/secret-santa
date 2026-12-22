@@ -9,7 +9,13 @@ evidence:
     result: "A test failed each time: a used link usable again; the organizer able to use a person's link; any device able to open any page; the games policy open to every account (editing, adding, removing, a new link and marking as sent all got through and were all caught); the links policy open (3 database tests); changes trusting whoever opened the page instead of checking the session (4 browser tests). Replacing requireAccount() with an empty account failed no test, because an empty account reaches no game and the page then asks to sign in. The functions and policies were put back and compared equal"
   - what: Saw the browser tests of each phase fail before building it
     result: 27 for joining and the participant's page, 36 for sending, new links and removing, all failing, then passing. The tests in link-failures, link-accessibility and links-log, and the two for dropped connections in game-failures, were written after the code they test
+  - what: Walked the design's Verification list on the built app at phone size, with three browsers and signed in with a real emailed code (2026-12-22)
+    result: "Sent Juan's and Vale's links; Juan confirmed, closed and came back; a third browser was told the link was used and to ask Ana. A new link cut his browser off, the old link stopped working and the new one let him in. Vale's link stopped working once she was removed. Ana was told whose link she had opened, and Instagram's browser got the advice. The database held only ids and hashes: neither the link's code nor the device's secret, in any form"
+  - what: Compared 16 screens with the approved prototype side by side, at 375 and 1280 px wide (2026-12-22)
+    result: They match, apart from the sample data and the illustrations, which are still placeholders
 learning:
+  - The first full run of the gate found a test that failed 8 times out of 12. The app renews cookies on every page load, so a page still loading put back a cookie the test had just cleared. Tests now sign out on the server, or stop the pages that load on their own.
+  - A test whose setup fails is skipped, not failed, so it proves nothing on main's code. Setup that needs the change belongs inside the test.
   - Breaking a protection on purpose proves something only if the break is a hole someone could use. Passing an empty account instead of checking the session changed nothing, so the tests passed; trusting whoever opened the page made them fail.
 findings:
   - reviewer: spec

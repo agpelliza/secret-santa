@@ -1,7 +1,7 @@
 // What the server logs when a link fails (join-by-link, task 6.2): the step and the
 // database's code, and neither the link nor anyone's name.
 import { randomBytes, randomUUID } from "node:crypto";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
 import { admin, unique } from "../support/db";
 
 const secret = randomBytes(32).toString("base64url");
@@ -9,14 +9,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => 
 
 const pg = admin();
 const account = randomUUID();
-let link: string;
 
-beforeAll(async () => {
-  await pg`insert into app.accounts (id, auth_user_id, email) values (${account}::uuid, ${randomUUID()}::uuid, ${`links-log-${unique()}@example.com`})`;
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', '2026-12-24') returning id`;
-  const [person] = await pg`insert into app.members (game_id, name) values (${game!.id}::uuid, 'Nombre Secreto') returning id`;
-  link = (await pg`insert into app.links (member_id) values (${person!.id}::uuid) returning id`)[0]!.id as string;
-});
 afterAll(async () => {
   await pg`delete from app.games where organizer_id = ${account}::uuid`;
   await pg`delete from app.accounts where id = ${account}::uuid`;
@@ -24,6 +17,10 @@ afterAll(async () => {
 });
 
 it("[personal-links/links-stay-private#a-failure-is-logged]", async () => {
+  await pg`insert into app.accounts (id, auth_user_id, email) values (${account}::uuid, ${randomUUID()}::uuid, ${`links-log-${unique()}@example.com`})`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', '2026-12-24') returning id`;
+  const [person] = await pg`insert into app.members (game_id, name) values (${game!.id}::uuid, 'Nombre Secreto') returning id`;
+  const link = (await pg`insert into app.links (member_id) values (${person!.id}::uuid) returning id`)[0]!.id as string;
   const { linkToken } = await import("@/server/link-token");
   const { confirm } = await import("@/app/(links)/actions");
   const token = linkToken(link);
@@ -32,7 +29,8 @@ it("[personal-links/links-stay-private#a-failure-is-logged]", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   // The database fails while it writes the link, and its message holds what it was writing.
   await pg.unsafe("create function app.links_test_fail() returns trigger language plpgsql as $$ begin raise exception 'broken' using detail = 'link ' || new.id || ' of Nombre Secreto'; end $$");
-  await pg.unsafe("create trigger links_test_fail before update on app.links for each row execute function app.links_test_fail()");
+  // Only for this link, since other tests use the table at the same time.
+  await pg.unsafe(`create trigger links_test_fail before update on app.links for each row when (new.id = '${link}') execute function app.links_test_fail()`);
   try {
     expect(await confirm({ notice: null }, form)).toEqual({ notice: "failed" });
     const logged = JSON.stringify(log.mock.calls);

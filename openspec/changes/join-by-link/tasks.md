@@ -39,6 +39,6 @@
 
 - [x] 7.1 Update docs/technical-design.md (how links are made, what a link shows, one kind of new link for now, the `Referrer-Policy` value, the `links` table, `LINKS_KEY`, and in Identity, `sessions` and "Who can see what" that a link's device has its own cookie and reads through functions), docs/product/capabilities.md (what C3, C10 and C15 hold, no stored phase) and docs/product/ux.md (join by link, phases); verify the links resolve
 - [ ] 7.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/join-by-link.yaml
-- [ ] 7.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
-- [ ] 7.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
+- [x] 7.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
+- [x] 7.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
 - [ ] 7.5 Record what was learned, and archive the change with `openspec archive join-by-link`

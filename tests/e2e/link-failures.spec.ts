@@ -1,6 +1,6 @@
 import { expect, test } from "../support/test";
 import { account, SESSION_COOKIE, signedInDevice } from "../support/e2e";
-import { aim, heading, open, options, people, storedNames } from "../support/games";
+import { heading, open, options, people, signOutElsewhere, storedNames } from "../support/games";
 import { anasGame, DEVICE_COOKIE, join, linkOf, OOPS, otherDevice, without, yes } from "../support/links";
 
 const right = (name: string) => ({ take: `revoke execute on function app.${name} from app`, back: `grant execute on function app.${name} to app` });
@@ -84,6 +84,8 @@ for (const retry of ["taps again", "opens the link again"]) {
 
 test("[personal-links/failures-with-a-link#a-browser-that-keeps-no-cookies]", async ({ page, context, browser }) => {
   const { id, juan } = await anasGame(await account());
+  // Every page load sets the cookie again, so none may run on its own after it is cleared.
+  await page.route("**/join/**", (route) => (route.request().headers()["next-router-prefetch"] ? route.abort() : route.continue()));
   await page.goto(juan.path);
   await expect(heading(page)).toHaveText("¿Sos Juan?");
   await context.clearCookies({ name: DEVICE_COOKIE });
@@ -113,8 +115,8 @@ test("[personal-links/the-participant-s-page#a-participant-sends-a-change]", asy
   for (const [path, title, change] of changes) {
     await signedInDevice(context, email);
     await open(page, path, title);
-    await aim(page, "game", id);
-    await context.clearCookies({ name: SESSION_COOKIE });
+    // Signed out on the server: a page still loading could put a cleared cookie back.
+    await signOutElsewhere(accountId);
     await change();
     await expect(page, path).toHaveURL(/\/sign-in$/);
   }
