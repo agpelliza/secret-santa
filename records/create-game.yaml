@@ -5,8 +5,19 @@ evidence:
     result: 48 states, nothing overflows, every target is at least 44 px; the flow works
   - what: Removed, one at a time, each lock, limit, access policy and the sign-in check from the code or the database, and ran the tests
     result: A test failed each time, in the browser tests, the database tests or both
+  - what: Walked the design's Verification list on the built app at phone size, signed in with a real emailed code (2026-12-22, commit 824442c)
+    result: Created a game, added one person and a pasted list, removed someone, edited the details and found the game in My games. A form with four errors showed all four, a repeated name was refused with no preview, and another account got "No encontramos esta página" on the game's three pages. The database held the four names and no email
+  - what: Compared 11 screens with the approved prototype side by side, at 375 and 1280 px wide (2026-12-22, commit 824442c)
+    result: They match, apart from the sample data and the illustrations, which are still placeholders
+  - what: Code review, two rounds with the security reviewer in both
+    result: 19 findings, 11 of them blocking, all fixed. The security reviewer found nothing in the second round. The second round's fixes were not reviewed again, since two rounds were the agreed maximum
 learning:
   - The first draft of the list rules said "such as", and the design and the prototype read the same list differently. Numbered, closed rules, tried on awkward inputs before the review, would have caught it.
+  - The limit of people is checked under the game's lock before adding, not by adding, counting again and rolling back as the design says. The outcome is the same and it is simpler.
+  - A limit on length has to come before cleaning the text, not after. Unicode normalization takes time that grows with the square of the number of accents, so a "too long" check after it froze the server.
+  - A form that answers with what was sent loses what was typed meanwhile. Fields stay read-only while a form is being sent.
+  - The build type-checked the tests, so tests for code that main doesn't have stopped main's app from building and hid the red run. Test helpers now import none of the change's code.
+  - Some tests passed on their first run because an earlier task had built the behavior. Breaking the code on purpose showed that they can fail.
 findings:
   - reviewer: spec
     category: spec
@@ -231,4 +242,60 @@ findings:
     summary: "Emails with an extra \"@\" at the start or the end are stored as people's names, though the spec says no email is stored"
     evidence: "The running app stored \"juan@ejemplo.com@\" and \"Ana @ana@ejemplo.com\" as names."
     fix: "The same fix and unit cases as the correctness reviewer's first finding."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/people/new/AddPeople.tsx:30"
+    summary: "The preview can name people who aren't in the field, because it follows the last key typed and not the field's content, and it is missing if the list was written before the page's scripts loaded"
+    evidence: "Typing \" Pérez\" after tapping \"Agregar\" with \"Juan\" left the field with \"Juan\" and the preview with \"Juan Pérez\". A list written while the scripts loaded was added without ever being shown."
+    fix: "The preview reads the field when the page is ready and after each answer, and the field can't change while it is being sent. An end-to-end test for each case; both failed before the fix."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/server/or-failed.ts:10"
+    summary: "No test fails if the game actions log the whole database error, names included"
+    evidence: "The log test called logFailure itself, so logging the raw error in orFailed passed every test."
+    fix: "The log test goes through orFailed, which every action uses. It fails with the raw error logged."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/new/page.tsx:19"
+    summary: "No test checks the date field's min and max, so a wrong value could stop people from picking a valid delivery date and every test would still pass"
+    evidence: "Offering only today, when creating and when editing, passed every test."
+    fix: "Tests check both limits when creating, when editing, and for a game whose date has passed. They fail with those changes."
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/create-game/specs/games/spec.md:23"
+    summary: "The spec doesn't say what happens to changes typed while a form is being sent, and today they are discarded without a word when the form comes back with a problem"
+    evidence: "A name written while \"Creando…\" was showing disappeared when the answer came."
+    fix: "Nothing in either form can be changed while it is being sent, so nothing typed is lost. The spec was not edited."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/page.tsx:15"
+    summary: "The three pages of a game repeat the same steps to check the account, load the game and answer not found"
+    evidence: "The same three lines were in the game's page, the edit page and the add-people page."
+    fix: "One requireGame does the three steps."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/people/new/AddPeople.tsx:47"
+    summary: "Before sending, the browser reads the whole list and checks it against the game's names, only to find out whether it is too long"
+    evidence: "Every other result of checkList was thrown away."
+    fix: "isListTooLong in src/domain/names.ts, used by both."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/actions.ts:21"
+    summary: "The change adds two helpers called text that read a form's text field, and they treat a file differently"
+    evidence: "One gave \"[object File]\" and the other an empty text."
+    fix: "One textIn, in src/domain/game-form.ts."
     status: fixed

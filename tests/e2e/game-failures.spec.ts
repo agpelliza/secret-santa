@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
-import { fillNewGame, gameOf, heading, inDays, open, people, storedGames, storedNames } from "../support/games";
+import { fillNewGame, gameOf, heading, inDays, open, people, slowly, storedGames, storedNames } from "../support/games";
 
 const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.";
 
@@ -107,13 +107,6 @@ for (const right of [gamesSelect, signingIn]) {
     await expect(heading(page)).toHaveText("Navidad en familia");
   });
 }
-
-/** Slows down the page's own requests, so a second tap lands while the first is running. */
-const slowly = (page: Page) =>
-  page.route("**/games/**", async (route) => {
-    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 800));
-    await route.continue();
-  });
 
 test("[games/failures-with-a-game#pressing-create-twice]", async ({ page, context }) => {
   const { accountId } = await signedInDevice(context);

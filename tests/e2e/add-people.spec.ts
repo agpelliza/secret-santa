@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { askForCode, db, freshEmail, moveTimeBack, signedInDevice, typeCode } from "../support/e2e";
-import { expectError, fillNewGame, gameOf, heading, inDays, inWords, open, people, signOutElsewhere, somePeople, storedNames } from "../support/games";
+import { expectError, fillNewGame, gameOf, heading, inDays, inWords, open, people, signOutElsewhere, slowly, somePeople, storedNames } from "../support/games";
 
 const REPEATED = "Ya hay alguien con ese nombre. Agregale el apellido o un apodo.";
 const preview = (page: Page) => page.getByRole("status");
@@ -194,6 +194,37 @@ test("[participants/no-repeated-names#only-repeated-names] added from another ta
   await add(page);
   await expectError(page, "Nombres", REPEATED);
   await expect(page.getByText("Vamos a agregar")).toHaveCount(0);
+});
+
+test("typing while a list is being added changes nothing, so the preview never promises what isn't in the field", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  await writeList(page, await gameOf(accountId, { people: ["Juan"] }), "Juan");
+  await slowly(page);
+  await add(page);
+  await expect(page.getByRole("button", { name: "Agregando…" })).toBeVisible();
+  await page.getByLabel("Nombres").focus();
+  await page.keyboard.type(" Pérez");
+  await expectError(page, "Nombres", REPEATED);
+  await expect(page.getByLabel("Nombres")).toHaveValue("Juan");
+  // Longer than the preview waits after the last key.
+  await page.waitForTimeout(500);
+  await expect(preview(page)).toBeEmpty();
+  // The field can be corrected afterwards.
+  await page.getByLabel("Nombres").fill("Juan Pérez");
+  await expect(preview(page)).toHaveText("Vamos a agregar a 1 persona: Juan Pérez.");
+});
+
+test("a list written before the page finishes loading has its preview too", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId);
+  await page.route("**/*.js*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto(`/games/${id}/people/new`, { waitUntil: "commit" });
+  await page.getByLabel("Nombres").fill("Juan, Vale");
+  await expect(preview(page)).toBeEmpty();
+  await expect(preview(page)).toHaveText("Vamos a agregar a 2 personas: Juan y Vale.", { timeout: 10_000 });
 });
 
 test("going back after adding someone shows them, not an older page", async ({ page, context }) => {

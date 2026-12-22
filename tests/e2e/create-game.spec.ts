@@ -1,6 +1,6 @@
 import { expect, test } from "../support/test";
 import { signedInDevice } from "../support/e2e";
-import { expectError, fillNewGame, gameOf, heading, inDays, inWords, open, people, signOutElsewhere, storedGames, storedNames, today } from "../support/games";
+import { expectError, fillNewGame, gameOf, heading, inDays, inWords, lastDay, open, people, signOutElsewhere, slowly, storedGames, storedNames, today } from "../support/games";
 
 const create = "Crear juego";
 const AMOUNT = "Escribí un monto en pesos, sin centavos. Por ejemplo, 15.000.";
@@ -65,6 +65,29 @@ test("[games/create-a-game#missing-names]", async ({ page, context }) => {
   await expect(page.getByLabel("Desde")).toHaveValue("15.000");
   await expect(page.getByLabel("Yo también participo")).not.toBeChecked();
   expect(await storedGames(accountId)).toHaveLength(0);
+});
+
+test("[games/create-a-game#date-out-of-range] the date picker offers today to one year from today", async ({ page, context }) => {
+  await signedInDevice(context);
+  await open(page, "/games/new", "Nuevo juego");
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("min", today());
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("max", lastDay());
+});
+
+test("nothing can be typed, and lost, while the game is being created", async ({ page, context }) => {
+  await signedInDevice(context);
+  await fillNewGame(page, { name: "" });
+  await slowly(page);
+  await page.getByRole("button", { name: create }).click();
+  await expect(page.getByRole("button", { name: "Creando…" })).toBeVisible();
+  for (const field of ["Nombre del juego", "Tu nombre", "Fecha de entrega de los regalos", "Desde", "Hasta"]) {
+    await expect(page.getByLabel(field)).not.toBeEditable();
+  }
+  await page.getByText("Yo también participo").click();
+  await expect(page.getByLabel("Yo también participo")).toBeChecked();
+  await expectError(page, "Nombre del juego", "Ponele un nombre al juego.");
+  await expect(page.getByLabel("Yo también participo")).toBeChecked();
+  await expect(page.getByLabel("Tu nombre")).toBeEditable();
 });
 
 test("a huge pasted name keeps the form and what was typed", async ({ page, context }) => {

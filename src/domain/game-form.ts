@@ -34,12 +34,15 @@ function readName(text: string, max: number): { name: string; problem?: "missing
   return { name, problem: !name ? "missing" : length(name) > max ? "long" : undefined };
 }
 
+/** A form's text field, or an empty text if there is none or it is a file. */
+export function textIn(form: FormData, field: string): string {
+  const value = form.get(field);
+  return typeof value === "string" ? value : "";
+}
+
 /** What was typed in the form, as it was. */
 export function typedIn(form: FormData): Typed {
-  const text = (field: string) => {
-    const value = form.get(field);
-    return typeof value === "string" ? value : "";
-  };
+  const text = (field: string) => textIn(form, field);
   return { name: text("name"), you: text("you"), date: text("date"), from: text("from"), to: text("to"), plays: form.get("plays") === "on" };
 }
 

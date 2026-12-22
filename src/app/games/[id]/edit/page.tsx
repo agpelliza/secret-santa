@@ -1,16 +1,12 @@
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Header } from "@/components/Header";
 import { oneYearAfter, todayInBuenosAires } from "@/domain/dates";
-import { findGame } from "@/server/games";
-import { requireAccount } from "@/server/session";
 import { edit } from "../../actions";
 import { GameForm } from "../../GameForm";
+import { requireGame } from "../requireGame";
 
 export default async function EditGame({ params }: { params: Promise<{ id: string }> }) {
-  const accountId = await requireAccount();
-  const game = await findGame(accountId, (await params).id);
-  if (!game) notFound();
+  const game = await requireGame(params);
   const t = await getTranslations("gameForm");
   const format = await getFormatter();
   const amount = (value: number | null) => (value === null ? "" : format.number(value, { useGrouping: "always" }));

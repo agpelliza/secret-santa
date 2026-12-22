@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Notice } from "@/components/Notice";
 import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
 import { useFocusOnError } from "@/components/useFocusOnError";
-import { checkList, type ListProblem } from "@/domain/names";
+import { checkList, isListTooLong, type ListProblem } from "@/domain/names";
 import { add, type AddState } from "../../../actions";
 
 /** The people message for each reason a list can't be added. */
@@ -27,11 +27,16 @@ export function AddPeople({ game, taken }: { game: string; taken: string[] }) {
   const format = useFormatter();
   const [state, send, pending] = useActionState<AddState, FormData>(add, { list: "", error: null });
   const once = useSubmitOnce(pending);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [typed, setTyped] = useState("");
   const [list, setList] = useState("");
   // Set when the browser itself stops a list too long to send.
   const [tooLong, setTooLong] = useState<object | null>(null);
   const form = useFocusOnError(tooLong ?? state);
+
+  // What the field holds without a key pressed here: written before the page finished
+  // loading, or brought back by an answer.
+  useEffect(() => setTyped(field.current!.value), [state]);
 
   useEffect(() => {
     const timer = setTimeout(() => setList(typed), PAUSE_MS);
@@ -43,10 +48,8 @@ export function AddPeople({ game, taken }: { game: string; taken: string[] }) {
   const error = problem && t(errorKey[problem], { left: state.left ?? 0 });
 
   function submit(event: FormEvent<HTMLFormElement>) {
-    const text = String(new FormData(event.currentTarget).get("list") ?? "");
-    const result = checkList(text, taken);
     // Next.js refuses a very large request before the action runs, which would lose the list.
-    if (!result.ok && result.error === "list_long") {
+    if (isListTooLong(field.current!.value)) {
       event.preventDefault();
       return setTooLong({});
     }
@@ -65,6 +68,8 @@ export function AddPeople({ game, taken }: { game: string; taken: string[] }) {
           <textarea
             id="list"
             name="list"
+            ref={field}
+            readOnly={pending}
             autoComplete="off"
             defaultValue={state.list}
             onChange={(event) => setTyped(event.target.value)}

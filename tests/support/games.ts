@@ -13,6 +13,16 @@ export function inDays(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The last date a game can have today: one year from today (28 February when that day is a 29th). */
+export const lastDay = () => `${Number(today().slice(0, 4)) + 1}${today().slice(4).replace("-02-29", "-02-28")}`;
+
+/** Slows down the page's own requests, so something can happen while one is running. */
+export const slowly = (page: Page) =>
+  page.route("**/games/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+
 /** A date as the app writes it, such as "jueves, 24 de diciembre de 2026". */
 export const inWords = (date: string) =>
   new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));

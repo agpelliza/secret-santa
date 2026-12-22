@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
-import { expectError, gameOf, heading, inDays, inWords, open, people, signOutElsewhere, storedGames, storedNames } from "../support/games";
+import { expectError, gameOf, heading, inDays, inWords, lastDay, open, people, signOutElsewhere, storedGames, storedNames, today } from "../support/games";
 
 const names = (page: Page) => people(page).locator("b");
 const remove = (page: Page, name: string) => page.getByRole("button", { name: `Quitar a ${name}` }).click({ timeout: 5000 });
@@ -113,6 +113,9 @@ test("[games/edit-the-game-s-details#date-already-passed]", async ({ page, conte
   const { accountId } = await signedInDevice(context);
   const id = await gameOf(accountId, { date: inDays(-1) });
   await edit(page, id);
+  // The date picker offers the date the game had, too.
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("min", inDays(-1));
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("max", lastDay());
   await page.getByLabel("Nombre del juego").fill("Navidad pasada");
   await save(page);
   await expect(heading(page)).toHaveText("Navidad pasada");
@@ -122,6 +125,13 @@ test("[games/edit-the-game-s-details#date-already-passed]", async ({ page, conte
   await page.getByLabel("Fecha de entrega de los regalos").fill(inDays(-2));
   await save(page);
   await expectError(page, "Fecha de entrega de los regalos", "Elegí una fecha entre hoy y dentro de un año.");
+});
+
+test("the date picker offers today to one year from today when editing", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  await edit(page, await gameOf(accountId));
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("min", today());
+  await expect(page.getByLabel("Fecha de entrega de los regalos")).toHaveAttribute("max", lastDay());
 });
 
 test("[games/edit-the-game-s-details#leave-without-saving]", async ({ page, context }) => {

@@ -44,10 +44,12 @@ function readName(part: string): string {
 export type ListProblem = "list_long" | "none" | "name_long" | "repeated" | "full" | "over";
 export type ListCheck = { ok: true; names: string[]; skipped: number } | { ok: false; error: ListProblem; left?: number };
 
+/** Whether a list is too long to read. A form sends a new line as two characters; it counts as one. */
+export const isListTooLong = (text: string) => length(text.replace(/\r\n/g, "\n")) > LIST_MAX;
+
 /** What adding a list to a game would do, given the names already in it. */
 export function checkList(text: string, taken: string[]): ListCheck {
-  // A form sends a new line as two characters; it counts as one.
-  if (length(text.replace(/\r\n/g, "\n")) > LIST_MAX) return { ok: false, error: "list_long" };
+  if (isListTooLong(text)) return { ok: false, error: "list_long" };
   const all = readNames(text);
   if (!all.length) return { ok: false, error: "none" };
   if (all.some((name) => length(name) > NAME_MAX)) return { ok: false, error: "name_long" };

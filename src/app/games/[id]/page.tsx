@@ -1,20 +1,16 @@
-import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/Button";
 import { Header } from "@/components/Header";
 import { PEOPLE_MAX } from "@/domain/names";
 import { inWords, pesos } from "@/i18n/format";
-import { findGame } from "@/server/games";
-import { requireAccount } from "@/server/session";
 import { People } from "./People";
+import { requireGame } from "./requireGame";
 
 type Query = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> };
 
 export default async function GamePage({ params, searchParams }: Props) {
-  const accountId = await requireAccount();
-  const game = await findGame(accountId, (await params).id);
-  if (!game) notFound();
+  const game = await requireGame(params);
   const t = await getTranslations("game");
   const format = await getFormatter();
   const { budgetMin: from, budgetMax: to } = game;

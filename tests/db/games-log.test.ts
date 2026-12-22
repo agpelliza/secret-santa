@@ -2,7 +2,7 @@
 // find the cause, and never the names in it.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { logFailure } from "@/server/log";
+import { orFailed } from "@/server/or-failed";
 import { admin, unique } from "../support/db";
 
 const pg = admin();
@@ -28,7 +28,8 @@ it.each([
   expect(JSON.stringify(error)).toMatch(/nombre secreto/i);
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    logFailure("games: adding people", error);
+    // What every action runs its work in.
+    expect(await orFailed("games: adding people", "failed", () => Promise.reject(error))).toBe("failed");
     const logged = JSON.stringify(log.mock.calls);
     expect(logged).toContain("games: adding people failed");
     expect(logged).toContain(code);
