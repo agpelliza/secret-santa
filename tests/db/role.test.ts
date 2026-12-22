@@ -42,7 +42,7 @@ describe("the app role", () => {
   it("has row-level security on every table of the app schema", async () => {
     const tables = await pg`select c.relname, c.relrowsecurity, c.relforcerowsecurity from pg_class c
       join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and c.relkind = 'r' order by 1`;
-    expect(tables.map((t) => t.relname)).toEqual(["accounts", "code_events", "codes", "sessions"]);
+    expect(tables.map((t) => t.relname)).toEqual(["accounts", "code_events", "codes", "games", "members", "sessions"]);
     for (const t of tables) expect(t.relrowsecurity, t.relname).toBe(true);
   });
 
