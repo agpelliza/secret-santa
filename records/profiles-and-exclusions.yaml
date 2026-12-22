@@ -5,9 +5,21 @@ evidence:
     result: "63 states, nothing overflows, and every button and field is at least 44 px"
   - what: "Spec review, three rounds (2026-12-22)"
     result: "20 findings, 6 of them blocking (4, 1, 1), all fixed. The third round's fixes were tried on local Postgres but not reviewed again"
+  - what: "Broke the access checks on purpose: 19 changes to the database's functions against the database tests, and 4 against the browser tests"
+    result: "Every one made a test fail, among them a page that sends who is marked and a choice shown after a new link"
+  - what: "Walked the design's Verification list in the built app at phone size (2026-12-22), before the review's fixes"
+    result: "All of it held. 16 pages of Vale, Pedro and Ana showed the same before and after Juan's choice; a new link showed nobody marked while the database kept the choice; nothing about Vale was left in the database after removing her"
+  - what: "Used each new form once with npm run dev"
+    result: "All worked, with nothing in the browser's console"
+  - what: "Compared 27 screens with the approved prototype at phone size, and 12 of them at desktop size"
+    result: "They match, except that the illustrations are still empty placeholders, as in C1 to C3"
+  - what: "Code review, two rounds (2026-12-22)"
+    result: "12 findings, 5 blocking, 2 of them faults and 3 missing tests. All fixed. The security reviewer found nothing in either round. The second round's fixes were tested but not reviewed again"
 learning:
   - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
   - "Storing only what someone marked lost the difference between \"decided no\" and \"was never asked\". The second review found it. When a default can change later, store the answer to each question, not only the yeses."
+  - "A form's answer can come from the server or from the browser, and an id kept in both can differ. What is sent again should come from the form that was sent, not from what the page was built with."
+  - "Swapping, removing or loosening one condition at a time found the tests that were missing. Reading the tests, all of which passed, had not."
 findings:
   - reviewer: spec
     category: security
@@ -240,4 +252,28 @@ findings:
     summary: "Unused account field in the test Game, and a re-export that gives two helpers two homes"
     evidence: "No test read Game.account"
     fix: "Both are gone"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/WishForm.tsx:22
+    summary: "Trying again after a lost answer adds the wish twice, if the form was first sent and refused before the page's scripts loaded"
+    evidence: "Reproduced: the refused page comes with a new id for the wish, which the next failure put in the form in place of the one already sent"
+    fix: "The id is taken from the form that was sent. A test follows the same steps; it stored the wish twice before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/ChoiceForm.tsx:35
+    summary: "No test fails if someone added and suggested while choosing shows unmarked after a refused save"
+    evidence: "The committed code was right; with the condition loosened, 82 tests passed"
+    fix: "A new test does it, and fails with the condition loosened"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/server/exclusions.ts:35
+    summary: "No test fails if a suggestion is listed while its second person, the organizer, doesn't play"
+    evidence: "The committed code was right; with b.plays removed, 82 tests passed"
+    fix: "the-organizer-stops-playing also suggests a pair with Ana second, and fails without b.plays"
     status: fixed

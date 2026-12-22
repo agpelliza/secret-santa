@@ -69,6 +69,26 @@ test("[profiles/failures-with-a-profile#the-answer-is-lost-while-adding-a-wish]"
   expect((await written(juan.member)).wishes).toEqual([{ title: "Un libro", detail: "Usado" }]);
 });
 
+test("[profiles/failures-with-a-profile#the-answer-is-lost-while-adding-a-wish] after a refusal without scripts", async ({ page }) => {
+  const { juan } = await anasGame(await account());
+  await join(page, juan.path);
+  // The scripts haven't loaded yet, so the browser sends the form itself.
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await typeWish(page, homeOf(juan), "");
+  await page.unroute("**/_next/static/**/*.js*");
+  await save(page);
+  await expect(page.getByText("Escribí qué te gustaría.")).toBeVisible();
+  await expect(page.getByLabel(TITLE)).toBeFocused();
+  await page.getByLabel(TITLE).fill("Un libro");
+  await dropAnswers(page, true);
+  await save(page);
+  await oops(page);
+  await back(page);
+  await save(page);
+  await saved(page, "Guardamos tu deseo.");
+  expect((await written(juan.member)).wishes).toEqual([{ title: "Un libro", detail: null }]);
+});
+
 test("[profiles/failures-with-a-profile#pressing-save-twice]", async ({ page }) => {
   const { juan } = await anasGame(await account());
   await join(page, juan.path);

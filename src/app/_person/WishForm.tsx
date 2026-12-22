@@ -19,7 +19,7 @@ export function WishForm({ home, id, saved }: { home: string; id: string; saved?
   const { state, pending, sent, form: sending } = useFormAction<WishState>(
     writeWish,
     { id, typed: { title: saved?.title ?? "", detail: saved?.detail ?? "" }, errors: {}, notice: null },
-    (form) => ({ id, typed: { title: textIn(form, "title"), detail: textIn(form, "detail") }, errors: {}, notice: "failed" }),
+    (form) => ({ id: textIn(form, "wish"), typed: { title: textIn(form, "title"), detail: textIn(form, "detail") }, errors: {}, notice: "failed" }),
   );
   const form = useFocusOnError(state);
   const { errors, typed, notice } = state;

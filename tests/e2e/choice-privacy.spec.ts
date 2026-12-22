@@ -237,8 +237,9 @@ test("[exclusions/exclusions-follow-the-people#the-organizer-stops-playing]", as
   await choose(his.page, his.home, ["Ana"]);
   await choose(page, home, ["Pedro"]);
   await suggested(id, "Ana", "Vale");
+  await suggested(id, "Pedro", "Ana");
   await openSuggestions(page, id);
-  await expect(pairs(page)).toHaveText(["Ana (vos) y Vale"]);
+  await expect(pairs(page)).toHaveText(["Ana (vos) y Vale", "Pedro y Ana (vos)"]);
   await setPlays(id, false);
   await expectChoice(his.page, his.home, ["Vale", "Pedro"]);
   await save(his.page);
@@ -253,9 +254,9 @@ test("[exclusions/exclusions-follow-the-people#the-organizer-stops-playing]", as
   await open(page, `${home}/choice`, "Navidad en familia");
   await setPlays(id, true);
   await expectChoice(his.page, his.home, ["Ana*", "Vale", "Pedro"]);
-  await expectChoice(page, home, ["Juan", "Vale (Lo sugeriste vos)", "Pedro*"]);
+  await expectChoice(page, home, ["Juan", "Vale (Lo sugeriste vos)", "Pedro* (Lo sugeriste vos)"]);
   await openSuggestions(page, id);
-  await expect(pairs(page)).toHaveText(["Ana (vos) y Vale"]);
+  await expect(pairs(page)).toHaveText(["Ana (vos) y Vale", "Pedro y Ana (vos)"]);
   await Promise.all([his.done(), hers.done()]);
 });
 

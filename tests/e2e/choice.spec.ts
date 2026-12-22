@@ -90,6 +90,18 @@ test("[exclusions/choose-who-not-to-be-drawn-with#suggested-while-choosing]", as
   await expectChoice(page, homeOf(juan), ["Ana", "Vale", "Pedro*", "Luz* (Lo sugirió Ana)"]);
 });
 
+test("[exclusions/choose-who-not-to-be-drawn-with#suggested-while-choosing] and refused", async ({ page }) => {
+  const { id, juan } = await anasGame(await account());
+  await join(page, juan.path);
+  await openChoice(page, homeOf(juan));
+  await mark(page, ["Ana", "Vale"]);
+  await add(id, "Luz");
+  await suggested(id, "Juan", "Luz");
+  await save(page);
+  await expect(page.locator("main").getByRole("alert")).toHaveText(LEAVE_ONE);
+  expect(await listed(page)).toEqual(["Ana*", "Vale*", "Luz* (Lo sugirió Ana)"]);
+});
+
 test("[exclusions/choose-who-not-to-be-drawn-with#taken-back-after-choosing]", async ({ page, context, browser }) => {
   const { accountId } = await signedInDevice(context);
   const { id, juan, vale } = await anasGame(accountId, WITH_PEDRO);
