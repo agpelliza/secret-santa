@@ -1,0 +1,24 @@
+// Server secrets. Read only here, by server code; none has a NEXT_PUBLIC_ name, so
+// Next.js never puts them in browser code. Locally tests/support/env.mjs writes them;
+// in production the deployment chore sets them in Vercel.
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set`);
+  return value;
+}
+
+export const databaseUrl = () => required("DATABASE_URL");
+export const supabaseUrl = () => required("SUPABASE_URL").replace(/\/+$/, "");
+export const supabaseSecretKey = () => required("SUPABASE_SECRET_KEY");
+
+/** The key for keyed hashes, or null when it is missing or shorter than 32 bytes. */
+export function limitsKey(): Buffer | null {
+  const value = process.env.LIMITS_KEY;
+  if (!value) return null;
+  const key = Buffer.from(value, "base64url");
+  return key.length >= 32 ? key : null;
+}
+
+/** Whether to read the client's address from x-real-ip (set on Vercel and in tests). */
+export const trustProxyHeaders = () => process.env.TRUST_PROXY_HEADERS === "1";

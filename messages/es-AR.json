@@ -1,6 +1,72 @@
 {
   "app": {
-    "name": "Amigo invisible",
-    "comingSoon": "Estamos preparando todo. Muy pronto vas a poder armar tu amigo invisible acá."
+    "name": "Amigo invisible"
+  },
+  "home": {
+    "tagline": "Organizá tu amigo invisible sin papelitos.",
+    "lede": "Cada uno ve solo a quién le regala. Ni el que organiza lo sabe.",
+    "signIn": "Ingresar",
+    "noPasswords": "Sin contraseñas: te mandamos un código por email."
+  },
+  "signIn": {
+    "title": "Ingresar",
+    "back": "Volver",
+    "emailHeading": "¿Cuál es tu email?",
+    "emailLede": "Te mandamos un código para entrar. No hace falta contraseña.",
+    "emailLabel": "Email",
+    "send": "Mandame el código",
+    "incomplete": "Escribí un email completo, como ana@ejemplo.com.",
+    "cantSend": "No pudimos mandar el código. Probá de nuevo en unos minutos.",
+    "codeHeading": "Escribí el código que te mandamos",
+    "codeLede": "Lo mandamos a <b>{email}</b>. Vence en 10 minutos. Si no llega en unos minutos, revisá el correo no deseado o pedí otro código más tarde.",
+    "codeLabel": "Código de 6 números",
+    "enter": "Entrar",
+    "wrong": "Ese código no es correcto. {left, plural, one {Te queda # intento.} other {Te quedan # intentos.}}",
+    "late": "Pasó mucho tiempo. Escribí tu email de nuevo.",
+    "cantCheck": "No pudimos revisar el código. Probá de nuevo en unos minutos.",
+    "another": "Mandame otro código",
+    "otherEmail": "Usar otro email",
+    "resent": "Te mandamos otro código. Usá el último que te llegue.",
+    "usedUp": "Probaste demasiadas veces con este código. Pedí uno nuevo.",
+    "expired": "Este código venció. Pedí uno nuevo.",
+    "notSix": "El código tiene 6 números.",
+    "tooSoon": "Esperá un minuto para pedir otro código.",
+    "emailHour": "Ya pediste varios códigos. Probá de nuevo en una hora.",
+    "network": "Hubo muchos intentos desde esta conexión. Probá de nuevo en una hora.",
+    "daily": "Hoy se mandaron muchos códigos. Probá de nuevo más tarde.",
+    "unsure": "No sabemos si el código salió. Si no te llega en unos minutos, pedí otro.",
+    "sending": "Mandando…",
+    "checking": "Revisando…",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "acceptedFailed": "Algo salió mal. Pedí un código nuevo."
+  },
+  "games": {
+    "title": "Mis juegos",
+    "account": "Mi cuenta",
+    "empty": "Todavía no tenés juegos.",
+    "emptyLede": "Cuando organices o te sumes a un juego, va a aparecer acá."
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "back": "Volver",
+    "email": "Email",
+    "signOut": "Cerrar sesión",
+    "signOutEverywhere": "Cerrar sesión en todos los dispositivos",
+    "confirmTitle": "¿Cerrar sesión en todos tus dispositivos?",
+    "confirmDescription": "Vas a tener que pedir un código para volver a entrar en cada uno, también en este.",
+    "confirm": "Cerrar en todos",
+    "cancel": "Cancelar",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "signingOut": "Cerrando sesión…"
+  },
+  "error": {
+    "heading": "Algo salió mal",
+    "body": "Probá de nuevo en unos minutos.",
+    "retry": "Reintentar"
+  },
+  "notFound": {
+    "heading": "No encontramos esta página",
+    "body": "Puede que el link esté incompleto.",
+    "home": "Ir al inicio"
   }
 }
