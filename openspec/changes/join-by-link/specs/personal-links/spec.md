@@ -7,13 +7,14 @@ keeps each link to the one device where the person confirms who they are.
 
 ### Requirement: Confirm who you are
 Opening an unused link SHALL ask "¿Sos Juan?", with the person's name, and say who invited
-them and to which game. It SHALL offer "Sí, soy yo" and "No soy yo". It SHALL show nothing
+them and to which game, and that the link will work only on this device. It SHALL offer
+"Sí, soy yo" and "No soy yo". It SHALL show nothing
 else about the game or its people. Opening the page SHALL change nothing, however many
 times and by whomever it is opened. "Sí, soy yo" SHALL tie the link to that device and
 open the participant's page, whose address SHALL NOT contain the link. "No soy yo" SHALL
 change nothing, and say whose link it is and to ask the organizer, by name, for one's own.
-On a device signed in to the account that organizes the game, the link SHALL NOT offer
-"Sí, soy yo": it SHALL say that the link is for that person and offer the way back to the
+On a device signed in to the account that organizes the game, unless that device already
+holds the link, a link SHALL NOT offer "Sí, soy yo", used or not: it SHALL say that the link is for that person and offer the way back to the
 game.
 
 #### Scenario: Yes, it's me
@@ -22,7 +23,7 @@ game.
 
 #### Scenario: What an unused link shows
 - **WHEN** a device opens Juan's unused link to Ana's game "Navidad en familia", which also has Vale in it
-- **THEN** the main heading is "¿Sos Juan?", the page says "Ana te invitó a jugar al amigo invisible en «Navidad en familia».", and Vale's name, the date and the budget are nowhere in what the server sent
+- **THEN** the main heading is "¿Sos Juan?", the page says "Ana te invitó a jugar al amigo invisible en «Navidad en familia»." and "Tu link va a funcionar solo en este dispositivo. Entrá desde el que usás siempre.", and Vale's name, the date and the budget are nowhere in what the server sent
 
 #### Scenario: A message app opens the link for a preview
 - **WHEN** a message app's server opens Juan's link to build a preview, and Juan then opens it
@@ -30,11 +31,11 @@ game.
 
 #### Scenario: This isn't me
 - **WHEN** a person opens Juan's link and taps "No soy yo"
-- **THEN** the app shows "Este link es de Juan. Pedile el tuyo a Ana.", with a way back to the question, and Juan can still use his link
+- **THEN** the main heading is "Este link es de Juan", the page says "Pedile el tuyo a Ana.", "Volver" goes back to the question, and Juan can still use his link
 
 #### Scenario: The organizer opens a person's link
 - **WHEN** Ana, signed in on her device, opens the link she made for Juan
-- **THEN** the page says "Este link es para Juan. Si lo usás vos, no le va a servir.", offers "Volver al juego" and not "Sí, soy yo", and Juan can still use his link
+- **THEN** the main heading is "Este link es para Juan", the page says "Si lo usás vos, no le va a servir.", offers "Volver al juego" and not "Sí, soy yo", and Juan can still use his link
 
 #### Scenario: The organizer sends the confirmation directly
 - **WHEN** a device signed in as Ana sends the request to confirm as Juan without the page's button
@@ -72,14 +73,18 @@ or out of an account SHALL NOT affect the links a device holds.
 
 ### Requirement: A new link replaces the old one
 The organizer SHALL be able to make a new link for anyone whose link was sent or used.
-Before it is made, the app SHALL say that the old link stops working and that a device
-already in is disconnected. The old link SHALL then stop working, its device SHALL lose
+The person's options SHALL say, beside the button, that the old link stops working and, if
+the person joined, that the device they used is disconnected. The old link SHALL then stop working, its device SHALL lose
 access to the person's page at once, and the person SHALL go back to "Falta mandarle el
 link". Everything else about the person SHALL stay.
 
 #### Scenario: Somebody else used the link
 - **WHEN** another device confirmed Juan's link, and Ana makes a new link for him and sends it
 - **THEN** the other device can no longer open Juan's page, and Juan confirms with the new link on his
+
+#### Scenario: Making a new link
+- **WHEN** Pedro has joined, and Ana opens his options and taps "Hacer un link nuevo"
+- **THEN** his row says "Falta mandarle el link" and "Hicimos un link nuevo para Pedro. Mandáselo.", and has "Mandar link" again
 
 #### Scenario: Sent to the wrong chat
 - **WHEN** Ana sent Juan's link to the wrong person, nobody confirmed it, and she makes a new one
@@ -140,7 +145,7 @@ SHALL still be able to confirm there.
 
 #### Scenario: Opened inside Instagram
 - **WHEN** Juan opens his link in Instagram's own browser
-- **THEN** the page also says "Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.", with "Copiar link", and "Sí, soy yo" still works
+- **THEN** the page also says "Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.", with "Copiar link", which copies it and says "Copiamos el link. Pegalo en Chrome o Safari.", and "Sí, soy yo" still works
 
 #### Scenario: Opened in a phone's browser
 - **WHEN** Juan opens his link in Chrome or Safari
@@ -162,7 +167,9 @@ address. The app's logs SHALL NOT contain a link or a person's name.
 When the app fails while someone confirms, it SHALL leave the link as it was and show
 "Algo salió mal. Probá de nuevo en unos minutos." with the question still there. When a
 link or a participant's page can't be opened, the app SHALL show its error page, with a way
-to try again. Once the page has loaded, "Sí, soy yo" SHALL show that it is working.
+to try again. Once the page has loaded, "Sí, soy yo" SHALL show that it is working. A link
+SHALL NOT be used up by a device that didn't get in: confirming again from the same device
+SHALL open the page, and a browser that keeps no cookies SHALL leave the link unused.
 
 #### Scenario: Confirming fails
 - **WHEN** the app's database fails while Juan taps "Sí, soy yo"
@@ -175,3 +182,11 @@ to try again. Once the page has loaded, "Sí, soy yo" SHALL show that it is work
 #### Scenario: Tapping yes twice
 - **WHEN** Juan taps "Sí, soy yo" twice quickly
 - **THEN** the button shows "Entrando…", and his page opens
+
+#### Scenario: The answer is lost on the way
+- **WHEN** Juan taps "Sí, soy yo", the connection drops before the answer arrives, and he opens the link again on the same device
+- **THEN** his page opens
+
+#### Scenario: A browser that keeps no cookies
+- **WHEN** Juan taps "Sí, soy yo" in a browser that blocks cookies
+- **THEN** the page shows "Algo salió mal. Probá de nuevo en unos minutos.", and the link still works on another device

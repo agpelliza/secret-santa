@@ -1,0 +1,7 @@
+evidence:
+  - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in a transaction that was rolled back (2026-12-22)
+    result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing
+  - what: Opened every state of the prototype at 375 and 320 px wide, and shared a link, made a new one, cancelled and removed someone with the keyboard and the mouse
+    result: 34 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+learning: []
+findings: []
