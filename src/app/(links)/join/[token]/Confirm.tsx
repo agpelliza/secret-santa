@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/components/Button";
+import { CopyField } from "@/components/CopyField";
 import { Art } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -57,12 +58,7 @@ function OpenOutside() {
         {t("copyLink")}
       </button>
       <p role="status">{copied ? t("copied") : null}</p>
-      {copied === false ? (
-        <div className="field">
-          <label htmlFor="link">{t("copyByHand")}</label>
-          <textarea id="link" className="copy" readOnly value={link} onFocus={(event) => event.target.select()} />
-        </div>
-      ) : null}
+      {copied === false ? <CopyField id="link" label={t("copyByHand")} text={link} /> : null}
     </div>
   );
 }

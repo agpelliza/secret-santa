@@ -2,7 +2,7 @@ import { devices } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { account, db, dropCookie, SESSION_COOKIE, signedInDevice } from "../support/e2e";
 import { heading, inDays, inWords } from "../support/games";
-import { anasGame, DEAD, join, linkOf, otherDevice, yes } from "../support/links";
+import { anasGame, DEAD, INSTAGRAM, join, linkOf, otherDevice, replaceLink, yes } from "../support/links";
 
 const LOST = "Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.";
 
@@ -51,8 +51,11 @@ test("[personal-links/confirm-who-you-are#this-isn-t-me]", async ({ page }) => {
   await page.getByRole("link", { name: "No soy yo" }).click({ timeout: 5000 });
   await expect(heading(page)).toHaveText("Este link es de Juan");
   await expect(page.getByText("Pedile el tuyo a Ana.")).toBeVisible();
+  // What was tapped is gone, so focus starts again from the new screen's heading.
+  await expect(heading(page)).toBeFocused();
   await page.getByRole("link", { name: "Volver" }).click();
   await expect(heading(page)).toHaveText("¿Sos Juan?");
+  await expect(heading(page)).toBeFocused();
   expect((await linkOf(id, "Juan")).used).toBe(false);
   await join(page, juan.path);
 });
@@ -127,12 +130,11 @@ test("[personal-links/links-that-don-t-work#replaced-removed-or-made-up] cut or 
 });
 
 test.describe("links opened inside another app", () => {
-  const instagram = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 385.0.0.26.84 (iPhone15,2; iOS 18_5; es_AR)";
   const advice = "Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.";
 
   test("[personal-links/links-opened-inside-another-app#opened-inside-instagram]", async ({ browser, baseURL }) => {
     const { juan } = await anasGame(await account());
-    const { context, page } = await otherDevice(browser, { userAgent: instagram, permissions: ["clipboard-read", "clipboard-write"] });
+    const { context, page } = await otherDevice(browser, { userAgent: INSTAGRAM, permissions: ["clipboard-read", "clipboard-write"] });
     await page.goto(juan.path);
     await expect(page.getByText(advice)).toBeVisible();
     await page.getByRole("button", { name: "Copiar link" }).click();
@@ -145,7 +147,7 @@ test.describe("links opened inside another app", () => {
 
   test("[personal-links/links-opened-inside-another-app#the-link-can-t-be-copied]", async ({ browser, baseURL }) => {
     const { juan } = await anasGame(await account());
-    const { context, page } = await otherDevice(browser, { userAgent: instagram });
+    const { context, page } = await otherDevice(browser, { userAgent: INSTAGRAM });
     await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
     await page.goto(juan.path);
     await expect(page.getByText(advice)).toBeVisible();
@@ -178,4 +180,36 @@ test("nothing about a device is stored but a hash", async ({ page, context }) =>
   expect(row!.all).not.toContain(Buffer.from(secret).toString("hex"));
   expect(row!.all).not.toContain(Buffer.from(secret, "base64url").toString("hex"));
   expect(row!.all).not.toContain(juan.path.slice("/join/".length));
+});
+
+test("[personal-links/links-that-don-t-work#replaced-removed-or-made-up] before the scripts load", async ({ browser }) => {
+  const { id, juan, vale } = await anasGame(await account());
+  const { context, page } = await otherDevice(browser, { javaScriptEnabled: false });
+  await join(page, vale.path);
+  const valesPage = page.url();
+  await page.goto(juan.path);
+  await expect(heading(page)).toHaveText("¿Sos Juan?");
+  // Replaced while the question was on the screen.
+  await replaceLink(id, "Juan");
+  await replaceLink(id, "Vale");
+  await yes(page).click();
+  await expect(heading(page)).toHaveText(DEAD);
+  for (const path of [juan.path, vale.path, valesPage, "/join/inventado", "/join"]) {
+    expect((await page.goto(path))!.status(), path).toBe(404);
+    await expect(heading(page), path).toHaveText(DEAD);
+    await expect(page.getByText("Puede que esté incompleto o que haya uno más nuevo."), path).toBeVisible();
+  }
+  await context.close();
+});
+
+test("a link replaced while its question is open says so, on a page loaded afresh", async ({ page }) => {
+  const { id, juan } = await anasGame(await account());
+  await page.goto(juan.path);
+  await expect(heading(page)).toHaveText("¿Sos Juan?");
+  await replaceLink(id, "Juan");
+  await page.evaluate(() => Object.assign(window, { before: true }));
+  await yes(page).click();
+  await expect(heading(page)).toHaveText(DEAD);
+  // Loaded in full, so the browser and a screen reader start from the top, as on any page.
+  expect(await page.evaluate(() => "before" in window)).toBe(false);
 });

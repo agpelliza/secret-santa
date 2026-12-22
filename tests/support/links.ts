@@ -7,6 +7,8 @@ import { expect } from "@playwright/test";
 import { db } from "./e2e";
 import { gameOf, heading } from "./games";
 
+/** The name Instagram's own browser gives itself on an iPhone. */
+export const INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 385.0.0.26.84 (iPhone15,2; iOS 18_5; es_AR)";
 export const DEVICE_COOKIE = "__Host-device";
 export const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.";
 export const DEAD = "Este link no funciona";
@@ -59,6 +61,12 @@ export async function anasGame(accountId: string, details: Parameters<typeof gam
   const id = await gameOf(accountId, { people: ["Juan", "Vale"], ...details });
   return { id, juan: await linkOf(id, "Juan"), vale: await linkOf(id, "Vale") };
 }
+
+/** The right to call one of the functions links go through, to take away and give back. */
+const calling = (name: string) => ({ take: `revoke execute on function app.${name} from app`, back: `grant execute on function app.${name} to app` });
+export const using = calling("use_link(uuid, bytea, uuid)");
+export const opening = calling("open_link(uuid, bytea, uuid)");
+export const seeing = calling("participant_game(uuid, bytea)");
 
 /** Runs something while `app` lacks a right, as if the database failed at that point. */
 export async function without(right: { take: string; back: string }, run: () => Promise<void>) {

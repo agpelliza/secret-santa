@@ -54,6 +54,7 @@ test("[personal-links/one-device-per-link#two-devices-confirm-at-the-same-time]"
   }
   await Promise.all(both.map(({ page }) => yes(page).click()));
   for (const { page } of both) await expect(heading(page)).toHaveText(/^(Navidad en familia|Este link ya se usó en otro dispositivo)$/);
+  for (const { page } of both) await expect(heading(page)).toBeFocused();
   const titles = await Promise.all(both.map(({ page }) => heading(page).innerText()));
   expect(titles.sort()).toEqual([USED, "Navidad en familia"]);
   await Promise.all(both.map(({ context }) => context.close()));

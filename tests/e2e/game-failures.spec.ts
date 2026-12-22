@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { signedInDevice } from "../support/e2e";
-import { fillNewGame, gameOf, heading, inDays, open, options, people, removeSomeone, slowly, storedGames, storedNames } from "../support/games";
+import { fillNewGame, gameOf, heading, inDays, open, options, people, removeSomeone, slowly, storedGames, storedNames, submitTwice } from "../support/games";
 import { OOPS, without } from "../support/links";
 
 /** Rights to take away from `app`, as if the database failed at that point, and how to give each back. */
@@ -201,5 +201,13 @@ test("[games/failures-with-a-game#the-connection-drops-while-creating]", async (
   await expect(page.getByLabel("Desde")).toHaveValue("15.000");
   await expect(page.getByLabel("Yo también participo")).not.toBeChecked();
   // This time it had been created, as the message warns.
+  expect(await storedGames(accountId)).toHaveLength(1);
+});
+
+test("[games/failures-with-a-game#pressing-create-twice] at the same moment", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  await fillNewGame(page, {});
+  await submitTwice(page);
+  await expect(heading(page)).toHaveText("Navidad en familia");
   expect(await storedGames(accountId)).toHaveLength(1);
 });

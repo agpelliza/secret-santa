@@ -17,6 +17,8 @@ learning:
   - The first full run of the gate found a test that failed 8 times out of 12. The app renews cookies on every page load, so a page still loading put back a cookie the test had just cleared. Tests now sign out on the server, or stop the pages that load on their own.
   - A test whose setup fails is skipped, not failed, so it proves nothing on main's code. Setup that needs the change belongs inside the test.
   - Breaking a protection on purpose proves something only if the break is a hole someone could use. Passing an empty account instead of checking the session changed nothing, so the tests passed; trusting whoever opened the page made them fail.
+  - "Next answers notFound() inside a page with an empty page that the browser fills in, so its text isn't there without scripts. A page can't choose its own status either; the proxy can. Tests that wait for the finished page can't see this: turning scripts off can."
+  - A double tap in a test isn't two submits at once, since the button changes between them. Only two submits in the same instant show whether the guard is there.
 findings:
   - reviewer: spec
     category: spec
@@ -193,4 +195,68 @@ findings:
     summary: "The error page of the participant's page, and that a message shown by hand counts as sent, have no scenario"
     evidence: "Only the link's error page had one"
     fix: "Both added to their scenarios and task 6.2"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/(links)/join/[token]/page.tsx:18"
+    summary: "\"Este link no funciona\" is a blank page until the page's scripts run, or for good if they don't"
+    evidence: "With scripts off, a replaced link answered 404 with no text, also after tapping \"Sí, soy yo\". notFound() inside a page makes Next send an empty page that the browser fills in"
+    fix: "Links and pages that do not work redirect to /join, an ordinary page the proxy marks 404. Tested with scripts off: replaced, removed, made up, a participant's page, and one replaced while its question was open"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/components/FocusHeading.tsx:14"
+    summary: "Focus is lost in five screen changes, because what was used disappears"
+    evidence: "document.activeElement was the body after \"No soy yo\", \"Volver\", \"Sí, soy yo\" when another device was first or the link was replaced, and \"Mandar link\" to someone who just joined"
+    fix: "A link's screens move focus to their heading, and \"Mandar link\" falls back to the person's options. A link replaced meanwhile now opens with a full page load, which starts from the top. All tested"
+    status: fixed
+  - reviewer: correctness-tests
+    category: tests
+    severity: blocking
+    location: "src/components/useFormAction.ts:21"
+    summary: "No test fails if the guard against sending a form twice is removed, and then one game becomes two"
+    evidence: "Without the guard, 39 tests passed, and two submits in the same instant stored two games"
+    fix: "Two tests submit twice in the same instant, for \"Crear juego\" and \"Sí, soy yo\". Both fail without the guard"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/People.tsx:80"
+    summary: "Sending, new links and removing pass values through hidden fields, though none works without scripts"
+    evidence: "Each handler prevents the submit and reads FormData that PersonFields wrote"
+    fix: "Kept: the approved design makes them forms, as every other change in the app is, and the access tests aim those fields at other games"
+    status: rejected
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "supabase/migrations/20261222000100_links.sql:51"
+    summary: "use_link takes two statements for what one update can answer"
+    evidence: "A single update gave the same answers in a throwaway Postgres"
+    fix: "Kept: the approved design says one update decides, and with two statements a repeated confirmation writes nothing"
+    status: rejected
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/components/MessageScreen.tsx:7"
+    summary: "MessageScreen repeats the layout of the not-found page"
+    evidence: "src/app/not-found.tsx has the same structure"
+    fix: "Kept: sharing it would change the illustration and text of a screen approved with C2"
+    status: rejected
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/(links)/join/[token]/Confirm.tsx:63"
+    summary: "The field to copy by hand is written twice"
+    evidence: "Confirm.tsx and People.tsx have the same label and read-only textarea"
+    fix: "One CopyField component"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/e2e/send-links.spec.ts:7"
+    summary: "Test helpers are copied between the new specs"
+    evidence: "row, the rights to take away and Instagram's name appeared in two files each"
+    fix: "Moved to tests/support"
     status: fixed

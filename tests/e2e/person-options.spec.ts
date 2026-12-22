@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
-import { heading, open, options, people, removeSomeone, storedNames } from "../support/games";
+import { heading, open, options, people, removeSomeone, row, storedNames } from "../support/games";
 import { anasGame, DEAD, join, linkOf, OOPS, otherDevice, replaceLink, without } from "../support/links";
 
-const row = (page: Page, name: string) => people(page).filter({ has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) });
 const newLink = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Hacer un link nuevo" });
 const dialog = (page: Page) => page.getByRole("dialog");
 const markSent = (linkId: string) => db()`update app.links set sent = true where id = ${linkId}::uuid`;

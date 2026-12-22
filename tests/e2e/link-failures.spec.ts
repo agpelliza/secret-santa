@@ -1,12 +1,7 @@
 import { expect, test } from "../support/test";
 import { account, SESSION_COOKIE, signedInDevice } from "../support/e2e";
-import { heading, open, options, people, signOutElsewhere, storedNames } from "../support/games";
-import { anasGame, DEVICE_COOKIE, join, linkOf, OOPS, otherDevice, without, yes } from "../support/links";
-
-const right = (name: string) => ({ take: `revoke execute on function app.${name} from app`, back: `grant execute on function app.${name} to app` });
-const using = right("use_link(uuid, bytea, uuid)");
-const opening = right("open_link(uuid, bytea, uuid)");
-const seeing = right("participant_game(uuid, bytea)");
+import { heading, open, options, people, signOutElsewhere, storedNames, submitTwice } from "../support/games";
+import { anasGame, DEVICE_COOKIE, join, linkOf, OOPS, opening, otherDevice, seeing, using, without, yes } from "../support/links";
 
 test("[personal-links/failures-with-a-link#confirming-fails]", async ({ page }) => {
   const { id, juan } = await anasGame(await account());
@@ -56,6 +51,17 @@ test("[personal-links/failures-with-a-link#tapping-yes-twice]", async ({ page })
   await expect(yes(page)).toHaveText("Entrando…");
   await expect(yes(page)).toHaveAttribute("aria-busy", "true");
   await yes(page).click({ force: true });
+  await expect(heading(page)).toHaveText("Navidad en familia");
+  expect(sent).toBe(1);
+});
+
+test("[personal-links/failures-with-a-link#tapping-yes-twice] at the same moment", async ({ page }) => {
+  const { juan } = await anasGame(await account());
+  let sent = 0;
+  page.on("request", (request) => { if (request.method() === "POST") sent++; });
+  await page.goto(juan.path);
+  await expect(heading(page)).toHaveText("¿Sos Juan?");
+  await submitTwice(page);
   await expect(heading(page)).toHaveText("Navidad en familia");
   expect(sent).toBe(1);
 });

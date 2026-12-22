@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
   const session = request.cookies.get(SESSION_COOKIE)?.value;
   const response = session && SIGNED_OUT_ONLY.has(path)
     ? NextResponse.redirect(new URL("/games", request.url))
-    : NextResponse.next();
+    : NextResponse.next(path === "/join" ? { status: 404 } : undefined);
   // Each visit restarts the cookie's 400 days, as session_account restarts the row's.
   if (session) response.cookies.set(SESSION_COOKIE, session, cookieOptions(SESSION_MAX_AGE));
   // A device gets its secret when it opens a link, before anyone confirms: if the answer to

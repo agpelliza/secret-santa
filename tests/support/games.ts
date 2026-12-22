@@ -60,6 +60,8 @@ export const signOutElsewhere = (accountId: string) => db()`delete from app.sess
 
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const people = (page: Page) => page.getByRole("listitem");
+/** One person's row in a game's list. */
+export const row = (page: Page, name: string) => people(page).filter({ has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) });
 
 /** Opens a person's options on a game's page. */
 export const options = (page: Page, name: string) => page.getByRole("button", { name: `Opciones de ${name}` }).click({ timeout: 5000 });
@@ -97,4 +99,11 @@ export async function expectError(page: Page, label: string, text: string) {
   const field = page.getByLabel(label);
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toHaveAccessibleDescription(new RegExp(text.replace(/[.?]/g, "\\$&")));
+}
+
+/** Sends the page's form twice in the same instant, before the page can show the first is on its way. */
+export async function submitTwice(page: Page) {
+  // The page's scripts are what hold the second one back.
+  await page.waitForLoadState("networkidle");
+  await page.locator("main form").evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
 }

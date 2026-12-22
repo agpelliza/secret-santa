@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { answerOr } from "@/components/answerOr";
+import { CopyField } from "@/components/CopyField";
 import { copyText } from "@/components/copyText";
 import { Notice } from "@/components/Notice";
 import type { Person as StoredPerson } from "@/server/games";
@@ -51,7 +52,9 @@ export function People({ game, people, notice, children }: Props) {
 
   // Focus follows what changed once it is on the page: its button may be new, or gone.
   useEffect(() => {
-    const next = focusNext.current && document.getElementById(focusNext.current);
+    if (!focusNext.current) return;
+    // Someone who joined meanwhile has no send button any more, only options.
+    const next = document.getElementById(focusNext.current) ?? document.getElementById(focusNext.current.replace("send-", "options-"));
     if (!next) return;
     focusNext.current = null;
     next.focus();
@@ -215,12 +218,7 @@ function RowNews({ news, name }: { news: News; name: string }) {
   return (
     <div className="news">
       {news.text ? <p className={news.tone} role={news.tone === "stop" ? "alert" : "status"}>{news.text}</p> : null}
-      {news.message ? (
-        <div className="field">
-          <label htmlFor="message">{t("copyByHand", { name })}</label>
-          <textarea id="message" className="copy" readOnly value={news.message} onFocus={(event) => event.target.select()} />
-        </div>
-      ) : null}
+      {news.message ? <CopyField id="message" label={t("copyByHand", { name })} text={news.message} /> : null}
     </div>
   );
 }

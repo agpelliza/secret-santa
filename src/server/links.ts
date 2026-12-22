@@ -5,6 +5,13 @@ import type { Game } from "./games";
 import { isId } from "./ids";
 import { linkId } from "./link-token";
 
+/**
+ * Where a link, or a participant's page, that doesn't work on this device leads: a link
+ * with no code. A page can't choose its status, and notFound() sends an empty page that
+ * the browser's scripts fill in, so the proxy marks this one address as not found.
+ */
+export const DEAD_LINK = "/join";
+
 export type OpenedLink =
   | { state: "unused"; name: string; organizer: string; game: string }
   | { state: "here"; member_id: string }

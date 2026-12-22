@@ -414,6 +414,7 @@ Still open:
 | T11 | Auth's `/verify` can be called directly, outside the app's limits (accepted for now, 2026-12-15) | Find a fix by design |
 | T12 | No manual VoiceOver pass yet: the maintainer deferred it on 2026-12-22 to reach a working MVP (C1–C5) first | One pass over the MVP's screens after C5, including C1's email step, code step and sign-out dialog |
 | T13 | Sending a link through a real phone's share menu hasn't been tried: nothing is deployed, and the tests use a stand-in | Try it on an iPhone and an Android phone at the first deployment, before real people use the app |
+| T14 | A game's address that isn't yours answers "No encontramos esta página" with an empty page until the browser's scripts run, because Next's `notFound()` works that way. Links avoid it by redirecting to `/join`, which the proxy marks as not found | Do the same for games, in a fix of its own. At the first deployment, check that `/join` answers 404 there too |
 
 ### T8: one repository or two (decided: one)
 

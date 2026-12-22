@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
-import { gameOf, heading, open, people } from "../support/games";
+import { gameOf, heading, open, people, row } from "../support/games";
 import { anasGame, join, linkOf, OOPS, otherDevice, replaceLink, without, yes } from "../support/links";
 
-const row = (page: Page, name: string) => people(page).filter({ has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) });
 const send = (page: Page, name: string) => page.getByRole("button", { name: `Mandar link a ${name}` });
 const progress = (page: Page) => page.locator("main .facts p").filter({ hasText: /entr(ó|aron)/ });
 
@@ -225,6 +224,7 @@ test("[participants/send-each-person-their-link#send-a-link-to-someone-who-just-
   await expect(row(page, "Juan")).toContainText("Ya entró");
   await expect(send(page, "Juan")).toHaveCount(0);
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Opciones de Juan" })).toBeFocused();
   await his.page.reload();
   await expect(heading(his.page)).toHaveText("Navidad en familia");
   await his.context.close();

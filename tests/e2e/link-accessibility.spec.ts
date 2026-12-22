@@ -3,12 +3,10 @@ import { expect, test } from "../support/test";
 import { inSpanish, misfits } from "../support/accessible";
 import { account, db, signedInDevice } from "../support/e2e";
 import { gameOf, heading, options, somePeople } from "../support/games";
-import { anasGame, DEAD, join, linkOf, OOPS, otherDevice, replaceLink, USED, without, yes } from "../support/links";
+import { anasGame, DEAD, INSTAGRAM, join, linkOf, OOPS, otherDevice, replaceLink, USED, using, without, yes } from "../support/links";
 
 const LONG = "Maximiliano Bartolomé Fernández Etchever";
 const WIDE = "W".repeat(40);
-const instagram = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 385.0.0.26.84";
-const using = { take: "revoke execute on function app.use_link(uuid, bytea, uuid) from app", back: "grant execute on function app.use_link(uuid, bytea, uuid) to app" };
 
 /** An accessible page that fits a 320 px wide phone, with every target large enough. */
 async function good(page: Page, title: string) {
@@ -22,7 +20,7 @@ async function good(page: Page, title: string) {
 test("every page a link opens is accessible and fits a small phone", async ({ browser }) => {
   const id = await gameOf(await account(), { name: "W".repeat(60), organizer: "M".repeat(40), min: 100, people: [WIDE, LONG] });
   const [wide, long] = [await linkOf(id, WIDE), await linkOf(id, LONG)];
-  const { context, page } = await otherDevice(browser, { userAgent: instagram });
+  const { context, page } = await otherDevice(browser, { userAgent: INSTAGRAM });
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await page.goto(wide.path);
   await page.getByRole("button", { name: "Copiar link" }).click();

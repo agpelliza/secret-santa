@@ -1,10 +1,10 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
 import { Notice } from "@/components/Notice";
 import { thisDevice } from "@/server/device";
-import { participantGame } from "@/server/links";
+import { DEAD_LINK, participantGame } from "@/server/links";
 
 type Props = { params: Promise<{ member: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -12,7 +12,7 @@ type Props = { params: Promise<{ member: string }>; searchParams: Promise<Record
 export default async function PlayPage({ params, searchParams }: Props) {
   const { member } = await params;
   const game = await participantGame(member, await thisDevice());
-  if (!game) notFound();
+  if (!game) redirect(DEAD_LINK);
   const t = await getTranslations("play");
   const tGame = await getTranslations("game");
   const organizer = game.people.find((person) => person.organizer)!;
