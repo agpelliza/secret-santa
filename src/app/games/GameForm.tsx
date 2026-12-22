@@ -1,0 +1,67 @@
+"use client";
+
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { Notice } from "@/components/Notice";
+import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
+import { TextField } from "@/components/TextField";
+import { useFocusOnError } from "@/components/useFocusOnError";
+import type { FieldErrors, Typed } from "@/domain/game-form";
+import type { GameFormState } from "./actions";
+
+/** The gameForm message for each problem a field can have. */
+const errorKey = {
+  name: { missing: "nameMissing", long: "nameLong" },
+  you: { missing: "youMissing", long: "youLong", repeated: "repeated" },
+  date: { range: "dateRange" },
+  budget: { amount: "budgetAmount", order: "budgetOrder" },
+} as const satisfies { [Field in keyof FieldErrors]-?: Record<NonNullable<FieldErrors[Field]>, string> };
+
+type Props = {
+  action: (previous: GameFormState, form: FormData) => Promise<GameFormState>;
+  typed: Typed;
+  dates: { min: string; max: string };
+  submit: { label: string; pending: string };
+};
+
+/** The form that creates a game or edits its details. */
+export function GameForm({ action, typed, dates, submit }: Props) {
+  const t = useTranslations("gameForm");
+  const [state, send, pending] = useActionState(action, { typed, errors: {}, notice: null });
+  const once = useSubmitOnce(pending);
+  const form = useFocusOnError(state);
+  const { errors } = state;
+  const budgetError = errors.budget && t(errorKey.budget[errors.budget]);
+  const budget = {
+    inputMode: "numeric",
+    autoComplete: "off",
+    "aria-invalid": budgetError ? true : undefined,
+    "aria-describedby": budgetError ? "budget-err" : undefined,
+  } as const;
+  return (
+    <>
+      {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
+      <form id="game-form" className="form" ref={form} action={send} onSubmit={once} noValidate>
+        <TextField id="name" name="name" label={t("name")} autoComplete="off" defaultValue={state.typed.name}
+          error={errors.name && t(errorKey.name[errors.name])} />
+        <TextField id="you" name="you" label={t("you")} autoComplete="name" defaultValue={state.typed.you}
+          error={errors.you && t(errorKey.you[errors.you])} />
+        <TextField id="date" name="date" label={t("date")} type="date" min={dates.min} max={dates.max} defaultValue={state.typed.date}
+          error={errors.date && t(errorKey.date[errors.date])} />
+        <fieldset>
+          <legend>{t("budget")}</legend>
+          <div className="two">
+            <TextField id="from" name="from" label={t("from")} defaultValue={state.typed.from} {...budget} />
+            <TextField id="to" name="to" label={t("to")} defaultValue={state.typed.to} {...budget} />
+          </div>
+          {budgetError ? <p className="err" id="budget-err" role="alert">{budgetError}</p> : null}
+        </fieldset>
+        <label className="check">
+          <input type="checkbox" name="plays" defaultChecked={state.typed.plays} /> {t("plays")}
+        </label>
+      </form>
+      <div className="push" />
+      <SubmitButton form="game-form" pending={pending} pendingLabel={submit.pending}>{submit.label}</SubmitButton>
+    </>
+  );
+}

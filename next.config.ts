@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Pages that depend on who is asking are never cached.
-      ...["/sign-in", "/games", "/account"].map((source) => ({ source, headers: privatePage })),
+      ...["/sign-in", "/games/:path*", "/account"].map((source) => ({ source, headers: privatePage })),
     ];
   },
 };
