@@ -153,7 +153,7 @@ Meet WCAG 2.2 AA:
 | # | Question | Recommendation |
 |---|---|---|
 | U1 | The product's name. In Argentina the game is called *amigo invisible*, not Secret Santa. | Decided (2026-12-14, C1): **Amigo invisible**, the working name. The repository name stays. |
-| U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Yes. The tabs stay the same, and Home shows their organizer tasks. |
+| U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Decided (2026-12-22, C2): yes, chosen when creating the game. The tabs stay the same, and Home shows their organizer tasks. |
 | U3 | Phone push notifications? On iPhone they only work once the app is installed. | Not in v1; email covers it. Revisit after real use. |
 | U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
 | U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |
