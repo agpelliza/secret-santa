@@ -58,4 +58,4 @@
 - [x] 9.1 Run `harness check`, `harness test` and the code review, including the security reviewer; resolve blocking findings and record all findings in records/organizer-sign-in.yaml
 - [x] 9.2 Run the app against local Supabase, sign in, sign out, and walk the common error states by hand (the end-to-end tests cover the rest); record evidence in records/organizer-sign-in.yaml
 - [x] 9.3 Compare the main screens with the approved prototype at phone and desktop sizes; record the result (the VoiceOver pass is deferred until after the MVP, see T12 in docs/technical-design.md)
-- [ ] 9.4 Record what was learned, and archive the change with `openspec archive organizer-sign-in`
+- [x] 9.4 Record what was learned, and archive the change with `openspec archive organizer-sign-in`
