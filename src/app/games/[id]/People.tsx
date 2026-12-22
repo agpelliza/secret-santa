@@ -47,8 +47,6 @@ export function People({ game, people, notice, children }: Props) {
   const busy = useRef(false);
   const focusNext = useRef<string | null>(null);
   const playing = people.filter((person) => person.plays).length;
-  const others = people.filter((person) => person.link);
-  const joined = others.filter((person) => person.link!.used).length;
 
   // Focus follows what changed once it is on the page: its button may be new, or gone.
   useEffect(() => {
@@ -147,7 +145,7 @@ export function People({ game, people, notice, children }: Props) {
       <div className="facts">
         <h2 className="big" id="playing" tabIndex={-1}>{t("playing", { count: playing })}</h2>
         {playing < NEEDED ? <p className="muted">{t("needed", { needed: NEEDED })}</p> : null}
-        {others.length ? <p className="muted">{joined === 0 ? t("joinedNone") : joined === others.length ? t("joinedAll") : t("joinedSome", { joined, count: others.length })}</p> : null}
+        <Joined links={people.flatMap((person) => person.link ?? [])} />
       </div>
       <ul className="people">
         {people.map((person) => (
@@ -186,6 +184,14 @@ export function People({ game, people, notice, children }: Props) {
     if (organizer) return plays ? t("organizesAndPlays") : t("organizesOnly");
     return link?.used ? t("linkUsed") : link?.sent ? t("linkSent") : t("linkUnsent");
   }
+}
+
+/** How many of the invited have joined, if anyone was invited. */
+function Joined({ links }: { links: NonNullable<Person["link"]>[] }) {
+  const t = useTranslations("game");
+  const joined = links.filter((link) => link.used).length;
+  if (!links.length) return null;
+  return <p className="muted">{joined === 0 ? t("joinedNone") : joined === links.length ? t("joinedAll") : t("joinedSome", { joined, count: links.length })}</p>;
 }
 
 /** Hands a message over: to the share menu, else to the clipboard, else to the page. */

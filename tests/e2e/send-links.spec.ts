@@ -224,6 +224,8 @@ test("[participants/send-each-person-their-link#send-a-link-to-someone-who-just-
   await expect(row(page, "Juan")).toContainText("Ya entró");
   await expect(send(page, "Juan")).toHaveCount(0);
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  // Once Juan is in, that his link was sent is no news.
+  await expect(row(page, "Juan").getByRole("status")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Opciones de Juan" })).toBeFocused();
   await his.page.reload();
   await expect(heading(his.page)).toHaveText("Navidad en familia");

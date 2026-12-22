@@ -79,6 +79,7 @@ for (const right of [membersDelete, signingIn]) {
       await removeSomeone(page, "Juan");
       await oops(page);
       await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Opciones de Juan" })).toBeFocused();
     });
     await expect(page.getByRole("status")).toHaveCount(0);
     await expect(people(page).locator("b")).toHaveText(["Ana (vos)", "Juan"]);

@@ -214,6 +214,7 @@ test("[games/failures-with-a-game#making-a-new-link-fails]", async ({ page, cont
       // The answer closes the options; the notice may still be the round before's.
       await expect(dialog(page)).toBeHidden();
       await expect(page.locator("main").getByRole("alert")).toHaveText(OOPS);
+      await expect(page.getByRole("button", { name: "Opciones de Juan" })).toBeFocused();
     });
     await his.page.goto(juan.path);
     await expect(heading(his.page)).toHaveText("Navidad en familia");

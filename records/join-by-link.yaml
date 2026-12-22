@@ -13,12 +13,15 @@ evidence:
     result: "Sent Juan's and Vale's links; Juan confirmed, closed and came back; a third browser was told the link was used and to ask Ana. A new link cut his browser off, the old link stopped working and the new one let him in. Vale's link stopped working once she was removed. Ana was told whose link she had opened, and Instagram's browser got the advice. The database held only ids and hashes: neither the link's code nor the device's secret, in any form"
   - what: Compared 16 screens with the approved prototype side by side, at 375 and 1280 px wide (2026-12-22)
     result: They match, apart from the sample data and the illustrations, which are still placeholders
+  - what: Code review, two rounds with the security reviewer in both (2026-12-22)
+    result: "15 findings, 8 of them blocking: 12 fixed and 3 suggestions rejected with a reason. The security reviewer found nothing in either round. The second round's fixes were not reviewed again, since two rounds were the agreed maximum. In the second round the security reviewer ran its setup in the project's folder by mistake, which replaced .env.local and .next, both made by scripts; no tracked file, commit or local database data changed, its checks ran in its own copy, and .env.local was made again"
 learning:
   - The first full run of the gate found a test that failed 8 times out of 12. The app renews cookies on every page load, so a page still loading put back a cookie the test had just cleared. Tests now sign out on the server, or stop the pages that load on their own.
   - A test whose setup fails is skipped, not failed, so it proves nothing on main's code. Setup that needs the change belongs inside the test.
   - Breaking a protection on purpose proves something only if the break is a hole someone could use. Passing an empty account instead of checking the session changed nothing, so the tests passed; trusting whoever opened the page made them fail.
   - "Next answers notFound() inside a page with an empty page that the browser fills in, so its text isn't there without scripts. A page can't choose its own status either; the proxy can. Tests that wait for the finished page can't see this: turning scripts off can."
   - A double tap in a test isn't two submits at once, since the button changes between them. Only two submits in the same instant show whether the guard is there.
+  - The browser tests run only the production build, so they can't see what breaks under npm run dev, where React mounts everything twice. Opening each new dialog once with npm run dev finds it.
 findings:
   - reviewer: spec
     category: spec
@@ -262,4 +265,60 @@ findings:
     summary: "Test helpers are copied between the new specs"
     evidence: "row, the rights to take away and Instagram's name appeared in two files each"
     fix: "Moved to tests/support"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/PersonOptions.tsx:28"
+    summary: "With npm run dev, a person's options close as soon as they open"
+    evidence: "React opens, closes and opens a component again in development, and the close event reached onClose. The browser tests only run the production build"
+    fix: "A close event is ignored while the dialog is open. Checked under next dev, before and after: open, make a new link, Escape, remove"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/PersonOptions.tsx:33"
+    summary: "When making a new link or removing someone fails, focus is lost"
+    evidence: "document.activeElement was the body with each right taken away, and with a dropped connection"
+    fix: "The dialog closes before it leaves the page, which gives focus back to the options button. Both failure tests check it"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/People.tsx:174"
+    summary: "No test fails if the rule that hides the \"sent\" news once the person joined is removed"
+    evidence: "29 tests passed without it"
+    fix: "The test checks that the row has no status. It fails without the rule"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/[id]/People.tsx:40"
+    summary: "People has 12 branches; the default limit is 10"
+    evidence: "Counted by the reviewer with a script. This project sets no limits and no gate measures them"
+    fix: "Who has joined is a component of its own"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/proxy.ts:10"
+    summary: "proxy() has 12 branches; the default limit is 10"
+    evidence: "Same count"
+    fix: "The device cookie has a function of its own"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/actions.ts:78"
+    summary: "markSent and newLink name their answer type by referring to themselves"
+    evidence: "Every other action uses a named type"
+    fix: "SentAnswer and NewLinkAnswer"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/server/links.ts:37"
+    summary: "ParticipantGame writes out the fields of Person again"
+    evidence: "The same four fields are in src/server/games.ts"
+    fix: "It uses Person without its link"
     status: fixed

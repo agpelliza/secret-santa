@@ -73,9 +73,11 @@ export async function remove(form: FormData): Promise<RemoveAnswer> {
   });
 }
 
+export type SentAnswer = { result: "sent" | OldLink | "failed" };
+
 /** Records that a link was sent. The link itself is out by now, whatever this answers. */
-export async function markSent(form: FormData): Promise<{ result: "sent" | OldLink | "failed" }> {
-  return changeAs<Awaited<ReturnType<typeof markSent>>>("marking a link as sent", { result: "failed" }, async (accountId) => {
+export async function markSent(form: FormData): Promise<SentAnswer> {
+  return changeAs<SentAnswer>("marking a link as sent", { result: "failed" }, async (accountId) => {
     const result = await recordSent(accountId, textIn(form, "game"), textIn(form, "person"), textIn(form, "link"));
     if (!result) notFound();
     revalidatePath("/games", "layout");
@@ -83,8 +85,10 @@ export async function markSent(form: FormData): Promise<{ result: "sent" | OldLi
   });
 }
 
-export async function newLink(form: FormData): Promise<{ result: "made" | OldLink | "failed" }> {
-  return changeAs<Awaited<ReturnType<typeof newLink>>>("making a new link", { result: "failed" }, async (accountId) => {
+export type NewLinkAnswer = { result: "made" | OldLink | "failed" };
+
+export async function newLink(form: FormData): Promise<NewLinkAnswer> {
+  return changeAs<NewLinkAnswer>("making a new link", { result: "failed" }, async (accountId) => {
     const seen = { id: textIn(form, "link"), used: textIn(form, "used") === "true" };
     const result = await replaceLink(accountId, textIn(form, "game"), textIn(form, "person"), seen);
     if (!result) notFound();

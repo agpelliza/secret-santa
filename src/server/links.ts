@@ -1,7 +1,7 @@
 // People's links, as the device that opens one sees them. A device isn't an account, so it
 // reads only what the database's functions answer it; see the migration.
 import { db } from "./db";
-import type { Game } from "./games";
+import type { Game, Person } from "./games";
 import { isId } from "./ids";
 import { linkId } from "./link-token";
 
@@ -34,7 +34,7 @@ export async function useLink(token: string, device: Buffer, accountId: string |
   return row!.member as string | null;
 }
 
-export type ParticipantGame = Omit<Game, "id" | "people"> & { people: { id: string; name: string; organizer: boolean; plays: boolean }[] };
+export type ParticipantGame = Omit<Game, "id" | "people"> & { people: Omit<Person, "link">[] };
 
 /** The game as a person in it sees it, or null if this device doesn't hold that person's link. */
 export async function participantGame(memberId: string, device: Buffer | null): Promise<ParticipantGame | null> {

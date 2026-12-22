@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { Person } from "./People";
@@ -25,16 +25,18 @@ export function PersonOptions({ person, standing, fields, running, onNewLink, on
   const t = useTranslations("game");
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  // A layout effect, so that it closes before it leaves the page: that gives focus back.
+  useLayoutEffect(() => {
     const opened = dialog.current!;
     opened.showModal();
     title.current!.focus();
-    // Closing before it leaves the page is what gives focus back.
     return () => opened.close();
   }, []);
   const pending = running !== null;
+  // In development React opens it, closes it and opens it again: that close is no news.
+  const closed = () => { if (!dialog.current?.open) onClose(); };
   return (
-    <dialog ref={dialog} className="dialog" aria-labelledby="options-title" onClose={onClose}>
+    <dialog ref={dialog} className="dialog" aria-labelledby="options-title" onClose={closed}>
       <h2 className="big wrap" id="options-title" tabIndex={-1} ref={title}>{person.name}</h2>
       <p className="muted">{standing}</p>
       <form className="choice" onSubmit={onNewLink}>
