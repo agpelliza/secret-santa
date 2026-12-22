@@ -1,5 +1,5 @@
 import { expect, test } from "../support/test";
-import { inSpanish } from "../support/accessible";
+import { inSpanish, misfits } from "../support/accessible";
 import { signedInDevice } from "../support/e2e";
 import { expectError, gameOf, heading, somePeople } from "../support/games";
 
@@ -41,15 +41,7 @@ test("nothing overflows a small phone, and every target is at least 44 pixels", 
   for (const path of ["/games", "/games/new", `/games/${id}`, `/games/${id}/edit`, `/games/${id}/people/new`]) {
     await page.goto(path);
     await expect(heading(page)).toBeVisible();
-    const problems = await page.evaluate(() => {
-      const found = document.documentElement.scrollWidth > innerWidth ? ["the page scrolls sideways"] : [];
-      for (const target of document.querySelectorAll("main a, main button, header a, header button, input:not([type=hidden], [type=checkbox]), textarea, .check")) {
-        const { width, height } = target.getBoundingClientRect();
-        if (width < 43.5 || height < 43.5) found.push(`${target.textContent || target.getAttribute("aria-label")}: ${width} × ${height}`);
-      }
-      return found;
-    });
-    expect(problems, path).toEqual([]);
+    expect(await misfits(page), path).toEqual([]);
   }
 });
 

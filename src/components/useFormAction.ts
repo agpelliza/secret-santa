@@ -1,13 +1,13 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
+import { answerOr } from "./answerOr";
 
 /**
  * A form's server action, for a form that must survive a dropped connection. Until the
- * page's scripts load the browser sends the form itself. After that, onSubmit calls the
- * action, once at a time, and a request that gets no answer gives `failed` instead of
- * replacing the page with the error screen. What was typed stays in the fields.
+ * page's scripts load, the browser sends the form itself. After that, onSubmit calls the
+ * action, one request at a time, and one that gets no answer gives `failed`. What was
+ * typed stays in the fields.
  */
 export function useFormAction<State>(action: (previous: Awaited<State>, form: FormData) => Promise<State>, initial: Awaited<State>, failed: (form: FormData) => State) {
   const [first, send] = useActionState(action, initial);
@@ -20,16 +20,9 @@ export function useFormAction<State>(action: (previous: Awaited<State>, form: Fo
     event.preventDefault();
     if (sending.current) return;
     sending.current = true;
-    const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+    const form = new FormData(event.currentTarget);
     start(async () => {
-      let next: State;
-      try {
-        next = await action(state as Awaited<State>, form);
-      } catch (error) {
-        // A redirect or a missing page: the browser is leaving this one.
-        unstable_rethrow(error);
-        next = failed(form);
-      }
+      const next = await answerOr(failed(form), action(state as Awaited<State>, form));
       sending.current = false;
       start(() => setLatest({ state: next }));
     });

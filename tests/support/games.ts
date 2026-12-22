@@ -61,6 +61,19 @@ export const signOutElsewhere = (accountId: string) => db()`delete from app.sess
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const people = (page: Page) => page.getByRole("listitem");
 
+/** Opens a person's options on a game's page. */
+export const options = (page: Page, name: string) => page.getByRole("button", { name: `Opciones de ${name}` }).click({ timeout: 5000 });
+
+/** Removes a person through their options. */
+export async function removeSomeone(page: Page, name: string) {
+  await options(page, name);
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click({ timeout: 5000 });
+}
+
+/** Puts a value in every hidden field with a name, as a request made by hand would. */
+export const aim = (page: Page, field: string, value: string) =>
+  page.locator(`input[type=hidden][name=${field}]`).evaluateAll((fields, to) => fields.forEach((input) => { (input as HTMLInputElement).value = to; }), value);
+
 /** Opens a page and checks its main heading, which fails quickly where the page doesn't exist. */
 export async function open(page: Page, path: string, title: string) {
   await page.goto(path);

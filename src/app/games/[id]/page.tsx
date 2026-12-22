@@ -3,7 +3,8 @@ import { ButtonLink } from "@/components/Button";
 import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
 import { PEOPLE_MAX } from "@/domain/names";
-import { People } from "./People";
+import { linkToken } from "@/server/link-token";
+import { People, type Person } from "./People";
 import { requireGame } from "./requireGame";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -12,11 +13,16 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> };
 export default async function GamePage({ params, searchParams }: Props) {
   const game = await requireGame(params);
   const t = await getTranslations("game");
+  // The browser needs each unused link before the tap: it may share or copy only right after one.
+  const people = game.people.map((person): Person => ({
+    ...person,
+    link: person.link && { ...person.link, path: person.link.used ? null : `/join/${linkToken(person.link.id)}` },
+  }));
   return (
     <div className="screen">
       <Header title={game.name} main back={{ label: t("back"), href: "/games" }} action={{ label: t("edit"), href: `/games/${game.id}/edit` }} />
       <main>
-        <People game={game.id} people={game.people} notice={await addedNotice(await searchParams)}>
+        <People game={{ id: game.id, name: game.name }} people={people} notice={await addedNotice(await searchParams)}>
           <GameFacts game={game} />
         </People>
         <div className="push" />

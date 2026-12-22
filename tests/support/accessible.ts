@@ -18,3 +18,14 @@ export async function inSpanish(page: Page, heading: string) {
   await expect(page).toHaveTitle(/\S/);
   await accessible(page);
 }
+
+/** What doesn't fit the screen, and the targets smaller than 44 × 44 px. */
+export const misfits = (page: Page) => page.evaluate(() => {
+  const found = document.documentElement.scrollWidth > innerWidth ? ["the page scrolls sideways"] : [];
+  for (const target of document.querySelectorAll("main a, main button, header a, header button, input:not([type=hidden], [type=checkbox]), textarea, .check")) {
+    const { width, height, right } = target.getBoundingClientRect();
+    if (!width && !height) continue;
+    if (width < 43.5 || height < 43.5 || right > innerWidth) found.push(`${target.textContent || target.getAttribute("aria-label")}: ${width} × ${height}, to ${right}`);
+  }
+  return found;
+});

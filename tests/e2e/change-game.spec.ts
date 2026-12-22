@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
-import { expectError, gameOf, heading, inDays, inWords, lastDay, open, people, signOutElsewhere, storedGames, storedNames, today } from "../support/games";
+import { aim, expectError, gameOf, heading, inDays, inWords, lastDay, open, options, people, removeSomeone as remove, signOutElsewhere, storedGames, storedNames, today } from "../support/games";
 
 const names = (page: Page) => people(page).locator("b");
-const remove = (page: Page, name: string) => page.getByRole("button", { name: `Quitar a ${name}` }).click({ timeout: 5000 });
+const newLink = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Hacer un link nuevo" }).click();
+const sendLink = (page: Page, name: string) => page.getByRole("button", { name: `Mandar link a ${name}` }).click({ timeout: 5000 });
 const save = (page: Page) => page.getByRole("button", { name: "Guardar" }).click();
 
 async function edit(page: Page, id: string, title = "Navidad en familia") {
@@ -19,7 +20,9 @@ test("[participants/remove-a-person#remove-someone]", async ({ page, context }) 
   const id = await gameOf(accountId, { people: ["Juan", "Vale"] });
   await open(page, `/games/${id}?added=2`, "Navidad en familia");
   await expect(page.getByRole("status")).toHaveText("Agregamos a 2 personas.");
-  await remove(page, "Juan");
+  await options(page, "Juan");
+  await expect(page.getByRole("dialog")).toContainText("Se borra su nombre y su link deja de funcionar.");
+  await page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click();
   // The new notice takes the place of the old one.
   await expect(page.getByRole("status")).toHaveText("Quitamos a Juan.");
   await expect(names(page)).toHaveText(["Ana (vos)", "Vale"]);
@@ -35,10 +38,11 @@ test("[participants/remove-a-person#organizer-can-t-be-removed]", async ({ page,
   const { accountId } = await signedInDevice(context);
   const id = await gameOf(accountId, { people: ["Juan"] });
   await open(page, `/games/${id}`, "Navidad en familia");
-  await expect(page.getByRole("button", { name: /^Quitar/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Opciones/ })).toHaveCount(1);
   const [ana] = await db()`select id from app.members where game_id = ${id}::uuid and organizer`;
-  await page.getByRole("button", { name: "Quitar a Juan" }).evaluate((button, value) => { (button as HTMLButtonElement).value = value; }, ana!.id as string);
-  await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), remove(page, "Juan")]);
+  await options(page, "Juan");
+  await aim(page, "person", ana!.id as string);
+  await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click()]);
   await expect(names(page)).toHaveText(["Ana (vos)", "Juan"]);
   expect(await storedNames(id)).toEqual(["Ana", "Juan"]);
 });
@@ -168,35 +172,66 @@ test("[games/only-the-organizer-can-open-a-game#changing-someone-else-s-game]", 
   const [juan] = await db()`select id from app.members where game_id = ${target}::uuid and name = 'Juan'`;
   const { accountId } = await signedInDevice(context);
   const mine = await gameOf(accountId, { people: ["Vale"] });
-  const aim = (id: string) => page.locator("input[name=game]").evaluate((field, value) => { (field as HTMLInputElement).value = value; }, id);
+  const [vale] = await db()`select id from app.members where game_id = ${mine}::uuid and name = 'Vale'`;
+  const [valesLink] = await db()`select id from app.links where member_id = ${vale!.id}::uuid`;
+  const link = async () => (await db()`select id, sent from app.links where member_id = ${juan!.id}::uuid`)[0];
+  const linkBefore = await link();
 
   for (const id of [target, randomUUID(), "no-es-un-id"]) {
     await edit(page, mine);
     await page.getByLabel("Nombre del juego").fill("Robado");
-    await aim(id);
+    await aim(page, "game", id);
     await save(page);
     await expect(heading(page), `editing ${id}`).toHaveText("No encontramos esta página");
 
     await open(page, `/games/${mine}/people/new`, "Agregar personas");
     await page.getByLabel("Nombres").fill("Intruso");
-    await aim(id);
+    await aim(page, "game", id);
     await page.getByRole("button", { name: "Agregar" }).click();
     await expect(heading(page), `adding to ${id}`).toHaveText("No encontramos esta página");
 
     await open(page, `/games/${mine}`, "Navidad en familia");
-    await aim(id);
-    await page.getByRole("button", { name: "Quitar a Vale" }).evaluate((button, value) => { (button as HTMLButtonElement).value = value; }, juan!.id as string);
-    await remove(page, "Vale");
+    await options(page, "Vale");
+    await aim(page, "game", id);
+    await aim(page, "person", juan!.id as string);
+    await page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click();
     await expect(heading(page), `removing from ${id}`).toHaveText("No encontramos esta página");
+
+    await open(page, `/games/${mine}`, "Navidad en familia");
+    await options(page, "Vale");
+    await aim(page, "game", id);
+    await aim(page, "person", juan!.id as string);
+    await aim(page, "link", linkBefore!.id as string);
+    await newLink(page);
+    await expect(heading(page), `a new link in ${id}`).toHaveText("No encontramos esta página");
+
+    await open(page, `/games/${mine}`, "Navidad en familia");
+    await aim(page, "game", id);
+    await aim(page, "person", juan!.id as string);
+    await aim(page, "link", linkBefore!.id as string);
+    await sendLink(page, "Vale");
+    await expect(heading(page), `marking a link as sent in ${id}`).toHaveText("No encontramos esta página");
   }
 
-  // Someone else's person, named with a game of one's own: nobody is removed.
+  // Someone else's person, named with a game of one's own: nothing happens to them.
   for (const person of [juan!.id as string, "no-es-un-id"]) {
     await open(page, `/games/${mine}`, "Navidad en familia");
-    await page.getByRole("button", { name: "Quitar a Vale" }).evaluate((button, value) => { (button as HTMLButtonElement).value = value; }, person);
-    await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), remove(page, "Vale")]);
-    await expect(names(page)).toHaveText(["Ana (vos)", "Vale"]);
+    for (const change of [
+      () => remove(page, "Vale"),
+      async () => { await options(page, "Vale"); await newLink(page); },
+      () => sendLink(page, "Vale"),
+    ]) {
+      await open(page, `/games/${mine}`, "Navidad en familia");
+      await page.route("**/games/**", (route) => {
+        const body = route.request().postData();
+        return route.request().method() === "POST" && body ? route.continue({ postData: body.replaceAll(vale!.id as string, person).replaceAll(valesLink!.id as string, linkBefore!.id as string) }) : route.continue();
+      });
+      await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), change()]);
+      await page.unroute("**/games/**");
+      await expect(names(page)).toHaveText(["Ana (vos)", "Vale"]);
+    }
   }
+  expect(await link()).toEqual(linkBefore);
   expect(await storedNames(target)).toEqual(["Otra", "Juan"]);
   expect(await storedGames(theirs)).toMatchObject([{ name: "Ajeno" }]);
   expect(await storedNames(mine)).toEqual(["Ana", "Vale"]);
@@ -212,6 +247,24 @@ test("[games/only-the-organizer-can-open-a-game#signed-out-device-sends-a-change
   await expect(page).toHaveURL(/\/sign-in$/);
   expect(await storedGames(accountId)).toMatchObject([{ name: "Navidad en familia" }]);
 });
+
+for (const [what, change] of [
+  ["making a new link", async (page: Page) => { await options(page, "Juan"); await newLink(page); }],
+  ["marking a link as sent", (page: Page) => sendLink(page, "Juan")],
+] as const) {
+  test(`[games/only-the-organizer-can-open-a-game#signed-out-device-sends-a-change] ${what}`, async ({ page, context }) => {
+    const { accountId } = await signedInDevice(context);
+    const id = await gameOf(accountId, { people: ["Juan"] });
+    const links = () => db()`select l.id, l.sent from app.links l join app.members m on m.id = l.member_id where m.game_id = ${id}::uuid`;
+    await open(page, `/games/${id}`, "Navidad en familia");
+    await expect(page.getByRole("button", { name: "Opciones de Juan" })).toBeVisible();
+    const before = [...(await links())];
+    await signOutElsewhere(accountId);
+    await change(page);
+    await expect(page).toHaveURL(/\/sign-in$/);
+    expect([...(await links())]).toEqual(before);
+  });
+}
 
 test("[games/only-the-organizer-can-open-a-game#signed-out-device-sends-a-change] removing", async ({ page, context }) => {
   const { accountId } = await signedInDevice(context);

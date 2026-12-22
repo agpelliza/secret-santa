@@ -54,7 +54,7 @@ export async function otherDevice(browser: Browser, options: Parameters<Browser[
   return { context, page: await context.newPage() };
 }
 
-/** Ana's game with Juan and Vale in it, organized by an account no browser is signed in to. */
+/** Ana's game with Juan and Vale in it. */
 export async function anasGame(accountId: string, details: Parameters<typeof gameOf>[1] = {}) {
   const id = await gameOf(accountId, { people: ["Juan", "Vale"], ...details });
   return { id, juan: await linkOf(id, "Juan"), vale: await linkOf(id, "Vale") };

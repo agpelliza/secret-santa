@@ -5,11 +5,11 @@ import { notFound, redirect } from "next/navigation";
 import { todayInBuenosAires } from "@/domain/dates";
 import { readGameForm, textIn, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { ListProblem } from "@/domain/names";
-import { addPeople, createGame, editGame, removePerson } from "@/server/games";
+import { addPeople, createGame, editGame, markSent as recordSent, removePerson, replaceLink, type OldLink } from "@/server/games";
 import { orFailed } from "@/server/or-failed";
 import { requireAccount } from "@/server/session";
 
-export type GameFormState = { typed: Typed; errors: FieldErrors; notice: "failed" | "max" | null };
+export type GameFormState = { typed: Typed; errors: FieldErrors; notice: "failed" | "unsure" | "max" | null };
 
 /**
  * Runs a change for the signed-in account. If the app itself fails, even while checking who
@@ -62,13 +62,33 @@ export async function add(_previous: AddState, form: FormData): Promise<AddState
 }
 
 /** removed: the name of who was removed, or null if they were already gone. */
-export type RemoveState = { removed: string | null } | { failed: true } | null;
+export type RemoveAnswer = { removed: string | null } | { failed: true };
 
-export async function remove(_previous: RemoveState, form: FormData): Promise<RemoveState> {
-  return changeAs<RemoveState>("removing a person", { failed: true }, async (accountId) => {
+export async function remove(form: FormData): Promise<RemoveAnswer> {
+  return changeAs<RemoveAnswer>("removing a person", { failed: true }, async (accountId) => {
     const result = await removePerson(accountId, textIn(form, "game"), textIn(form, "person"));
     if (!result) notFound();
     revalidatePath("/games", "layout");
     return { removed: result.name };
+  });
+}
+
+/** Records that a link was sent. The link itself is out by now, whatever this answers. */
+export async function markSent(form: FormData): Promise<{ result: "sent" | OldLink | "failed" }> {
+  return changeAs<Awaited<ReturnType<typeof markSent>>>("marking a link as sent", { result: "failed" }, async (accountId) => {
+    const result = await recordSent(accountId, textIn(form, "game"), textIn(form, "person"), textIn(form, "link"));
+    if (!result) notFound();
+    revalidatePath("/games", "layout");
+    return { result };
+  });
+}
+
+export async function newLink(form: FormData): Promise<{ result: "made" | OldLink | "failed" }> {
+  return changeAs<Awaited<ReturnType<typeof newLink>>>("making a new link", { result: "failed" }, async (accountId) => {
+    const seen = { id: textIn(form, "link"), used: textIn(form, "used") === "true" };
+    const result = await replaceLink(accountId, textIn(form, "game"), textIn(form, "person"), seen);
+    if (!result) notFound();
+    revalidatePath("/games", "layout");
+    return { result };
   });
 }
