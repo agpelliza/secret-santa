@@ -1,0 +1,172 @@
+# games Specification
+
+## Purpose
+Lets an organizer create a Secret Santa game, see it and change its details, and keeps
+every game closed to anyone who isn't part of it.
+
+## Requirements
+
+### Requirement: Create a game
+A signed-in person SHALL be able to create a game, and becomes its only organizer. The
+form SHALL ask for:
+- the game's name: required, up to 60 characters;
+- "Tu nombre", the name the others will see: required, up to 40 characters;
+- the delivery date: required, from today to one year from today, both included, where
+  today is the date in Buenos Aires;
+- a suggested budget in pesos: optional, a "Desde" and a "Hasta", either of which may be
+  left empty. Each is a whole number from 1 to 99.999.999, written with or without dots
+  between thousands and with or without "$". "Desde" can't be more than "Hasta";
+- "Yo también participo": on unless the person turns it off.
+
+Invisible characters SHALL be ignored, and tabs and other white space count as spaces.
+Spaces around a value SHALL be ignored, and repeated spaces inside a name SHALL count as
+one. When something is wrong, the app SHALL create nothing, keep everything typed, and show every problem next to its field. A name
+for the organizer that is too long shows "Tu nombre puede tener hasta 40 caracteres."
+An account SHALL be able to have at most 20 games, also when requests arrive at the same
+time.
+
+#### Scenario: Game created
+- **WHEN** a person fills in "Navidad en familia", "Ana", a delivery date one month from today, a budget from 15000 to 25000, and taps "Crear juego"
+- **THEN** the game's page opens, with "Navidad en familia" as its main heading, its delivery date and budget, and Ana as the only person in it
+
+#### Scenario: Only the required details
+- **WHEN** a person creates a game with a name, their name and a date, and leaves the budget empty
+- **THEN** the game is created, and its page shows no budget
+
+#### Scenario: One end of the budget
+- **WHEN** a person creates a game with only "Hasta" filled in, with "25.000", and another with only "Desde", with "15.000"
+- **THEN** the first game's page shows "Presupuesto: hasta $ 25.000", and the second "Presupuesto: desde $ 15.000"
+
+#### Scenario: Organizer who doesn't play
+- **WHEN** a person turns off "Yo también participo" and creates the game
+- **THEN** the game's page shows them as "Organizás, no jugás", "Todavía no juega nadie" and "Hacen falta al menos 3 para jugar."
+
+#### Scenario: Missing names
+- **WHEN** a person taps "Crear juego" with a date but with the game's name and their name empty
+- **THEN** the app shows "Ponele un nombre al juego." and "Escribí tu nombre." next to their fields, keeps the date, and creates nothing
+
+#### Scenario: Name too long
+- **WHEN** a person sends a game's name of 61 characters
+- **THEN** the app shows "El nombre puede tener hasta 60 caracteres." next to the field and creates nothing
+
+#### Scenario: Organizer's name too long
+- **WHEN** a person sends their own name with 41 characters
+- **THEN** the app shows "Tu nombre puede tener hasta 40 caracteres." next to the field and creates nothing
+
+#### Scenario: Date out of range
+- **WHEN** a person sends no date, yesterday's date, or a date more than one year from today
+- **THEN** the app shows "Elegí una fecha entre hoy y dentro de un año." next to the field and creates nothing
+
+#### Scenario: Today in Buenos Aires
+- **WHEN** it is 22:30 on 23 December in Buenos Aires, already 24 December in UTC, and a person creates a game for 23 December
+- **THEN** the game is created
+
+#### Scenario: Budget upside down
+- **WHEN** a person sends a budget from 25000 to 15000
+- **THEN** the app shows "El «desde» no puede ser más que el «hasta»." next to the budget and creates nothing
+
+#### Scenario: Budget that isn't a whole amount
+- **WHEN** a person types "20 lucas", "0" or "15000,50" in either end of the budget
+- **THEN** the app shows "Escribí un monto en pesos, sin centavos. Por ejemplo, 15.000." next to the budget and creates nothing
+
+#### Scenario: Too many games
+- **WHEN** an account with 20 games tries to create another
+- **THEN** the app shows "Ya tenés 20 juegos, el máximo por cuenta." and creates nothing
+
+#### Scenario: Games created at the same time
+- **WHEN** an account with 19 games sends 5 requests to create a game at the same moment
+- **THEN** one game is created, and the account has 20
+
+### Requirement: The game's page
+A game's page SHALL show its name as the main heading, its delivery date, its budget if
+it has one, how many people play, and everyone in it, with the organizer first and then
+in the order they were added. While fewer than 3 people play, it SHALL say that at least
+3 are needed. It SHALL offer "Agregar personas" and "Editar", and a way back to My games.
+
+#### Scenario: Fewer than three people
+- **WHEN** an organizer who plays opens a game with one other person
+- **THEN** the page shows "Juegan 2 personas" and "Hacen falta al menos 3 para jugar."
+
+#### Scenario: Enough people
+- **WHEN** an organizer who plays opens a game with two other people
+- **THEN** the page shows "Juegan 3 personas", without saying that more are needed
+
+#### Scenario: Reopen a game
+- **WHEN** an organizer creates a game, adds people, signs out, signs in on another device and opens the game from My games
+- **THEN** the page shows the same details and people
+
+### Requirement: Edit the game's details
+The organizer SHALL be able to change everything they chose when creating the game, with
+the same form, filled in with the current values, and the same rules. A delivery date
+that isn't changed SHALL be accepted even if it has passed. "Tu nombre" SHALL also follow
+the rule against repeated names in a game (see the participants spec).
+
+#### Scenario: Change the details
+- **WHEN** an organizer changes the game's name, date and budget and taps "Guardar"
+- **THEN** the game's page opens with the new details, and the people in it are the same
+
+#### Scenario: Stop playing
+- **WHEN** an organizer who plays in a game with two other people turns off "Yo también participo" and saves
+- **THEN** the page shows "Juegan 2 personas" and "Hacen falta al menos 3 para jugar."
+
+#### Scenario: Invalid change
+- **WHEN** an organizer clears the game's name and taps "Guardar"
+- **THEN** the app shows "Ponele un nombre al juego." next to the field, and the game keeps its details
+
+#### Scenario: Date already passed
+- **WHEN** an organizer changes only the name of a game whose delivery date was yesterday
+- **THEN** the change is saved, and the date stays the same
+
+#### Scenario: Leave without saving
+- **WHEN** an organizer changes the name in the form and goes back without tapping "Guardar"
+- **THEN** the game keeps its details
+
+### Requirement: Only the organizer can open a game
+Until people can join (C3), only the account that organizes a game SHALL be able to see
+it or change it, whether through a page or by sending a request directly. For anyone
+else signed in, the app SHALL answer as it does for a game that doesn't exist. A device
+that isn't signed in SHALL be taken to the sign-in page. If it was signed out while a
+form was open, what was typed is lost.
+
+#### Scenario: Someone else's game
+- **WHEN** a signed-in person opens the address of another account's game, of its edit page or of its add-people page
+- **THEN** the page shown is "No encontramos esta página", the same as for a game that doesn't exist
+
+#### Scenario: Changing someone else's game
+- **WHEN** a signed-in person sends a request to edit another account's game, or to add or remove its people
+- **THEN** nothing in that game changes, and the answer is the same as for a game that doesn't exist
+
+#### Scenario: Signed-out device opens a game
+- **WHEN** a device that isn't signed in opens a game's address or the create-a-game page
+- **THEN** it is taken to the sign-in page
+
+#### Scenario: Signed-out device sends a change
+- **WHEN** a device that was signed out from another one, with a form or a game still open, sends a request to create or edit a game, or to add or remove people
+- **THEN** nothing is created or changed, and the device is taken to the sign-in page
+
+### Requirement: Failures with a game
+When the app fails while creating or changing a game or its people, even while checking
+who is signed in, it SHALL change nothing, keep what was typed, and show "Algo salió mal. Probá de nuevo en unos minutos."
+When a page about a game can't be opened, the app SHALL show its error page, with a way
+to try again. Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
+send its form twice.
+
+#### Scenario: Creating fails
+- **WHEN** the app's database fails while a person creates a game
+- **THEN** the form shows "Algo salió mal. Probá de nuevo en unos minutos." with everything they typed, and no game is created
+
+#### Scenario: Adding people fails
+- **WHEN** the app's database fails while an organizer adds a list of 5 people
+- **THEN** the app shows "Algo salió mal. Probá de nuevo en unos minutos." with the list still in the field, and none of the 5 is added
+
+#### Scenario: Removing someone fails
+- **WHEN** the app's database fails while an organizer removes Juan
+- **THEN** the game's page shows "Algo salió mal. Probá de nuevo en unos minutos.", and Juan is still in the game
+
+#### Scenario: Opening a game fails
+- **WHEN** the app's database fails while an organizer opens their game
+- **THEN** the page's heading is "Algo salió mal", and it has a "Reintentar" button that opens the game once the database works again
+
+#### Scenario: Pressing create twice
+- **WHEN** a person taps "Crear juego" twice quickly on a page that has loaded
+- **THEN** the button shows "Creando…" and one game is created
