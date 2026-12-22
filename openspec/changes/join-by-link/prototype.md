@@ -29,12 +29,15 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | games/failures-with-a-game#opening-a-game-fails | Not changed: C2's error page |
 | games/failures-with-a-game#pressing-create-twice | Not changed: C2's form |
 | games/failures-with-a-game#making-a-new-link-fails | No se pudo hacer el link nuevo, o quitar |
+| games/failures-with-a-game#the-connection-drops-while-saving | No se pudo hacer el link nuevo, o quitar; for the list, C2's form |
 | participants/send-each-person-their-link#share-from-a-phone | Menú para compartir del teléfono, then Link compartido |
 | participants/send-each-person-their-link#copy-where-there-is-no-share-menu | Mensaje copiado |
 | participants/send-each-person-their-link#can-t-share-or-copy | No se pudo compartir ni copiar |
 | participants/send-each-person-their-link#close-the-share-menu | Menú para compartir del teléfono, "Cerrar" |
 | participants/send-each-person-their-link#send-it-again | Not a screen: "Mandar link" on Vale's row, twice |
 | participants/send-each-person-their-link#saving-that-it-was-sent-fails | No se pudo anotar que se mandó |
+| participants/send-each-person-their-link#the-connection-drops-after-sending | Sin conexión después de mandar |
+| participants/send-each-person-their-link#send-a-replaced-link-when-the-newer-one-was-used | El link mandado no servía, pero ya entró |
 | participants/send-each-person-their-link#tap-send-twice | Not a screen: Menú para compartir del teléfono |
 | participants/send-each-person-their-link#send-a-link-that-was-replaced | El link mandado ya no servía |
 | participants/send-each-person-their-link#send-a-link-to-someone-removed | Se mandó a alguien ya quitado |
@@ -59,8 +62,7 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/a-new-link-replaces-the-old-one#somebody-else-used-the-link | Ya entró, "Hacer un link nuevo"; for the other device, No funciona |
 | personal-links/a-new-link-replaces-the-old-one#making-a-new-link | Haciendo un link nuevo (cargando), then Link nuevo hecho |
 | personal-links/a-new-link-replaces-the-old-one#sent-to-the-wrong-chat | Todavía no entró, "Hacer un link nuevo"; for the old link, No funciona |
-| personal-links/a-new-link-replaces-the-old-one#a-person-never-sent-a-link | Su link no se mandó |
-| personal-links/a-new-link-replaces-the-old-one#used-but-never-marked-as-sent | Ya entró |
+| personal-links/a-new-link-replaces-the-old-one#a-link-never-marked-as-sent | Su link no se mandó, "Hacer un link nuevo"; for the old link, No funciona |
 | personal-links/a-new-link-replaces-the-old-one#the-person-joined-meanwhile | Entró mientras tanto |
 | personal-links/a-new-link-replaces-the-old-one#already-replaced-or-removed | Ya tenía un link nuevo; for Vale, the list without the person |
 | personal-links/links-that-don-t-work#replaced-removed-or-made-up | No funciona |
@@ -78,14 +80,14 @@ buttons. Choose "Computadora" for the large-screen layout, where sending copies 
 | personal-links/failures-with-a-link#confirming-fails | No se pudo entrar |
 | personal-links/failures-with-a-link#opening-a-link-fails | Algo salió mal al abrir el link |
 | personal-links/failures-with-a-link#tapping-yes-twice | Entrando (cargando) |
-| personal-links/failures-with-a-link#the-answer-is-lost-on-the-way | Not a screen: Al volver |
+| personal-links/failures-with-a-link#the-answer-is-lost-on-the-way | No se pudo entrar, then Recién entrado |
 | personal-links/failures-with-a-link#a-browser-that-keeps-no-cookies | El navegador no guarda nada |
 
 ## States, sizes and accessibility
 
 - **States:** empty (nobody but the organizer), loading (confirming, making a new link,
   removing), error (sending, confirming, making a new link, opening) and success.
-- **Sizes:** all 40 states were checked at 375 and 320 px wide: nothing overflows, with
+- **Sizes:** all 42 states were checked at 375 and 320 px wide: nothing overflows, with
   names of 40 characters and a game's name of 60, and every target is at least 44 × 44 px.
   At 320 px a long name breaks inside a word in the organizer's list, which is accepted.
 - **Keyboard:** every action is a button. The options are a modal dialog: focus moves into

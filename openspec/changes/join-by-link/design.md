@@ -45,11 +45,11 @@ random id followed by the first 16 bytes of HMAC-SHA256(`LINKS_KEY`, `"link:"` +
   that isn't the exact encoding of 32 bytes is refused, so a cut link never works by luck.
 - The database holds only the id. A leaked database can't rebuild a link without the key,
   and a leaked key is useless without the ids.
-- 128 random bits, and a 128-bit check, can't be guessed, so there is no limit on tries.
+- 122 random bits (a version 4 uuid), and a 128-bit check, can't be guessed, so there is no limit on tries.
 - `LINKS_KEY` is a new server secret of 32 bytes or more, read in `src/server/env.ts` and
   written locally by `tests/support/env.mjs`, as `LIMITS_KEY` is. Without it, links and the
-  game's page fail with the error page. Changing it stops unused links; devices already in
-  stay in, because their access doesn't depend on it.
+  game's page fail with the error page. Changing it stops every link sent so far, used
+  ones included. A device already in keeps its access, but only through its page's own address.
 
 *Alternative:* store the token encrypted. Same protection, more parts. *Alternative:* store
 the token as it is. A leaked database would then open every unused link.
@@ -71,9 +71,10 @@ No times are stored, because no screen shows them.
 - Adding people inserts their links in the same transaction. The migration adds one for each
   person already in a game.
 - **A new link** is a delete and an insert, inside `changing`: the new row has a new id, and
-  nothing sent or used. The delete names the link and the state the organizer saw (its id, and
-  whether it was used), and only takes a link that was sent or used. If it finds nothing, no
-  link is made, and the page says why: the person joined, has a newer link, or is gone.
+  nothing sent or used. It is offered even for a link never marked as sent, because saving that
+  can fail and the link may be out. The delete names the link and the state the organizer saw
+  (its id, and whether it was used). If it finds nothing, no link is made, and the page says why:
+  the person joined, with that link or a newer one; or has a newer link; or is gone.
 - **Where a link stands:** used, then "Ya entró"; else sent, then "Todavía no entró"; else
   "Falta mandarle el link". A link can be used without counting as sent, if saving that failed.
 - **Grants to `app`:** select on `id`, `member_id`, `sent` and `used`; insert on
@@ -154,6 +155,11 @@ after a new link the old id and the old device get nothing.
   `TikTok` or `musical_ly` in the browser's name. It is advice only, so a wrong guess blocks
   nobody. WhatsApp and Gmail aren't detected, because they don't say so reliably.
 - **Errors:** each new route gets an `error.tsx` with the existing error screen.
+- **Dropped connections:** an action whose request gets no answer is rejected in the browser, and
+  React then replaces the page with the error screen. One small helper wraps the actions called
+  from the browser: it lets Next's own redirects through (`unstable_rethrow`) and turns anything
+  else into the form's usual failure. The link's page, sending, the options, and C2's two game
+  forms use it. The sign-in forms stay as they are.
 
 ### Sending
 
@@ -166,8 +172,8 @@ after a new link the old id and the old device get nothing.
 - While that is going on, more taps do nothing. This matters: a second `share` during an open
   one is refused with an error that would otherwise lead to copying.
 - Then an action sets `sent` for that link's id, so a page left open can't mark a newer link as
-  sent. If that id is gone, the action says whether the person has a newer link or was removed,
-  and the row or the page says that the link just sent doesn't work. If the person joined
+  sent. If that id is gone, the action says whether the person has a newer link, joined with a
+  newer link or was removed, and the row or the page says that the link just sent doesn't work. If the person joined
   meanwhile, the refreshed row says so.
 - **"Copiar link"** inside another app's browser copies in the same way, and shows the link in a
   read-only field if it can't.
@@ -201,6 +207,8 @@ plurals. The new components are those in prototype.md. No new dependencies.
   and account. Two devices confirming at once run as two connections, many times.
 - **Unit tests:** the token: right, cut, one bit changed, another key, not base64url, not
   canonical; and the browsers' names.
+- **Dropped connections:** the browser test cuts the action's request, once before it reaches the
+  server and, for confirming, once after.
 - **Failures:** as in C2, a grant is taken from `app` and given back.
 - **C2's tests that remove someone** now go through the options. They keep their scenario ids.
 - **Red proof:** the scenarios of the games and participants specs that C3 doesn't change
@@ -239,8 +247,8 @@ deployment, before real people use the app.
   browser means. Each can use their own device instead.
 - **An app's own browser we don't recognize:** → the person confirms there, later finds the link
   used in their real browser, and asks for a new one.
-- **Losing `LINKS_KEY`:** → unused links stop working and must be sent again. Nobody already in is
-  affected.
+- **Losing `LINKS_KEY`:** → no link sent so far opens any more. People already in can still use their
+  page's own address, but everyone needs a new link.
 
 ## Migration Plan
 

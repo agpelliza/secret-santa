@@ -8,8 +8,7 @@ in the order they were added. While fewer than 3 people play, it SHALL say that 
 Beside each person but the organizer it SHALL say where their link stands: "Falta mandarle
 el link", "Todavía no entró" once it was sent, or "Ya entró" once somebody confirmed it. It
 SHALL also say how many of them have joined, once there is anyone but the organizer. For
-each of them it SHALL offer their options: removing them and, once their link was sent or used,
-a new link.
+each of them it SHALL offer their options: making a new link and removing them.
 
 #### Scenario: Fewer than three people
 - **WHEN** an organizer who plays opens a game with one other person
@@ -64,7 +63,8 @@ When the app fails while creating or changing a game, its people or their links,
 who is signed in, it SHALL change nothing, keep what was typed, and show "Algo salió mal. Probá de nuevo en unos minutos."
 When a page about a game can't be opened, the app SHALL show its error page, with a way
 to try again. Once a page has loaded, a button that saves SHALL show that it is working and SHALL NOT
-send its form twice.
+send its form twice. When the connection drops before an answer arrives, the app SHALL show
+the same message and keep what was typed, though the change may have been saved.
 
 #### Scenario: Creating fails
 - **WHEN** the app's database fails while a person creates a game
@@ -89,3 +89,7 @@ send its form twice.
 #### Scenario: Making a new link fails
 - **WHEN** the app's database fails while an organizer makes a new link for Juan
 - **THEN** the game's page shows "Algo salió mal. Probá de nuevo en unos minutos.", and Juan's old link and device still work
+
+#### Scenario: The connection drops while saving
+- **WHEN** the connection drops while an organizer adds a list of 5 people, and again while they remove Juan
+- **THEN** each time the page shows "Algo salió mal. Probá de nuevo en unos minutos.", with the list still in the field and Juan still in his

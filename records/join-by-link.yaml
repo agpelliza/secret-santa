@@ -2,7 +2,7 @@ evidence:
   - what: Before approval, tried the design's table, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)
     result: Another account sees and deletes no link; the server's role can't read or clear a device; the organizer can't use a person's link; a second device gets no row; after a new link, the old id and the old device get nothing; a new link asked for with an out-of-date state replaces nothing
   - what: Opened every state of the prototype at 375 and 320 px wide, and shared a link, made a new one, cancelled and removed someone with the keyboard and the mouse
-    result: 40 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
+    result: 42 states, nothing overflows, every target is at least 44 px; focus goes where prototype.md says
 learning: []
 findings:
   - reviewer: spec
@@ -92,4 +92,52 @@ findings:
     summary: "A browser that keeps no cookies is told to try again in a few minutes, which can never work"
     evidence: "The cookie is set only when the link is opened"
     fix: "It has its own message: open the link again, or use another browser"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/join-by-link/specs/participants/spec.md:36
+    summary: "Nothing says what happens when the phone's connection fails while recording that a link was sent, or while confirming; today the error screen replaces the whole page"
+    evidence: "Reviewer's test page: with the action's request dropped, the page became \"Algo salió mal … Reintentar\""
+    fix: "A dropped connection shows the usual message in place and keeps what is on screen, for sending, confirming, the options and C2's game forms; three scenarios, one helper in the design"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/personal-links/spec.md:99
+    summary: "A link that went to the wrong chat can't be replaced if recording it as sent failed"
+    evidence: "A new link wasn't offered for a link never marked as sent"
+    fix: "A new link is always offered; scenario a-link-never-marked-as-sent"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:242
+    summary: "The design says losing LINKS_KEY affects nobody already in, but their link would stop working too"
+    evidence: "The HMAC is checked before the database is asked"
+    fix: "Both passages corrected"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/specs/participants/spec.md:44
+    summary: "The out-of-date messages are wrong when the newer link was already sent or used"
+    evidence: "The row would say \"Ya entró\" and ask to send the link again"
+    fix: "Own text for a newer link already used, with a scenario; the new-link text no longer asks to send it"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/tasks.md:30
+    summary: "Tasks 5.3 and 3.2 write failing tests for behavior that earlier tasks already built"
+    evidence: "5.1 builds what 5.3 tests"
+    fix: "5.3 is folded into 2.1, 5.1 and 5.2, before their code; 3.2 keeps its check that breaks the code"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/join-by-link/design.md:48
+    summary: "The id isn't 128 random bits if it is a normal random uuid"
+    evidence: "gen_random_uuid() gives 122"
+    fix: "Says 122"
     status: fixed

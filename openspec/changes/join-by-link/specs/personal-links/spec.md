@@ -76,7 +76,7 @@ or out of an account SHALL NOT affect the links a device holds.
 - **THEN** Juan's link still opens his page there
 
 ### Requirement: A new link replaces the old one
-The organizer SHALL be able to make a new link for anyone whose link was sent or used.
+The organizer SHALL be able to make a new link for anyone but themselves.
 The person's options SHALL say, beside the button, that the old link stops working and, if
 the person joined, that the device they used is disconnected. The old link SHALL then stop working, its device SHALL lose
 access to the person's page at once, and the person SHALL go back to "Falta mandarle el
@@ -96,13 +96,9 @@ the list up to date.
 - **WHEN** Ana sent Juan's link to the wrong person, nobody confirmed it, and she makes a new one from his options, which say "El link de antes deja de funcionar."
 - **THEN** the old link shows "Este link no funciona", and the new one asks "¿Sos Juan?"
 
-#### Scenario: A person never sent a link
-- **WHEN** Ana opens the options of a person whose link was never sent
-- **THEN** a new link isn't offered
-
-#### Scenario: Used but never marked as sent
-- **WHEN** saving that Juan's link was sent failed, another device confirmed it, and Ana opens his options
-- **THEN** his row says "Ya entró", and a new link is offered and disconnects that device
+#### Scenario: A link never marked as sent
+- **WHEN** Ana sent Juan's link to the wrong person, his row still says "Falta mandarle el link" because saving it failed, and she makes a new one
+- **THEN** the old link shows "Este link no funciona", and the new one asks "¿Sos Juan?"
 
 #### Scenario: The person joined meanwhile
 - **WHEN** Ana opens Juan's options before he joins, he joins, and she then taps "Hacer un link nuevo"
@@ -110,7 +106,7 @@ the list up to date.
 
 #### Scenario: Already replaced or removed
 - **WHEN** Ana has the game open in two tabs, makes a new link for Juan and removes Vale in one, and then makes a new link for each in the other
-- **THEN** Juan's link from the first tab still works and his row says "Ya habías hecho un link nuevo para Juan. Mandáselo.", and the list is shown without Vale and with no error
+- **THEN** Juan's link from the first tab still works and his row says "Juan ya tiene un link más nuevo que el que veías.", and the list is shown without Vale and with no error
 
 ### Requirement: Links that don't work
 For a link that was replaced, that belonged to someone removed, that is incomplete or that
@@ -188,7 +184,8 @@ address. The app's logs SHALL NOT contain a link or a person's name.
 
 ### Requirement: Failures with a link
 When the app fails while someone confirms, it SHALL leave the link as it was and show
-"Algo salió mal. Probá de nuevo en unos minutos." with the question still there. When a
+"Algo salió mal. Probá de nuevo en unos minutos." with the question still there. It SHALL show
+the same when the connection drops before an answer arrives. When a
 link or a participant's page can't be opened, the app SHALL show its error page, with a way
 to try again. Once the page has loaded, "Sí, soy yo" SHALL show that it is working. A link
 SHALL NOT be used up by a device that didn't get in: confirming again from the same device
@@ -208,8 +205,8 @@ SHALL say what to do instead.
 - **THEN** the button shows "Entrando…", and his page opens
 
 #### Scenario: The answer is lost on the way
-- **WHEN** Juan taps "Sí, soy yo", the connection drops before the answer arrives, and he opens the link again on the same device
-- **THEN** his page opens
+- **WHEN** Juan taps "Sí, soy yo" and the connection drops before the answer arrives
+- **THEN** the page shows "Algo salió mal. Probá de nuevo en unos minutos." with the question still there, and his page opens if he taps again or opens the link again on that device
 
 #### Scenario: A browser that keeps no cookies
 - **WHEN** Juan taps "Sí, soy yo" in a browser that blocks cookies

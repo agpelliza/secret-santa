@@ -11,7 +11,8 @@ SHALL change nothing. What happened SHALL be shown in that person's row, so it i
 a long list. Until somebody uses a person's link or it is replaced, sending again
 SHALL give the same link. While a message is being sent, more taps on "Mandar link" SHALL do
 nothing. If the page was out of date, the app SHALL bring the list up to date, and SHALL say
-so when the link just sent doesn't work.
+so when the link just sent doesn't work. If the connection drops, the row SHALL show it as a
+failure, and a message shown to copy by hand SHALL stay.
 
 #### Scenario: Share from a phone
 - **WHEN** Ana taps "Mandar link" for Juan on a device with a share menu, and picks an app
@@ -37,6 +38,10 @@ so when the link just sent doesn't work.
 - **WHEN** the app's database fails just after Ana copies Juan's message
 - **THEN** Juan's row shows "Algo salió mal. Probá de nuevo en unos minutos." and still says "Falta mandarle el link", and the link in the message works
 
+#### Scenario: The connection drops after sending
+- **WHEN** the device can neither share nor copy, and the connection drops while the app records that Juan's link was sent
+- **THEN** Juan's row shows "Algo salió mal. Probá de nuevo en unos minutos." and still shows the message to copy, and the rest of the page stays
+
 #### Scenario: Tap send twice
 - **WHEN** Ana taps "Mandar link" for Juan again while the share menu is still open
 - **THEN** nothing is copied, and the link isn't marked as sent until she picks an app
@@ -45,12 +50,16 @@ so when the link just sent doesn't work.
 - **WHEN** Ana has the game open in two tabs, makes a new link for Juan in one, and then sends his link from the other
 - **THEN** in that tab Juan's row says "Falta mandarle el link" and "El link que mandaste ya no funciona, porque hay uno más nuevo. Mandáselo de nuevo.", and "Mandar link" now sends the new one
 
+#### Scenario: Send a replaced link when the newer one was used
+- **WHEN** Ana has the game open in two tabs, makes a new link for Juan in one, he joins with it, and she then sends his link from the other
+- **THEN** in that tab Juan's row says "Ya entró" and "El link que mandaste no funciona, pero Juan ya entró con uno más nuevo."
+
 #### Scenario: Send a link to someone removed
 - **WHEN** Ana has the game open in two tabs, removes Juan in one, and then sends his link from the other
 - **THEN** that tab shows the list without Juan, and "Juan ya no está en el juego. El link que mandaste no funciona."
 
 #### Scenario: Send a link to someone who just joined
-- **WHEN** Juan joins while Ana has the game open, and she then sends his link
+- **WHEN** Juan joins with his link while Ana has the game open, and she then sends him that same link
 - **THEN** his row says "Ya entró", with no "Mandar link" and no error
 
 ## MODIFIED Requirements

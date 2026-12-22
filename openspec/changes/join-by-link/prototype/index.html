@@ -159,6 +159,8 @@ const STATES = [
     ["g-manual", "No se pudo compartir ni copiar", { screen: "game", game: game([p("Juan", "sent", { manual: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["g-sent-oops", "No se pudo anotar que se mandó", { screen: "game", game: game([p("Juan", "none", { said: OOPS, stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["g-stale", "El link mandado ya no servía", { screen: "game", game: game([p("Juan", "none", { said: "El link que mandaste ya no funciona, porque hay uno más nuevo. Mandáselo de nuevo.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-stale-in", "El link mandado no servía, pero ya entró", { screen: "game", game: game([p("Juan", "in", { said: "El link que mandaste no funciona, pero Juan ya entró con uno más nuevo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["g-dropped", "Sin conexión después de mandar", { screen: "game", game: game([p("Juan", "none", { said: OOPS, stop: true, manual: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["g-gone", "Se mandó a alguien ya quitado", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), notice: "Juan ya no está en el juego. El link que mandaste no funciona." }],
     ["g-long", "Muchas personas y nombres largos", { screen: "game", game: game([p(LONG), p(LONG.replace("Max", "Mix"), "sent"), p("M".repeat(40), "in"), ...Array.from({ length: 12 }, (_, i) => p(`Persona ${i + 1}`, ["none", "sent", "in"][i % 3]))]) }],
   ]],
@@ -170,7 +172,7 @@ const STATES = [
     ["o-busy2", "Quitando (cargando)", { screen: "game", game: game(MIX()), options: 2, busy: "remove" }],
     ["o-new", "Link nuevo hecho", { screen: "game", game: game([p("Juan"), p("Vale", "sent"), p("Pedro", "none", { said: "Hicimos un link nuevo para Pedro. Mandáselo." })]) }],
     ["o-joined", "Entró mientras tanto", { screen: "game", game: game([p("Juan", "in", { said: "Juan entró mientras tanto. Si igual querés hacerle un link nuevo, volvé a abrir sus opciones.", stop: true }), p("Vale", "sent"), p("Pedro", "in")]) }],
-    ["o-already", "Ya tenía un link nuevo", { screen: "game", game: game([p("Juan", "none", { said: "Ya habías hecho un link nuevo para Juan. Mandáselo." }), p("Vale", "sent"), p("Pedro", "in")]) }],
+    ["o-already", "Ya tenía un link nuevo", { screen: "game", game: game([p("Juan", "none", { said: "Juan ya tiene un link más nuevo que el que veías." }), p("Vale", "sent"), p("Pedro", "in")]) }],
     ["o-oops", "No se pudo hacer el link nuevo, o quitar", { screen: "game", game: game(MIX()), notice: OOPS }],
     ["o-removed", "Persona quitada", { screen: "game", game: game([p("Vale", "sent"), p("Pedro", "in")]), ok: "Quitamos a Juan." }],
   ]],
@@ -223,8 +225,8 @@ function options(i) {
   const x = S.game.people[i], n = esc(x.name);
   return `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="who">
     <h2 class="big" id="who" tabindex="-1" style="overflow-wrap:anywhere">${n}</h2><p class="muted">${STAND[x.link]}</p>
-    ${x.link === "none" ? "" : `<div class="choice"><button class="btn ghost" data-act="newLink" data-i="${i}" ${busy("newLink", "Haciendo el link…", "Hacer un link nuevo")}</button>
-      <p class="muted">${x.link === "in" ? "El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta." : "El link de antes deja de funcionar."}</p></div>`}
+    <div class="choice"><button class="btn ghost" data-act="newLink" data-i="${i}" ${busy("newLink", "Haciendo el link…", "Hacer un link nuevo")}</button>
+      <p class="muted">${x.link === "in" ? "El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta." : "El link de antes deja de funcionar."}</p></div>
     <div class="choice"><button class="btn danger" data-act="remove" data-i="${i}" ${busy("remove", "Quitando…", "Quitar del juego")}</button>
       <p class="muted">Se borra su nombre y su link deja de funcionar.</p></div>
     <button class="btn ghost" data-act="cancel" data-i="${i}">Cancelar</button></div></div>`;
