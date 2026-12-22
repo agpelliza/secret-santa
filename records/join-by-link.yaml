@@ -15,6 +15,8 @@ evidence:
     result: They match, apart from the sample data and the illustrations, which are still placeholders
   - what: Code review, two rounds with the security reviewer in both (2026-12-22)
     result: "15 findings, 8 of them blocking: 12 fixed and 3 suggestions rejected with a reason. The security reviewer found nothing in either round. The second round's fixes were not reviewed again, since two rounds were the agreed maximum. In the second round the security reviewer ran its setup in the project's folder by mistake, which replaced .env.local and .next, both made by scripts; no tracked file, commit or local database data changed, its checks ran in its own copy, and .env.local was made again"
+  - what: Ran the full gate on the finished code, commit fc977b5 (2026-12-22)
+    result: Every test passes, and every new or changed scenario's test fails on main's code
 learning:
   - The first full run of the gate found a test that failed 8 times out of 12. The app renews cookies on every page load, so a page still loading put back a cookie the test had just cleared. Tests now sign out on the server, or stop the pages that load on their own.
   - A test whose setup fails is skipped, not failed, so it proves nothing on main's code. Setup that needs the change belongs inside the test.
