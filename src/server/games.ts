@@ -5,6 +5,7 @@ import type { TransactionSql } from "postgres";
 import { readGameForm, type FieldErrors, type GameValues, type Typed } from "@/domain/game-form";
 import { checkList, tidyName, type ListCheck } from "@/domain/names";
 import { withAccount } from "./db";
+import { isId } from "./ids";
 
 export const GAMES_MAX = 20;
 
@@ -13,9 +14,6 @@ export type GameSummary = { id: string; name: string; date: string };
 export type Link = { id: string; sent: boolean; used: boolean };
 export type Person = { id: string; name: string; organizer: boolean; plays: boolean; link: Link | null };
 export type Game = GameSummary & { budgetMin: number | null; budgetMax: number | null; people: Person[] };
-
-/** Whether a text from an address or a form can be an id at all. */
-export const isId = (text: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text);
 
 /** The games an account organizes: from today on, the nearest first; then the past ones, the latest first. */
 export function listGames(accountId: string, today: string): Promise<GameSummary[]> {

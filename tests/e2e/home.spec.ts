@@ -9,7 +9,7 @@ test("home page answers in Spanish (Argentina)", async ({ page }) => {
 
 test("responses carry the security headers", async ({ request }) => {
   const response = await request.get("/");
-  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(response.headers()["referrer-policy"]).toBe("same-origin");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-powered-by"]).toBeUndefined();
 });

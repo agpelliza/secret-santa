@@ -22,6 +22,12 @@ export function freshAddress(): string {
   return `10.${b[0]}.${b[1]}.${b[2]}`;
 }
 
+/** Creates an account that no browser is signed in to, and returns its id. */
+export async function account(email = freshEmail("account")): Promise<string> {
+  const [row] = await db()`insert into app.accounts (auth_user_id, email) values (${randomUUID()}::uuid, ${email}) returning id`;
+  return row!.id as string;
+}
+
 /** Creates an account and a device session for it, and gives the browser its cookie. */
 export async function signedInDevice(context: BrowserContext, email = freshEmail("signed-in"), baseURL = "http://localhost:3100") {
   const secret = randomSecret();

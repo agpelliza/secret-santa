@@ -1,10 +1,12 @@
-// The two cookies: the device session, and the sign-in step between email and code.
-// Both are __Host- cookies: Secure, Path=/, no Domain.
+// The cookies: the device session, the sign-in step between email and code, and the
+// secret that people's links know a device by. All are __Host- cookies: Secure, Path=/, no Domain.
 
 export const SESSION_COOKIE = "__Host-session";
 export const SIGN_IN_COOKIE = "__Host-sign-in";
+export const DEVICE_COOKIE = "__Host-device";
 
 export const SESSION_MAX_AGE = 400 * 24 * 60 * 60;
+export const DEVICE_MAX_AGE = SESSION_MAX_AGE;
 export const SIGN_IN_MAX_AGE = 60 * 60;
 
 export const cookieOptions = (maxAge: number) =>

@@ -7,16 +7,16 @@
 
 ## 2. Join
 
-- [ ] 2.1 Write failing tests for personal-links/confirm-who-you-are#yes-it-s-me, #what-an-unused-link-shows, #a-message-app-opens-the-link-for-a-preview and #this-isn-t-me, and personal-links/one-device-per-link#reopen-on-the-same-device, #back-after-months (on both pages), and the made-up and incomplete links of personal-links/links-that-don-t-work#replaced-removed-or-made-up; implement the device cookie in src/proxy.ts, the link's page and its action, and enough of the participant's page; verify they pass
-- [ ] 2.2 Write failing tests for personal-links/confirm-who-you-are#confirm-before-the-scripts-load and for sending the sign-in form without scripts; change `Referrer-Policy` to `same-origin`, with its test in tests/e2e/home.spec.ts; verify they pass, and that another site still gets no referrer
-- [ ] 2.3 Write failing tests for personal-links/one-device-per-link#open-on-a-second-device, #two-devices-confirm-at-the-same-time, #two-people-share-a-device and #signing-out-of-an-account; implement; verify they pass, and that the second fails without `device_hash is null`
-- [ ] 2.4 Write failing tests for personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link, #the-organizer-opens-a-used-link and #the-organizer-sends-the-confirmation-directly; implement; verify they pass, and that the last fails without the function's check
-- [ ] 2.5 Write failing tests for personal-links/links-opened-inside-another-app#opened-inside-instagram, #the-link-can-t-be-copied and #opened-in-a-phone-s-browser; implement; verify they pass
+- [x] 2.1 Write failing tests for personal-links/confirm-who-you-are#yes-it-s-me, #what-an-unused-link-shows, #a-message-app-opens-the-link-for-a-preview and #this-isn-t-me, and personal-links/one-device-per-link#reopen-on-the-same-device, #back-after-months (on both pages), and the made-up and incomplete links of personal-links/links-that-don-t-work#replaced-removed-or-made-up; implement the device cookie in src/proxy.ts, the link's page and its action, and enough of the participant's page; verify they pass
+- [x] 2.2 Write failing tests for personal-links/confirm-who-you-are#confirm-before-the-scripts-load and for sending the sign-in form without scripts; change `Referrer-Policy` to `same-origin`, with its test in tests/e2e/home.spec.ts; verify they pass, and that another site still gets no referrer
+- [x] 2.3 Write failing tests for personal-links/one-device-per-link#open-on-a-second-device, #two-devices-confirm-at-the-same-time, #two-people-share-a-device and #signing-out-of-an-account; implement; verify they pass, and that the second fails without `device_hash is null`
+- [x] 2.4 Write failing tests for personal-links/confirm-who-you-are#the-organizer-opens-a-person-s-link, #the-organizer-opens-a-used-link and #the-organizer-sends-the-confirmation-directly; implement; verify they pass, and that the last fails without the function's check
+- [x] 2.5 Write failing tests for personal-links/links-opened-inside-another-app#opened-inside-instagram, #the-link-can-t-be-copied and #opened-in-a-phone-s-browser; implement; verify they pass
 
 ## 3. The participant's page
 
 - [ ] 3.1 Write failing tests for personal-links/the-participant-s-page#what-a-participant-sees, #who-has-joined-stays-private, #the-game-changed and #a-participant-sends-a-change (every action); implement; verify they pass
-- [ ] 3.2 Write failing tests for personal-links/links-that-don-t-work#another-person-s-page and personal-links/links-stay-private#what-the-server-answers; implement; verify they pass, and that the first fails without the device check
+- [x] 3.2 Write failing tests for personal-links/links-that-don-t-work#another-person-s-page and personal-links/links-stay-private#what-the-server-answers; implement; verify they pass, and that the first fails without the device check
 
 ## 4. Send the links
 
