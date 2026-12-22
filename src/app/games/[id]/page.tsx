@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/Button";
 import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
+import { Ways } from "@/components/Ways";
 import { PEOPLE_MAX } from "@/domain/names";
 import { linkToken } from "@/server/link-token";
 import { People, type Person } from "./People";
@@ -13,6 +14,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> };
 export default async function GamePage({ params, searchParams }: Props) {
   const game = await requireGame(params);
   const t = await getTranslations("game");
+  const tProfile = await getTranslations("profile");
   // The browser needs each unused link before the tap: it may share or copy only right after one.
   const people = game.people.map((person): Person => ({
     ...person,
@@ -25,6 +27,7 @@ export default async function GamePage({ params, searchParams }: Props) {
         <People game={{ id: game.id, name: game.name }} people={people} notice={await addedNotice(await searchParams)}>
           <GameFacts game={game} />
         </People>
+        {game.people.some((person) => person.organizer && person.plays) ? <Ways ways={[{ href: `/games/${game.id}/profile`, label: tProfile("title") }]} /> : null}
         <div className="push" />
         <ButtonLink href={`/games/${game.id}/people/new`}>{t("add")}</ButtonLink>
       </main>

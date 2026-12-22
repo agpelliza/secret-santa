@@ -7,11 +7,11 @@
 
 ## 2. Profiles
 
-- [ ] 2.1 Write failing tests for profiles/see-a-person-s-profile#a-participant-opens-someone-s-profile, #the-organizer-opens-someone-s-profile, #someone-who-wrote-nothing and #someone-who-just-left (made ready through the database, since the forms come later); implement a person's page and the names that lead to it; verify they pass
-- [ ] 2.2 Write failing tests for profiles/write-a-profile (its six scenarios); implement "Tu perfil" and the text's form for both kinds of person; verify they pass
-- [ ] 2.3 Write failing tests for profiles/add-wishes (its eleven scenarios); implement; verify they pass
-- [ ] 2.4 Write failing tests for profiles/see-a-person-s-profile#nothing-is-shown-as-pending, #an-organizer-who-doesn-t-play, #stop-playing-and-play-again and #stop-playing-with-the-form-open; implement what is missing; verify they pass
-- [ ] 2.5 Write failing tests for profiles/text-people-write-is-shown-as-text (its five scenarios); implement; verify they pass
+- [x] 2.1 Write failing tests for profiles/see-a-person-s-profile#a-participant-opens-someone-s-profile, #the-organizer-opens-someone-s-profile, #someone-who-wrote-nothing and #someone-who-just-left (made ready through the database, since the forms come later); implement a person's page and the names that lead to it; verify they pass
+- [x] 2.2 Write failing tests for profiles/write-a-profile (its six scenarios); implement "Tu perfil" and the text's form for both kinds of person; verify they pass
+- [x] 2.3 Write failing tests for profiles/add-wishes (its eleven scenarios); implement; verify they pass
+- [x] 2.4 Write failing tests for profiles/see-a-person-s-profile#nothing-is-shown-as-pending, #an-organizer-who-doesn-t-play, #stop-playing-and-play-again and #stop-playing-with-the-form-open; implement what is missing; verify they pass
+- [x] 2.5 Write failing tests for profiles/text-people-write-is-shown-as-text (its five scenarios); implement; verify they pass
 
 ## 3. Exclusions
 
