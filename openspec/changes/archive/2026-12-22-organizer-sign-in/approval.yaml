@@ -1,10 +1,10 @@
 # Written by the maintainer with: harness approve organizer-sign-in
 change: organizer-sign-in
 approver: Agustin Pelliza
-date: 2026-12-16
+date: 2026-12-22
 content:
   .openspec.yaml: 6f971b99532102802fedc6a2ade3f6c3addb913f41ea9eaa0b45c69297780640
-  design.md: 0a35a6c482a459bb363f3b325c57889c891605f461c46e69d756c12f057c754f
+  design.md: d40e08e23681559233925f823d9bdee1db44313b90d4dffb07e3a8b384efe970
   proposal.md: eb47113c881014fbc9f5994d2f8a2f4a78142fce2793ff2f4ee9ef696a72070a
   prototype.md: 7c077ff43b31e03acf79275c00f8212c15ffc067e016df10d20123a3e63e40fe
   prototype/index.html: f852e286ef145244850feb4e22d23e04175faced12b086135661e73cfc3893a1
@@ -43,7 +43,7 @@ tasks:
   - 7.4 Write failing tests for localization/spanish-argentina#pages-declare-spanish covering every page, with an accessibility check on each, and for localization/spanish-argentina#page-not-found-in-spanish; implement the not-found page; verify they pass
   - 8.1 Update docs/product/capabilities.md and docs/product/ux.md (U1 decided, C1's specs written) and docs/technical-design.md (limits per network address, the daily split, the accepted risks; in Identity, that an Auth user is created before the code is verified and the account only after, and that unverified Auth users are pruned; in Abuse, that limits count per email and per network address, with Supabase's own limits raised above the app's); verify the links resolve
   - 9.1 Run `harness check`, `harness test` and the code review, including the security reviewer; resolve blocking findings and record all findings in records/organizer-sign-in.yaml
-  - 9.2 Run the app against local Supabase, sign in, sign out, and walk every error state; record evidence in records/organizer-sign-in.yaml
-  - 9.3 Compare each screen with the approved prototype at phone and desktop sizes, and do a VoiceOver pass; record the result
+  - 9.2 Run the app against local Supabase, sign in, sign out, and walk the common error states by hand (the end-to-end tests cover the rest); record evidence in records/organizer-sign-in.yaml
+  - 9.3 Compare the main screens with the approved prototype at phone and desktop sizes; record the result (the VoiceOver pass is deferred until after the MVP, see T12 in docs/technical-design.md)
   - 9.4 Record what was learned, and archive the change with `openspec archive organizer-sign-in`
 base_specs: {}
