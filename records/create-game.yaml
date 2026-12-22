@@ -1,5 +1,10 @@
-evidence: []
-learning: []
+evidence:
+  - what: Before approval, tried the design's tables, grants, policies and locks on local Postgres, in a transaction that was rolled back
+    result: Another account sees no game and no people and locks no row; the organizer's row can't be deleted; repeated names are skipped, accents included; the organizer can't be changed
+  - what: Opened every state of the prototype at 375 and 320 px wide, and created a game, added a list, and removed someone
+    result: 46 states, nothing overflows, every target is at least 44 px; the flow works
+learning:
+  - The first draft of the list rules said "such as", and the design and the prototype read the same list differently. Numbered, closed rules, tried on awkward inputs before the review, would have caught it.
 findings:
   - reviewer: spec
     category: spec
