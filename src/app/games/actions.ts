@@ -6,6 +6,7 @@ import { todayInBuenosAires } from "@/domain/dates";
 import { readGameForm, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { ListProblem } from "@/domain/names";
 import { addPeople, createGame, editGame, removePerson } from "@/server/games";
+import { logFailure } from "@/server/log";
 import { requireAccount } from "@/server/session";
 
 export type GameFormState = { typed: Typed; errors: FieldErrors; notice: "failed" | "max" | null };
@@ -13,15 +14,14 @@ export type GameFormState = { typed: Typed; errors: FieldErrors; notice: "failed
 /**
  * Runs a change for the signed-in account. If the app itself fails, even while checking
  * who is signed in, it logs the step and answers `failed`, so the form keeps what was
- * typed. Only the error's code and message are logged: the rest can hold people's names.
+ * typed.
  */
 async function orFailed<T>(step: string, failed: T, run: (accountId: string) => Promise<T>): Promise<T> {
   try {
     return await run(await requireAccount());
   } catch (error) {
     unstable_rethrow(error);
-    const { code, message } = error as { code?: string; message?: string };
-    console.error(`games: ${step} failed:`, code ?? "", message ?? "");
+    logFailure(`games: ${step}`, error);
     return failed;
   }
 }
