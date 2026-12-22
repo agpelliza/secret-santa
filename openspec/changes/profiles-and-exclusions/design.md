@@ -90,22 +90,25 @@ the person's id and one proof: the device's hash, or the account.
 - **Who may write:** the device that holds the person's link; or, for the organizer's own row,
   the account that organizes the game. And the person must play. One internal function decides
   this, and `app` can't call it.
-- **Who may read a profile:** the same device for anyone in its game, or the account for anyone
-  in a game it organizes. The person read must play.
+- **Who may read a profile:** `member` is who reads: the person whose link the device holds, or the
+  organizer, playing or not, of a game the account organizes. The person read must play in that same game,
+  so another of the organizer's games never opens inside this one.
 - **The proof follows the address.** Pages under `/play/…` pass only the device, and pages under
   `/games/…` only the account. A browser that holds both is never allowed more by one than its
   page asks for.
 - **Locking:** each write locks the game's row, as `changing` does, and then checks again who
   may write. So a write waits for a removal or a new link, and sees it.
 - **`read_choice`** never says whether something was saved before. With a new link it answers the
-  same whether or not there is an earlier choice.
+  same whether or not there is an earlier choice. It mentions one only from what it may show: the
+  link replaced another, and someone listed has no row of this link.
 - **`save_choice`** works in this order. First it checks that someone who plays would be left
   unmarked: for people in `listed`, the ids the page showed, by `marked`; for the rest, by what the
   page would show now. Rows of another link are ignored here, so the answer can't tell what they
   hold. If nobody would, it changes nothing, and answers `everyone`. That
-  includes when nobody else plays: the refreshed page then has no list, and so no error to show. Only then it deletes the rows of another link, all of
-  them, and writes one for each person listed who still plays. Ids that aren't in the game are ignored
-  without a word.
+  includes when nobody else plays: the refreshed page then has no list, and so no error to show. Only then it writes a row
+  for each person listed who is still in the game, playing or not, over any row of another link. It
+  deletes nothing, so a hidden row about an organizer who wasn't playing stays. Ids that aren't in
+  the game are ignored without a word.
 - `participant_game` also returns whether the asking person has written something, for the line on
   their own page. It says nothing about anyone else's.
 
@@ -156,7 +159,8 @@ function in `src/domain/names.ts`, since JavaScript's own `Intl.ListFormat` writ
 
 - `src/domain/profile.ts` cleans and checks a text and a wish, without Next.js or the database, by
   the numbered rules in the spec. It turns the `\r\n` that forms send into one line break first, and
-  keeps the characters inside an emoji with JavaScript's `\p{RGI_Emoji}`. This runs only on the server.
+  keeps the characters inside an emoji with JavaScript's `\p{RGI_Emoji}`, built with
+  `new RegExp(…, "v")` because the project's TypeScript target refuses that flag in a literal. This runs only on the server.
 - React escapes everything. `src/domain/web-addresses.ts` splits a text into plain parts and
   addresses, by the spec's rule, with JavaScript's own `URL` deciding what is valid. Only `http`
   and `https` can come out, whatever is typed. Links get `target="_blank"` and

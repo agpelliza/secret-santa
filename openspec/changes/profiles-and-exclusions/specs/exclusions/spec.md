@@ -70,8 +70,8 @@ shown marked, SHALL be:
 2. from then on, what the person saved about them. Suggestions made or taken back later don't
    change it.
 
-So saving SHALL decide only about the people the page listed. Someone who left meanwhile is
-ignored, and someone who wasn't listed stays as they were. When saving, at least one of the
+So saving SHALL decide about everyone the page listed, and only them. That includes an organizer
+who stopped playing meanwhile; someone who was removed is ignored. When saving, at least one of the
 others who play at that moment SHALL be left unmarked, listed or not; if none is, nothing is
 saved and the page shows the list up to date. If nobody else plays any more, nothing is saved
 and the page says so, with no error. Someone leaving
@@ -143,8 +143,10 @@ suggestion SHALL be shown and sent only to the organizer and to the two people i
 After a new link (see the personal-links spec), what the person saved SHALL keep counting, and
 SHALL NOT be shown or sent to the device that uses the new link. There the page SHALL show the
 organizer's suggestions, as to someone who hasn't saved, and SHALL say, whether or not anything
-was saved, that an earlier choice still counts until they save again. Saving there SHALL replace
-the earlier choice entirely. When the app refuses to save there, its answer SHALL NOT depend on the
+was saved, that an earlier choice still counts until they save again. Saving there SHALL replace the earlier
+choice about everyone the page listed. What was saved about an organizer who wasn't playing, and
+so wasn't listed, SHALL keep counting, hidden. The page SHALL say so again while it lists anyone the person
+hasn't decided about with their present link. When the app refuses to save there, its answer SHALL NOT depend on the
 earlier choice, which SHALL stay.
 
 #### Scenario: Nobody else sees a choice
@@ -157,7 +159,7 @@ earlier choice, which SHALL stay.
 
 #### Scenario: A new link doesn't show the choice
 - **WHEN** Juan saved with Pedro marked, Ana makes a new link for him, and whoever confirms it opens "Con quién no querés que te toque"
-- **THEN** nobody is marked, the page says "Si ya habías elegido con un link anterior, eso sigue valiendo hasta que guardes de nuevo.", nothing on the page nor in what the server sent says that Juan had saved, and the app still stores that Pedro is marked
+- **THEN** nobody is marked, the page says "Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.", nothing on the page nor in what the server sent says that Juan had saved, and the app still stores that Pedro is marked
 
 #### Scenario: A new link when nothing was saved
 - **WHEN** Juan never saved, Ana makes a new link for him, and he opens the page with it
@@ -199,6 +201,14 @@ NOT be shown and SHALL have no effect, and SHALL be back if they play again.
 #### Scenario: A suggestion not shown while the organizer didn't play
 - **WHEN** Ana suggested herself and Juan and stops playing, Juan saves for the first time with only Pedro marked, and she plays again
 - **THEN** when he opens it again, Pedro is marked and so is Ana, with "Lo sugirió Ana"
+
+#### Scenario: The organizer stops playing while someone chooses
+- **WHEN** Juan has the page open with Ana in the list, marks her and Pedro, Ana stops playing, he then saves, and she plays again
+- **THEN** when he opens it again, Ana and Pedro are marked
+
+#### Scenario: A new link while the organizer doesn't play
+- **WHEN** Juan marked Ana, she stops playing, he uses a new link and saves there with only Pedro marked, and she plays again
+- **THEN** the app still stores that Ana is marked, and on his page she isn't, Pedro is, and it says again that an earlier choice still counts
 
 ### Requirement: Failures with exclusions
 When the app fails while saving, or the connection drops before an answer arrives, it SHALL

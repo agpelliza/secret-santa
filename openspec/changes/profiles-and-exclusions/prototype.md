@@ -50,6 +50,8 @@ for the large-screen layout.
 | exclusions/exclusions-follow-the-people#remove-someone-excluded | Not a screen: Sin marcar a nadie; Sin sugerencias |
 | exclusions/exclusions-follow-the-people#the-organizer-stops-playing | Ana no juega; for the rest, not a screen |
 | exclusions/exclusions-follow-the-people#a-suggestion-not-shown-while-the-organizer-didn-t-play | Not a screen: Con una sugerencia de Ana, with Pedro marked too |
+| exclusions/exclusions-follow-the-people#the-organizer-stops-playing-while-someone-chooses | Not a screen: Con alguien marcado por Juan, with Ana marked too |
+| exclusions/exclusions-follow-the-people#a-new-link-while-the-organizer-doesn-t-play | Not a screen: Con un link nuevo, with Pedro marked |
 | exclusions/failures-with-exclusions#saving-a-choice-fails | No se pudo guardar, in both groups |
 | exclusions/failures-with-exclusions#opening-the-choice-fails | Algo salió mal al abrir |
 | exclusions/failures-with-exclusions#the-connection-drops-while-choosing | No se pudo guardar, then Elección guardada |
@@ -105,6 +107,7 @@ for the large-screen layout.
 | profiles/only-yourself-can-write-your-profile#writing-someone-else-s-profile | Not a screen |
 | profiles/only-yourself-can-write-your-profile#reading-another-game-s-profiles | El link dejó de funcionar; for the account, C2's not-found page |
 | profiles/only-yourself-can-write-your-profile#another-game-s-person-from-one-s-own-page | Not a screen: Al volver |
+| profiles/only-yourself-can-write-your-profile#one-organizer-with-two-games | Not a screen: El juego |
 | profiles/only-yourself-can-write-your-profile#pages-with-a-profile-stay-private | Not a screen |
 | profiles/only-yourself-can-write-your-profile#a-device-that-was-replaced | El link dejó de funcionar |
 | profiles/only-yourself-can-write-your-profile#a-signed-out-organizer | Not a screen: C1's email step |

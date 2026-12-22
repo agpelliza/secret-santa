@@ -3,6 +3,8 @@ evidence:
     result: "Another device, the organizer and no proof neither read nor change Juan's profile or choice; a suggestion shows only for its two people, and removing it for one leaves it for the other; a new link shows no choice while the old one stays stored, and saving again replaces it; a refused save from a new link answers the same whatever the hidden choice holds, and keeps it; a suggestion the page didn't list keeps counting; the server's role can't read the choices; pairs can't cross games; removing a person leaves none of their pairs"
   - what: "Opened every state of the prototype at 375 and 320 px wide, and wrote a profile, added and deleted wishes, made a choice and suggested a pair in it"
     result: "63 states, nothing overflows, and every button and field is at least 44 px"
+  - what: "Spec review, three rounds (2026-12-22)"
+    result: "20 findings, 6 of them blocking (4, 1, 1), all fixed. The third round's fixes were tried on local Postgres but not reviewed again"
 learning:
   - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
   - "Storing only what someone marked lost the difference between \"decided no\" and \"was never asked\". The second review found it. When a default can change later, store the answer to each question, not only the yeses."
@@ -134,4 +136,36 @@ findings:
     summary: "Saving after everyone else has left isn't covered, and the rule read literally refuses it with a message that makes no sense"
     evidence: "\"Dejá al menos a una persona sin marcar.\" with no one to unmark"
     fix: "Nothing is saved, and the page says that nobody else is in the game, with no error. New scenario, everybody-left-meanwhile"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:70
+    summary: "If the organizer stops playing while someone has the choice page open, the rules disagree on what is saved about them, and the design drops the mark after telling the person it was saved"
+    evidence: "The rules said what was saved counts, but also that someone who left is ignored, and the design stored rows only for people who still play"
+    fix: "Saving stores an answer for everyone listed who is still in the game, playing or not; only removed people are ignored. New scenario. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:147
+    summary: "Saving with a new link deletes the earlier mark about an organizer who isn't playing at that moment, against two other rules, and the person can't know"
+    evidence: "\"Entirely\" contradicted that marks naming a paused organizer come back"
+    fix: "Saving deletes nothing: a hidden answer about someone not listed keeps counting, and the page mentions an earlier choice again once that person is listed. New scenario. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:83
+    summary: "read_profile isn't told which game the organizer's page belongs to, so a person from another of their games would open inside this one"
+    evidence: "The function allowed the account anyone in any game it organizes. Nothing leaked"
+    fix: "The function also takes who reads, and both must be in the same game. New scenario, one-organizer-with-two-games"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:160
+    summary: "The note after a new link speaks only of the person's own earlier choice, so someone whose old link was used by another person isn't told that the other's marks still count for them"
+    evidence: "\"Si ya habías elegido…\" gives no reason to save to someone who never chose"
+    fix: "The note says \"Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.\", in the prototype too"
     status: fixed

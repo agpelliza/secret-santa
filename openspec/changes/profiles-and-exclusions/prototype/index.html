@@ -325,7 +325,7 @@ const V = {
     return `${header("Con quién no querés que te toque", { back: "home" })}<main>${notes()}
     ${others.length ? `<p>No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís${isAna() ? "" : ", tampoco Ana"}.</p>
     <p class="muted">Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.</p>
-    ${S.renewed ? `<p class="note">Si ya habías elegido con un link anterior, eso sigue valiendo hasta que guardes de nuevo.</p>` : ""}
+    ${S.renewed ? `<p class="note">Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.</p>` : ""}
     <fieldset ${S.err ? `aria-describedby="e"` : ""}><legend>Marcá a quienes no</legend>${others.map((n, i) => `<label class="check"><input type="checkbox" value="${esc(n)}" ${on(n) ? "checked" : ""}><span><span id="n${i}">${esc(n)}</span>${suggested(n) ? `<small class="muted">${isAna() ? "Lo sugeriste vos" : "Lo sugirió Ana"}</small>` : ""}</span></label>`).join("")}${err("e", S.err)}</fieldset>
     <div class="push"></div><button class="btn" ${go("saveExcl")} ${busy("saveExcl", "Guardando…", "Guardar")}</button>`
     : `<div class="empty">${art("una silla vacía")}<p>Todavía no hay nadie más en el juego.</p></div>`}</main>`; },

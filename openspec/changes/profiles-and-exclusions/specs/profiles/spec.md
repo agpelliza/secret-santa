@@ -180,6 +180,10 @@ its profiles. A device that lost its access SHALL get the answer for a link that
 - **WHEN** Juan's device opens the address of a person's page in his own game, with the id of a person from another game in it
 - **THEN** his own page opens, with nothing about that person in what the server sent
 
+#### Scenario: One organizer with two games
+- **WHEN** Ana organizes two games, and opens the address of a person's page in the first with the id of a person from the second
+- **THEN** the first game's page opens
+
 #### Scenario: Pages with a profile stay private
 - **WHEN** Juan's device opens "Tu perfil", Vale's page and "Con quién no querés que te toque"
 - **THEN** each answer says not to store it, not to index it, and to tell no other site the address he came from
