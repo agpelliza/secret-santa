@@ -11,8 +11,8 @@ findings:
     location: openspec/changes/join-by-link/tasks.md:3
     summary: "The change can't be approved until create-game merges, but the plan put that merge after approval"
     evidence: "harness check: \"games: target spec does not exist\"; with main at create-game's last commit both failures disappear"
-    fix: "Task 1.1 now checks that the merge happened before the approval. Stays open until create-game is on main and main is merged into this branch"
-    status: open
+    fix: "Task 1.1 now checks that the merge happened before the approval. create-game is on main since 2026-12-22, and main is merged into this branch"
+    status: fixed
   - reviewer: spec
     category: spec
     severity: blocking
