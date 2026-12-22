@@ -30,29 +30,29 @@ Nothing is deployed.
 
 ### The tables
 
-One migration adds five tables, all deleted with the person and the game:
+One migration adds four tables, all deleted with the person and the game:
 
 | Table | Columns | `app` may |
 |---|---|---|
 | `profiles` | `member_id` (key), `about` | nothing |
 | `wishes` | `member_id` and `id` (key), `title`, `detail`, `position` | nothing |
-| `choices` | `member_id` (key), `link_id`: that a person saved a choice, and with which link | nothing |
-| `exclusions` | `game_id`, `member_id`, `other_id`: whom they marked | nothing |
+| `choices` | `game_id`, `member_id` and `other_id` (key), `marked`, `link_id`: what a person saved about another, and with which link | nothing |
 | `suggestions` | `id`, `game_id`, `one_id`, `other_id`, `position`: pairs the organizer suggested | select, insert, delete, for its own games |
 
 `links` gains `renewed`: whether it replaced another. `replaceLink` sets it.
 
 - Checks repeat the limits: 1,000 characters for a text, 80 and 300 for a wish. No text means
   no row. The 20 wishes are counted in the function that saves one.
-- `exclusions` and `suggestions` point at people through `(game_id, id)`, a new unique key on
+- `choices` and `suggestions` point at people through `(game_id, id)`, a new unique key on
   `members`, so a pair can never cross games.
 - `suggestions` is unique on the pair in either order.
-- **What counts for a person** is worked out, not copied: with no row in `choices`, the suggestions
-  that name them, as they are now; with one, their `exclusions`. So a suggestion made later reaches
-  whoever hasn't chosen, and never touches a choice. Two people are kept apart if it counts for
-  either. C5 reads it with this rule.
-- **`link_id` is what hides a choice after a new link.** The choice is shown only if it was saved
-  with the link the person has now. A new link has another id, so nothing needs to be cleared. The
+- **What counts for a person about another** is worked out, not copied: their row in `choices`, marked
+  or not, if there is one; else whether the two are suggested now. Saving writes a row for everyone
+  the page listed, unmarked ones included. So a suggestion counts until the person saves with it in
+  view, and never touches what they decided. Two people are kept apart if it counts for either. C5
+  reads it with this rule, whatever the link.
+- **`link_id` is what hides a choice after a new link.** A row is shown only if it was saved with the link the person has now; otherwise the page shows
+  the suggestion. A new link has another id, so nothing needs to be cleared. The
   organizer has no link, so theirs is null. There is no foreign key, since the old link is deleted.
 - **Wishes are rows,** not JSON: changing one can't lose another that was saved from a second
   tab.
@@ -63,6 +63,9 @@ One migration adds five tables, all deleted with the person and the game:
 
 *Alternative:* copy each suggestion into both people's marks when it is made. Then the app couldn't
 tell a suggestion from a choice, and taking one back could undo what a person decided.
+
+*Alternative:* only the marked people, and that a choice was saved. A suggestion the page didn't show,
+about someone added since or an organizer who had stopped playing, would then be dropped unseen.
 
 *Alternative:* delete the choice when a new link is made. Someone who changes phones and doesn't
 choose again could be drawn with the person they wanted to avoid.
@@ -96,10 +99,13 @@ the person's id and one proof: the device's hash, or the account.
   may write. So a write waits for a removal or a new link, and sees it.
 - **`read_choice`** never says whether something was saved before. With a new link it answers the
   same whether or not there is an earlier choice.
-- **`save_choice`** changes only people in `listed`, the ids the page showed. An added person stays
-  unmarked, and an organizer who stopped playing keeps their mark. Ids that aren't in the game are
-  ignored without a word. If everyone who plays now would be marked, it changes nothing. If the
-  earlier choice belongs to another link, it is deleted first, all of it.
+- **`save_choice`** works in this order. First it checks that someone who plays would be left
+  unmarked: for people in `listed`, the ids the page showed, by `marked`; for the rest, by what the
+  page would show now. Rows of another link are ignored here, so the answer can't tell what they
+  hold. If nobody would, it changes nothing, and answers `everyone`. That
+  includes when nobody else plays: the refreshed page then has no list, and so no error to show. Only then it deletes the rows of another link, all of
+  them, and writes one for each person listed who still plays. Ids that aren't in the game are ignored
+  without a word.
 - `participant_game` also returns whether the asking person has written something, for the line on
   their own page. It says nothing about anyone else's.
 
@@ -107,7 +113,9 @@ Tried on local Postgres on 2026-12-22, in transactions that were rolled back: an
 organizer and no proof at all neither read nor change what is Juan's; a suggestion shows for its two
 people and nobody else, and removing it for one leaves it for the other; after a new link the old
 device gets nothing, the new one sees no choice while the old one is still stored, and saving again
-replaces it; `app` is refused `choices`, `exclusions`, `wishes` and the internal functions; a pair
+replaces it; a refused save from a new link answers the same whatever the hidden choice holds,
+and leaves it stored; a suggestion the page didn't list keeps counting; `app` is refused `choices`,
+`wishes` and the internal functions; a pair
 across games is refused by the key; another account sees and adds no pair; and removing a person
 leaves none of their pairs.
 
@@ -115,8 +123,8 @@ leaves none of their pairs.
 
 Plain queries inside `changing`, under the policy. Adding answers `added`, `already` or `gone`, which
 also covers an organizer who no longer plays. Taking back deletes by the suggestion's id, and finding
-nothing is fine. The page lists only suggestions in which both play. Names are joined with
-`Intl.ListFormat`, through next-intl, which writes "e" before an "i" sound.
+nothing is fine. The page lists only suggestions in which both play. Two names are joined by a
+function in `src/domain/names.ts`, since JavaScript's own `Intl.ListFormat` writes "y Íñigo".
 
 ### Pages and actions
 
@@ -168,10 +176,10 @@ components are those in prototype.md. No new dependencies.
 - **"Looks and is sent the same":** the raw answers for each page are compared before and after
   someone saves a choice or the organizer suggests a pair, with values that change on every load taken
   out. The test first shows that those who should see it do.
-- **Database tests:** grants on the five tables, each function for each kind of device and
+- **Database tests:** grants on the four tables, each function for each kind of device and
   account, the limits, pairs across games, and removal. A save and a removal at the same moment
   run as two connections, many times.
-- **Unit tests:** cleaning, the limits, and web addresses.
+- **Unit tests:** cleaning, the limits, web addresses, and joining two names.
 - **Failures:** the function's execute grant is taken from `app` and given back, as C3's tests do.
 - **Red proof:** main has none of these pages. Tests that something isn't shown first show it
   where it should be, so they can't pass on main. The scenarios of the games, participants and
@@ -190,8 +198,8 @@ Run the built app against local Supabase and check by hand, at phone size:
 - as Ana, suggest separating Juan and Vale; as each of them, see it marked; as Juan, remove it, mark
   Pedro and save; look at every page as Vale, Pedro and Ana for any sign of it;
 - as Ana, take the suggestion back: Juan's choice stays, and Vale has nobody marked;
-- make a new link for Juan and open it in a private window: it shows no choice, the database still
-  holds it, and saving there replaces it;
+- make a new link for Juan and open it in a private window: it shows no choice, a refused save says
+  nothing of it, the database still holds it, and saving there replaces it;
 - as Ana, stop playing and play again: her profile comes back;
 - remove Vale, and see that the database keeps nothing about her;
 - each form once with `npm run dev` too, since C3 had a fault only there.
@@ -202,8 +210,9 @@ pass waits until after the MVP (T12 in docs/technical-design.md).
 ## Risks / Trade-offs
 
 - **Exclusions do nothing until the draw exists:** → C5 is next, and nothing is deployed before it.
-- **Choices and suggestions together can make a draw impossible:** → no page can warn of it without
-  giving a choice away. C5 says who can't be matched, not why (S2).
+- **Choices and suggestions together can make a draw impossible:** → the page can't warn of it
+  without giving a choice away. When the suggestions alone cause it, it could, but people are often
+  still being added then. C5 says who can't be matched, not why (S2).
 - **Two people both have to remove a suggestion** for it to stop: → the page says that the other person
   chooses too. It never says what they chose.
 - **A suggestion can be awkward,** such as two people who fell out: → the organizer is told that both see

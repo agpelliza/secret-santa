@@ -6,8 +6,9 @@ people who play, themselves included, are not drawn for each other, and to take 
 back. The page SHALL say that both people see the suggestion and can remove it, and that nobody
 sees what each one chooses. It SHALL list the suggestions in which both people still play, in
 the order they were made, and SHALL say nothing about what anyone did with them. A pair SHALL be
-the same whichever name comes first. Two names SHALL be joined as Spanish does, with "e" before
-an "i" sound. Taking back a suggestion that is no longer there SHALL bring the list up to date,
+the same whichever name comes first. Two names SHALL be joined with "y", or with "e" when the second starts with "i", "í",
+"hi" or "hí", but not "hie". Any pair MAY be suggested, even if it leaves someone separated from everyone:
+more people may still come, and the draw will say if it can't be done. Taking back a suggestion that is no longer there SHALL bring the list up to date,
 with no error.
 
 #### Scenario: Suggest a couple
@@ -17,6 +18,14 @@ with no error.
 #### Scenario: Suggest yourself
 - **WHEN** Ana, who plays, chooses "Ana (vos)" and Inés, and taps "Sugerir"
 - **THEN** the page lists "Ana (vos) e Inés"
+
+#### Scenario: Names that take "e"
+- **WHEN** Ana suggests Juan with each of Íñigo, Hilda and Hierro
+- **THEN** the page lists "Juan e Íñigo", "Juan e Hilda" and "Juan y Hierro"
+
+#### Scenario: Separated from everyone
+- **WHEN** only Ana, Juan and Vale play, and Ana suggests Juan and Vale, and then herself and Juan
+- **THEN** both are listed, with no warning
 
 #### Scenario: Take a suggestion back
 - **WHEN** Ana taps "Quitar" beside "Juan y Vale"
@@ -53,15 +62,19 @@ the other. Two people are to be kept apart while the mark counts for either of t
 
 The page SHALL list everyone else who plays, in the order of the game's list, and SHALL say
 beside each person the organizer suggested, "Lo sugirió" and the organizer's name, or "Lo
-sugeriste vos" to the organizer. What counts
-for a person, and what the page shows marked, SHALL be:
+sugeriste vos" to the organizer. A person decides about each of the others apart. Whether one of them counts as marked, and is
+shown marked, SHALL be:
 
-1. until they save, the organizer's suggestions that name them, as they are at each moment;
-2. once they save, only what they saved. Suggestions made or taken back later don't change it.
+1. until the person saves with that other one on the page, whether the organizer suggests the
+   two of them, as it is at each moment;
+2. from then on, what the person saved about them. Suggestions made or taken back later don't
+   change it.
 
-Saving SHALL change only the people the page listed: someone added since then stays unmarked, and
-someone who left is ignored. When saving, at least one of the people who play at that moment
-SHALL be left unmarked; if none is, nothing is saved and the page shows the list up to date. Someone leaving
+So saving SHALL decide only about the people the page listed. Someone who left meanwhile is
+ignored, and someone who wasn't listed stays as they were. When saving, at least one of the
+others who play at that moment SHALL be left unmarked, listed or not; if none is, nothing is
+saved and the page shows the list up to date. If nobody else plays any more, nothing is saved
+and the page says so, with no error. Someone leaving
 later may leave everyone marked, and that SHALL change nothing. If a choice is saved in two tabs,
 the last one saved SHALL stay.
 
@@ -84,6 +97,10 @@ the last one saved SHALL stay.
 #### Scenario: Suggested after choosing
 - **WHEN** Juan saved with only Pedro marked, and Ana then suggests Juan and Vale
 - **THEN** Juan has only Pedro marked, with "Lo sugirió Ana" beside Vale, and Vale, who hasn't saved, has Juan marked
+
+#### Scenario: Suggested while choosing
+- **WHEN** Juan has it open, Ana adds Luz and suggests Juan and Luz, and he then marks Pedro and saves
+- **THEN** when he opens it again, Pedro is marked and so is Luz, with "Lo sugirió Ana"
 
 #### Scenario: Taken back after choosing
 - **WHEN** Ana suggested Juan and Vale, Juan saved with Vale marked, and Ana takes the suggestion back
@@ -109,6 +126,10 @@ the last one saved SHALL stay.
 - **WHEN** Juan has it open with Ana, Vale, Pedro and Luz, marks all but Luz, Ana removes Luz, and he then saves
 - **THEN** the page shows "Dejá al menos a una persona sin marcar.", lists Ana, Vale and Pedro, all marked, and nothing is saved
 
+#### Scenario: Everybody left meanwhile
+- **WHEN** Ana doesn't play, Juan has it open with only Vale, Ana removes Vale, and he then saves
+- **THEN** the page says "Todavía no hay nadie más en el juego.", with no error, and nothing is saved
+
 #### Scenario: Everyone left is marked
 - **WHEN** Juan saved with Vale marked, and then everyone else who plays leaves
 - **THEN** Vale is still marked when he opens it again, with no error
@@ -123,7 +144,8 @@ After a new link (see the personal-links spec), what the person saved SHALL keep
 SHALL NOT be shown or sent to the device that uses the new link. There the page SHALL show the
 organizer's suggestions, as to someone who hasn't saved, and SHALL say, whether or not anything
 was saved, that an earlier choice still counts until they save again. Saving there SHALL replace
-the earlier choice entirely.
+the earlier choice entirely. When the app refuses to save there, its answer SHALL NOT depend on the
+earlier choice, which SHALL stay.
 
 #### Scenario: Nobody else sees a choice
 - **WHEN** Ana suggested Juan and Vale, Juan unmarks Vale, marks Pedro and saves, and then Vale and Pedro open each of their pages, and Ana each of the game's
@@ -145,6 +167,14 @@ the earlier choice entirely.
 - **WHEN** Juan saved with Pedro marked, uses a new link, marks Vale and saves
 - **THEN** only Vale is marked when he opens it again, the page no longer mentions an earlier link, and the app no longer stores that Pedro was marked
 
+#### Scenario: A refused choice with a new link
+- **WHEN** Juan saved with Pedro marked, uses a new link, marks everyone and saves
+- **THEN** the page shows "Dejá al menos a una persona sin marcar.", the same as if he had never saved, and the app still stores that Pedro is marked
+
+#### Scenario: Opening someone else's choice
+- **WHEN** Vale's device opens the address of Juan's "Con quién no querés que te toque", and the account of someone who organizes another game opens that page and "A quiénes separar" of Ana's game, and sends requests to suggest a pair in it and to take one back
+- **THEN** Vale's gets "Este link no funciona" and the account "No encontramos esta página", with no name in what the server sent, and nothing changes
+
 #### Scenario: Choosing for someone else
 - **WHEN** Vale's device sends a request to change what Juan marked, or to suggest or take back a pair, and Ana sends one to change what Juan marked
 - **THEN** nothing changes
@@ -165,6 +195,10 @@ NOT be shown and SHALL have no effect, and SHALL be back if they play again.
 #### Scenario: The organizer stops playing
 - **WHEN** Juan marked Ana, Ana marked Pedro and suggested herself and Vale, she stops playing, Juan saves without her in the list, and she plays again
 - **THEN** in between nobody's page nor "A quiénes separar" shows Ana as someone to separate, and the game's page doesn't offer her "Con quién no querés que te toque"; afterwards Juan has Ana marked, she has Pedro marked, and her suggestion is listed
+
+#### Scenario: A suggestion not shown while the organizer didn't play
+- **WHEN** Ana suggested herself and Juan and stops playing, Juan saves for the first time with only Pedro marked, and she plays again
+- **THEN** when he opens it again, Pedro is marked and so is Ana, with "Lo sugirió Ana"
 
 ### Requirement: Failures with exclusions
 When the app fails while saving, or the connection drops before an answer arrives, it SHALL

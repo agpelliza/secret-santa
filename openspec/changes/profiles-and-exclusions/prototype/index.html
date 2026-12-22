@@ -256,7 +256,7 @@ const linked = (s) => String(s).split(/(https?:\/\/\S+)/i).map((part, i) => {
 const isAna = () => S.d.who === "Ana";
 const players = () => [...(S.d.plays ? ["Ana"] : []), ...S.d.people];
 const you = (n) => (n === S.d.who ? `${n} (vos)` : n);
-const both = (pair) => new Intl.ListFormat("es-AR").format(pair.map(you));
+const both = ([a, b]) => `${you(a)} ${/^h?[ií](?!e)|^ie/i.test(b) ? "e" : "y"} ${you(b)}`;
 const suggested = (n) => S.d.pairs.some((p) => p.includes(n) && p.includes(S.d.who));
 const persons = (n) => `${n === 1 ? "Juega" : "Juegan"} ${n} ${n === 1 ? "persona" : "personas"}`;
 

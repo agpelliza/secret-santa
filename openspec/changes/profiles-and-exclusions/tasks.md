@@ -1,9 +1,9 @@
 ## 1. Foundations
 
 - [ ] 1.1 Check that join-by-link was merged and that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
-- [ ] 1.2 Write unit tests for cleaning a text and a wish, their limits, and web addresses (each case in the profiles spec, with letter case and trailing marks); see them fail; implement src/domain/profile.ts and src/domain/web-addresses.ts; verify they pass
-- [ ] 1.3 Write database tests for the five tables and `links.renewed` (what `app` may do, own game, another account's game, pairs across games, a pair in either order, deleted with the person and the game) and add them to tests/db/role.test.ts; see them fail; write the migration; verify they pass
-- [ ] 1.4 Write database tests for each function with each kind of device and account, for the 20 wishes, for ids of another game, for an organizer who doesn't play, for a choice after a new link, and for a save and a removal at once; see them fail; write the functions; verify they pass, and that they fail with the check of who may write removed
+- [ ] 1.2 Write unit tests for cleaning a text and a wish, their limits, and web addresses (each case in the profiles spec, with letter case and trailing marks), and for joining two names with "y" or "e"; see them fail; implement src/domain/profile.ts, src/domain/web-addresses.ts and the joining in src/domain/names.ts; verify they pass
+- [ ] 1.3 Write database tests for the four tables and `links.renewed` (what `app` may do, own game, another account's game, pairs across games, a pair in either order, deleted with the person and the game) and add them to tests/db/role.test.ts; see them fail; write the migration; verify they pass
+- [ ] 1.4 Write database tests for each function with each kind of device and account, for the 20 wishes, for ids of another game, for an organizer who doesn't play, for a choice after a new link (the same answer whatever the hidden choice holds, and a refused save leaves it stored), for a suggestion about someone not listed, and for a save and a removal at once; see them fail; write the functions; verify they pass, and that they fail with the check of who may write removed
 
 ## 2. Profiles
 
@@ -15,9 +15,9 @@
 
 ## 3. Exclusions
 
-- [ ] 3.1 Write failing tests for exclusions/suggest-who-to-separate (its nine scenarios); implement; verify they pass
-- [ ] 3.2 Write failing tests for exclusions/choose-who-not-to-be-drawn-with (its twelve scenarios), games/the-game-s-page#ways-into-profiles-and-exclusions and personal-links/the-participant-s-page#what-a-participant-can-do; implement; verify they pass
-- [ ] 3.3 Write failing tests for exclusions/choices-are-private (its seven scenarios) and exclusions/exclusions-follow-the-people#the-organizer-stops-playing; implement what is missing; verify they pass, that the first fails when a page is made to send the choices, and that the third fails when `link_id` isn't compared
+- [ ] 3.1 Write failing tests for exclusions/suggest-who-to-separate (its eleven scenarios); implement; verify they pass
+- [ ] 3.2 Write failing tests for exclusions/choose-who-not-to-be-drawn-with (its fourteen scenarios), games/the-game-s-page#ways-into-profiles-and-exclusions and personal-links/the-participant-s-page#what-a-participant-can-do; implement; verify they pass
+- [ ] 3.3 Write failing tests for exclusions/choices-are-private (its nine scenarios) and exclusions/exclusions-follow-the-people#the-organizer-stops-playing and #a-suggestion-not-shown-while-the-organizer-didn-t-play; implement what is missing; verify they pass, that the first fails when a page is made to send the choices, and that #a-new-link-doesn-t-show-the-choice fails when `link_id` isn't compared
 
 ## 4. Removing, access and failures
 
@@ -28,7 +28,7 @@
 
 ## 5. Finish
 
-- [ ] 5.1 Update docs/product/capabilities.md (the organizer suggests who to separate, each person has the last word, U6 decided), docs/product/ux.md (no tab bar yet, U6, the flows) and docs/technical-design.md (the five tables, what a link's device may write, who can see exclusions, what a new link hides); verify the links resolve
+- [ ] 5.1 Update docs/product/capabilities.md (the organizer suggests who to separate, each person has the last word, U6 decided), docs/product/ux.md (no tab bar yet, U6, the flows) and docs/technical-design.md (the four tables, what a link's device may write, who can see exclusions, what a new link hides); verify the links resolve
 - [ ] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/profiles-and-exclusions.yaml
 - [ ] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [ ] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result

@@ -15,7 +15,7 @@ needs the exclusions before it can run.
 - **A page for each person,** opened from their name in the game's list, for the organizer and
   for participants alike.
 - **The organizer suggests who to separate,** such as a couple, from what they know of the group.
-  Both people see the suggestion, and it counts for each of them until they choose for
+  Both people see the suggestion, and it counts for each of them until they decide on it
   themselves, so it also covers people who never open their link (decided 2026-12-22).
 - **Each person has the last word, in private.** They can add people they don't want to be drawn
   with, and remove what the organizer suggested. It works both ways, and two people stay apart
@@ -75,8 +75,8 @@ Not in this change:
 - **Accessibility:** WCAG 2.2 AA. Errors are tied to their fields, focus moves with the
   content, and every touch target is at least 44 × 44 px. Automated checks run on every page.
   The manual VoiceOver pass waits until after the MVP (T12).
-- **Scale and speed:** no needs beyond the project's defaults. The limits below keep a game's
-  pages small.
+- **Scale and speed:** no needs beyond the project's defaults. A game has at most 50 people, so at
+  most 1,225 suggested pairs, and a profile at most 20 wishes.
 
 ## Cost
 

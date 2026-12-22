@@ -15,6 +15,8 @@ for the large-screen layout.
 |---|---|
 | exclusions/suggest-who-to-separate#suggest-a-couple | Sin sugerencias, "Sugerir", then Pareja sugerida |
 | exclusions/suggest-who-to-separate#suggest-yourself | Ana e Inés |
+| exclusions/suggest-who-to-separate#names-that-take-e | Not a screen: Ana e Inés, with other names |
+| exclusions/suggest-who-to-separate#separated-from-everyone | Not a screen: Pareja sugerida, with one more pair |
 | exclusions/suggest-who-to-separate#take-a-suggestion-back | Pareja sugerida, "Quitar", then Sugerencia quitada |
 | exclusions/suggest-who-to-separate#taken-back-in-another-tab | Not a screen: Sin sugerencias, with no notice |
 | exclusions/suggest-who-to-separate#what-the-page-explains-to-the-organizer | Sin sugerencias |
@@ -27,22 +29,27 @@ for the large-screen layout.
 | exclusions/choose-who-not-to-be-drawn-with#see-a-suggestion | Con una sugerencia de Ana |
 | exclusions/choose-who-not-to-be-drawn-with#remove-a-suggestion | Sugerencia quitada |
 | exclusions/choose-who-not-to-be-drawn-with#suggested-after-choosing | Not a screen: Con alguien marcado por Juan, with "Lo sugirió Ana" beside Vale |
+| exclusions/choose-who-not-to-be-drawn-with#suggested-while-choosing | Not a screen: Con una sugerencia de Ana, with Pedro marked too |
 | exclusions/choose-who-not-to-be-drawn-with#taken-back-after-choosing | Not a screen: Con una sugerencia de Ana, without the label |
 | exclusions/choose-who-not-to-be-drawn-with#what-the-page-explains | Sin marcar a nadie |
 | exclusions/choose-who-not-to-be-drawn-with#everyone-marked | Todas las personas marcadas |
 | exclusions/choose-who-not-to-be-drawn-with#nobody-else-yet | Todavía no hay nadie más |
 | exclusions/choose-who-not-to-be-drawn-with#the-list-changed-meanwhile | Not a screen: Con alguien marcado por Juan, with the new list |
 | exclusions/choose-who-not-to-be-drawn-with#the-only-one-unmarked-left-meanwhile | Todas las personas marcadas |
+| exclusions/choose-who-not-to-be-drawn-with#everybody-left-meanwhile | Todavía no hay nadie más |
 | exclusions/choose-who-not-to-be-drawn-with#everyone-left-is-marked | Not a screen: Todas las personas marcadas, without the error |
 | exclusions/choices-are-private#nobody-else-sees-a-choice | Not a screen: each person's Al volver, El juego and Pareja sugerida |
 | exclusions/choices-are-private#a-suggestion-stays-with-those-it-names | Not a screen: Al volver; Sin marcar a nadie |
 | exclusions/choices-are-private#a-new-link-doesn-t-show-the-choice | Con un link nuevo |
 | exclusions/choices-are-private#a-new-link-when-nothing-was-saved | Con un link nuevo |
 | exclusions/choices-are-private#choose-again-with-a-new-link | Not a screen: Sin marcar a nadie, with Vale marked |
+| exclusions/choices-are-private#a-refused-choice-with-a-new-link | Todas las personas marcadas, with the note of Con un link nuevo |
+| exclusions/choices-are-private#opening-someone-else-s-choice | El link dejó de funcionar; for the account, C2's not-found page |
 | exclusions/choices-are-private#choosing-for-someone-else | Not a screen |
 | exclusions/choices-are-private#another-game-s-people | Not a screen |
 | exclusions/exclusions-follow-the-people#remove-someone-excluded | Not a screen: Sin marcar a nadie; Sin sugerencias |
 | exclusions/exclusions-follow-the-people#the-organizer-stops-playing | Ana no juega; for the rest, not a screen |
+| exclusions/exclusions-follow-the-people#a-suggestion-not-shown-while-the-organizer-didn-t-play | Not a screen: Con una sugerencia de Ana, with Pedro marked too |
 | exclusions/failures-with-exclusions#saving-a-choice-fails | No se pudo guardar, in both groups |
 | exclusions/failures-with-exclusions#opening-the-choice-fails | Algo salió mal al abrir |
 | exclusions/failures-with-exclusions#the-connection-drops-while-choosing | No se pudo guardar, then Elección guardada |

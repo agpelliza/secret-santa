@@ -1,10 +1,11 @@
 evidence:
   - what: "Before approval, tried the design's tables, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)"
-    result: "Another device, the organizer and no proof neither read nor change Juan's profile or choice; a suggestion shows only for its two people, and removing it for one leaves it for the other; a new link shows no choice while the old one stays stored, and saving again replaces it; the server's role can't read the choices; pairs can't cross games; removing a person leaves none of their pairs"
+    result: "Another device, the organizer and no proof neither read nor change Juan's profile or choice; a suggestion shows only for its two people, and removing it for one leaves it for the other; a new link shows no choice while the old one stays stored, and saving again replaces it; a refused save from a new link answers the same whatever the hidden choice holds, and keeps it; a suggestion the page didn't list keeps counting; the server's role can't read the choices; pairs can't cross games; removing a person leaves none of their pairs"
   - what: "Opened every state of the prototype at 375 and 320 px wide, and wrote a profile, added and deleted wishes, made a choice and suggested a pair in it"
     result: "63 states, nothing overflows, and every button and field is at least 44 px"
 learning:
   - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
+  - "Storing only what someone marked lost the difference between \"decided no\" and \"was never asked\". The second review found it. When a default can change later, store the answer to each question, not only the yeses."
 findings:
   - reviewer: spec
     category: security
@@ -85,4 +86,52 @@ findings:
     summary: "Where a wish that is added again goes, and what happens if there are 20 by then, isn't said"
     evidence: "The scenario only said \"the wish is there again\""
     fix: "It goes after the others, and the limit of 20 applies"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:60
+    summary: "The rules disagree on a suggestion that names someone the page didn't list when the person saved, and the design drops it without the person ever seeing it"
+    evidence: "Ana suggests herself and Juan, stops playing, Juan saves without her in the list, and she plays again: two rules give opposite answers, and the design keeps no trace of the suggestion"
+    fix: "A person now decides about each of the others apart: a suggestion counts until they save with that person on the page. Saving stores an answer for everyone listed, marked or not. New scenarios for the paused organizer and for a suggestion made while the page is open. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:99
+    summary: "The order inside save_choice isn't fixed, and one order would let a new link read the hidden choice, or would lose it"
+    evidence: "If the check counted hidden marks, a refused save would tell which people were marked; if the delete came first, a refused save would lose the choice"
+    fix: "The design fixes the order: the check ignores another link's rows, and they are deleted only once the save is accepted. A new scenario and task 1.4 cover both. Tried on local Postgres with a request that lists everyone but the hidden one"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:148
+    summary: "No scenario opens someone else's choice page by its address, or uses the new organizer pages from another account"
+    evidence: "The scenarios covered only requests that change something, from Vale's device and from Ana"
+    fix: "New scenario, opening-someone-else-s-choice, for both kinds of visitor and for the requests to suggest and take back"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:119
+    summary: "Intl.ListFormat doesn't write \"e\" before an accented \"Í\", so the spec's rule fails for names such as Íñigo or Ítalo"
+    evidence: "Run on Node 24: \"Juan y Íñigo\""
+    fix: "The spec lists the beginnings that take \"e\", and a function of the app's own follows it, with a scenario and unit tests"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:3
+    summary: "Suggestions have no limit, and nothing says what happens when the organizer suggests separating one person from everyone"
+    evidence: "Nothing stopped or mentioned it, and proposal.md promised limits that weren't there"
+    fix: "It is allowed, without a warning, since people are often still being added; the draw (C5) says when it can't be done. The proposal gives the most there can be, 1,225 pairs for 50 people"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:64
+    summary: "Saving after everyone else has left isn't covered, and the rule read literally refuses it with a message that makes no sense"
+    evidence: "\"Dejá al menos a una persona sin marcar.\" with no one to unmark"
+    fix: "Nothing is saved, and the page says that nobody else is in the game, with no error. New scenario, everybody-left-meanwhile"
     status: fixed
