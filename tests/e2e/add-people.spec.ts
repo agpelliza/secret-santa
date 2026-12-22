@@ -173,6 +173,41 @@ test("[participants/limit-of-people#list-over-the-limit]", async ({ page, contex
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("Juegan 50 personas");
 });
 
+test("[participants/limit-of-people#list-over-the-limit] says how many more fit, and no preview, when the game changed meanwhile", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId, { people: somePeople(40) });
+  await writeList(page, id, "Pedro, Pablo, Vale, Bill, Sol, Juan");
+  await expect(preview(page)).toHaveText(/^Vamos a agregar a 6 personas/);
+  await db()`insert into app.members (game_id, name) values (${id}::uuid, 'Uno'), (${id}::uuid, 'Dos'), (${id}::uuid, 'Tres'), (${id}::uuid, 'Cuatro')`;
+  await add(page);
+  await expectError(page, "Nombres", "Un juego puede tener hasta 50 personas. Podés agregar 5 más.");
+  await expect(page.getByText("Vamos a agregar")).toHaveCount(0);
+  await expect(page.getByLabel("Nombres")).toHaveValue("Pedro, Pablo, Vale, Bill, Sol, Juan");
+});
+
+test("[participants/no-repeated-names#only-repeated-names] added from another tab meanwhile", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId);
+  await writeList(page, id, "Juan");
+  await expect(preview(page)).toHaveText("Vamos a agregar a 1 persona: Juan.");
+  await db()`insert into app.members (game_id, name) values (${id}::uuid, 'Juan')`;
+  await add(page);
+  await expectError(page, "Nombres", REPEATED);
+  await expect(page.getByText("Vamos a agregar")).toHaveCount(0);
+});
+
+test("going back after adding someone shows them, not an older page", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  await writeList(page, await gameOf(accountId, { people: ["Vale"] }), "Juan");
+  await add(page);
+  await expect(names(page)).toHaveText(["Ana (vos)", "Vale", "Juan"]);
+  await page.goBack();
+  await expect(heading(page)).toHaveText("Agregar personas");
+  await page.goBack();
+  await expect(heading(page)).toHaveText("Navidad en familia");
+  await expect(names(page)).toHaveText(["Ana (vos)", "Vale", "Juan"]);
+});
+
 test("[participants/limit-of-people#game-already-full]", async ({ page, context }) => {
   const { accountId } = await signedInDevice(context);
   const id = await gameOf(accountId, { people: somePeople(49) });

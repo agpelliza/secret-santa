@@ -15,6 +15,7 @@ describe("tidyName", () => {
     ["A\u202ena\u0007", "Ana"],
     ["Ana \u200b Paz", "Ana Paz"],
     ["\ufeffAna", "Ana"],
+    ["Ju\ufeffan", "Juan"],
     ["\u200b\u2060\u00ad", ""],
     ["   ", ""],
   ])("%j is %j", (raw, tidy) => {
@@ -48,7 +49,10 @@ describe("readNames", () => {
     ['"Juan Pérez" <juan@ejemplo.com>', ["Juan Pérez"]],
     ["Vale (vale@ejemplo.com), Bill [bill@ejemplo.com]", ["Vale", "Bill"]],
     ["ju\u200ban@ejemplo.com, a@b@c.com", []],
-    ["@juan, juan@", ["@juan", "juan@"]],
+    ["Vale, juan@ejemplo.com@, @pablo@ejemplo.com, Ana @ana@ejemplo.com, a@@b", ["Vale", "Ana"]],
+    ["@juan, juan@, @", ["@juan", "juan@", "@"]],
+    ["María E Ibarra\nE Hilda", ["María E Ibarra", "E Hilda"]],
+    ["Pedro e INÉS, Ana e Hilda", ["Pedro", "INÉS", "Ana", "Hilda"]],
     ["Ana (mamá), <b>Ana</b>", ["Ana (mamá)", "<b>Ana</b>"]],
     [", ; \n ,", []],
     ["y", []],
@@ -69,7 +73,7 @@ describe("checkList", () => {
 
   it("leaves out repeated names, whatever their letter case, and counts them", () => {
     expect(checkList("juan, Vale, VALE, José, Jose", ["Ana", "Juan"])).toEqual({ ok: true, names: ["Vale", "José", "Jose"], skipped: 2 });
-    expect(checkList("Ana\u200b, Vale", ["Ana"])).toEqual({ ok: true, names: ["Vale"], skipped: 1 });
+    expect(checkList("A\ufeffna\u200b, Vale", ["Ana"])).toEqual({ ok: true, names: ["Vale"], skipped: 1 });
   });
 
   it("says why a list can't be added", () => {

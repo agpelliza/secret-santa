@@ -147,6 +147,7 @@ test("the other buttons show they are working, and send once", async ({ page, co
   await remove.dblclick();
   await expect(remove).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("button", { name: "Quitar a Vale" })).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: "Quitar a Vale" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByRole("status")).toHaveText("Quitamos a Juan.");
 
   await page.getByRole("link", { name: "Editar" }).click();

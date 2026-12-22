@@ -66,7 +66,7 @@ function RemoveButton({ person, label }: { person: Person; label: string }) {
   const { pending, data } = useFormStatus();
   const removing = pending && data?.get("person") === person.id;
   return (
-    <button className="ib" type="submit" name="person" value={person.id} aria-label={label} aria-disabled={removing || undefined} aria-busy={removing || undefined}>
+    <button className="ib" type="submit" name="person" value={person.id} aria-label={label} aria-disabled={pending || undefined} aria-busy={removing || undefined}>
       {removing ? "…" : "✕"}
     </button>
   );

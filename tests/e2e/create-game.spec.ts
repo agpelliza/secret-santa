@@ -67,6 +67,20 @@ test("[games/create-a-game#missing-names]", async ({ page, context }) => {
   expect(await storedGames(accountId)).toHaveLength(0);
 });
 
+test("a huge pasted name keeps the form and what was typed", async ({ page, context }) => {
+  await signedInDevice(context);
+  await fillNewGame(page, { from: "15.000" });
+  // More than Next.js accepts in one request, pasted as a person would.
+  await page.getByLabel("Nombre del juego").focus();
+  await page.getByLabel("Nombre del juego").evaluate((field, text) => {
+    (field as HTMLInputElement).select();
+    document.execCommand("insertText", false, text);
+  }, "n".repeat(1_200_000));
+  await page.getByRole("button", { name: create }).click();
+  await expectError(page, "Nombre del juego", "El nombre puede tener hasta 60 caracteres.");
+  await expect(page.getByLabel("Desde")).toHaveValue("15.000");
+});
+
 for (const { id, typed, label, error } of [
   { id: "name-too-long", typed: { name: "n".repeat(61) }, label: "Nombre del juego", error: "El nombre puede tener hasta 60 caracteres." },
   { id: "organizer-s-name-too-long", typed: { you: "n".repeat(41) }, label: "Tu nombre", error: "Tu nombre puede tener hasta 40 caracteres." },

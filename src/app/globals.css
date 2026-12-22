@@ -81,7 +81,7 @@ main > .push { margin-top: auto; }
 }
 .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
 .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
-.btn[aria-disabled="true"], .link[aria-disabled="true"] { opacity: 0.65; cursor: progress; }
+.btn[aria-disabled="true"], .link[aria-disabled="true"], .ib[aria-disabled="true"] { opacity: 0.65; cursor: progress; }
 .link {
   background: none; border: 0; color: var(--accent); font-weight: 600; min-height: var(--touch);
   padding: 0; text-align: left;

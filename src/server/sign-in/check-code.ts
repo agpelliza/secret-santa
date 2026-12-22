@@ -2,7 +2,8 @@
 // Auth checks the code with no transaction held, then the result is recorded.
 import { describeAnswer } from "../auth";
 import type { SignIn } from "../cookies";
-import { logFailure, type SignInDeps } from "./deps";
+import { logFailure } from "../log";
+import type { SignInDeps } from "./deps";
 import { keyedHash, randomSecret, sha256 } from "../keys";
 
 export type CheckCodeDeps = SignInDeps;
@@ -28,7 +29,7 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
   const deviceHash = sha256(signIn.value ?? "");
 
   const failed = (step: string, error: unknown, result: "failed" | "accepted_failed" = "failed"): CheckCodeResult => {
-    logFailure(log, step, error);
+    logFailure(`sign-in: ${step}`, error, log);
     return { ok: false, error: result };
   };
 
@@ -78,9 +79,9 @@ export async function checkCode(rawCode: string, signIn: SignIn, network: string
     // Auth accepted the code, so it is used up and Auth's session ends (each best effort);
     // the device stays signed out.
     await deps.sql`select app.code_used_up(${emailKey}::bytea, ${taken!.check_id}::bigint)`
-      .catch((cleanup: unknown) => logFailure(log, "using up an accepted code", cleanup));
+      .catch((cleanup: unknown) => logFailure("sign-in: using up an accepted code", cleanup, log));
     await deps.sql`select app.end_auth_sessions(${authUserId}::uuid)`
-      .catch((cleanup: unknown) => logFailure(log, "ending Auth's session after a failed sign-in", cleanup));
+      .catch((cleanup: unknown) => logFailure("sign-in: ending Auth's session after a failed sign-in", cleanup, log));
     return failed("signing in after Auth accepted the code", error, "accepted_failed");
   }
   return { ok: true, sessionSecret };
@@ -97,6 +98,6 @@ export async function countLateCheck(signIn: SignIn, network: string, deps: Chec
   try {
     await deps.sql`select * from app.take_try(${keyedHash(deps.key, signIn.email)}::bytea, ${keyedHash(deps.key, network)}::bytea, ${sha256(signIn.value ?? "")}::bytea)`;
   } catch (error) {
-    logFailure(log, "counting a late check", error);
+    logFailure("sign-in: counting a late check", error, log);
   }
 }

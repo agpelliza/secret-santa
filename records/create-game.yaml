@@ -3,6 +3,8 @@ evidence:
     result: Another account sees no game and no people and locks no row; the organizer's row can't be deleted; repeated names are skipped, accents included; the organizer can't be changed
   - what: Opened every state of the prototype at 375 and 320 px wide, and created a game, added a list, and removed someone
     result: 48 states, nothing overflows, every target is at least 44 px; the flow works
+  - what: Removed, one at a time, each lock, limit, access policy and the sign-in check from the code or the database, and ran the tests
+    result: A test failed each time, in the browser tests, the database tests or both
 learning:
   - The first draft of the list rules said "such as", and the design and the prototype read the same list differently. Numbered, closed rules, tried on awkward inputs before the review, would have caught it.
 findings:
@@ -133,4 +135,100 @@ findings:
     summary: "The UX overview still describes a create flow that this change does not build"
     evidence: "It described three steps ending with sending invitations."
     fix: "The outline matches this change and names the change that adds each later step."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/domain/names.ts:17
+    summary: "Some words with an email in them are not recognised, so the email is stored and shown as a person's name"
+    evidence: "\"juan@ejemplo.com@\" and \"@pablo@ejemplo.com\" were added as people. The check looked only at the first and the last \"@\"."
+    fix: "A word is an email when any \"@\" has text on both sides. Unit cases with an extra \"@\" at the start, the end and in the middle."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/games/[id]/people/new/AddPeople.tsx:77
+    summary: "When the server refuses a list because the game changed since the page loaded, the preview still promises to add those people, beside the error"
+    evidence: "Reproduced end to end by adding people in the database while the page was open: the alert said the name was taken, and the status still said \"Vamos a agregar a 1 persona: Juan.\""
+    fix: "A refusal refreshes the page's names, so the preview agrees. Two end-to-end tests change the game after the page loads; both failed before the fix."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/domain/names.ts:12
+    summary: "The invisible character U+FEFF inside a name becomes a space instead of being ignored, so a repeated name gets through"
+    evidence: "readNames(\"Ju\\ufeffan\") returned [\"Ju an\"]: JavaScript counts U+FEFF as white space, though it is a format character."
+    fix: "It is removed with the other invisible characters, with unit cases in the middle of a name."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/games/actions.ts:33
+    summary: "No test fails when goTo stops clearing the browser's older copies of a game's pages, though removing that line shows out-of-date people"
+    evidence: "Without the line, going back twice after adding Juan showed the game without him, and every test still passed."
+    fix: "A test adds someone through the links and goes back twice. It fails with the line removed."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/server/games.ts:79
+    summary: "No test checks that editing reports a repeated \"Tu nombre\" together with the form's other problems"
+    evidence: "Checking the repeated name only when everything else was right passed every test."
+    fix: "#organizer-takes-a-used-name also clears the game's name and expects both errors. It fails with that change."
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: tests/e2e/add-people.spec.ts:161
+    summary: "The number in \"Podés agregar N más\" is only ever tested as 2, so a fixed 2 passes"
+    evidence: "Replacing the number with a fixed 2 passed every test."
+    fix: "A test with 45 people expects 5. It fails with a fixed 2."
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: openspec/changes/create-game/specs/participants/spec.md:13
+    summary: "The spec doesn't say whether a capital \"E\" separates names, and the code splits a person with a middle initial in two"
+    evidence: "readNames(\"María E Ibarra\") returned [\"María\", \"Ibarra\"]. The spec says \"in either case\" for \"y\" but not for \"e\"."
+    fix: "Only a small \"e\" separates, as the approved text reads, with unit cases. The spec was not edited."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/log.ts:5
+    summary: "The change adds a second logFailure and a second orFailed, with the same names and jobs as the sign-in ones but different argument orders"
+    evidence: "Both pairs did the same. The sign-in orFailed also logged the whole error, whose details can hold emails."
+    fix: "One logFailure (src/server/log.ts) and one orFailed (src/server/or-failed.ts), used by sign-in and games. Sign-in now logs only the error's code and message there."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/games.ts:75
+    summary: "editGame takes a callback that parses the form, where passing the form and today's date is enough"
+    evidence: "It had one caller, and the reader had to go from the action to editGame and back to see which rules run."
+    fix: "editGame takes what was typed and today's date, and reads the form itself."
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/games.ts:60
+    summary: "lockGame is a separate layer with one caller, and it converts a missing row to null only for changing to test for null again"
+    evidence: "It was used only by changing."
+    fix: "The lock is taken in changing."
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: src/app/games/actions.ts:38
+    summary: "One request with a long game name of combining accents freezes the server for seconds, even when the sender is signed out"
+    evidence: "Putting accents in order takes time that grows with the square of their number: a 480,000-byte name with no session cookie kept every other request waiting for 17 seconds."
+    fix: "Names and amounts over 500 characters are refused before they are cleaned, and the form is read only once the account is known. A unit test sends 400,000 accents in each field and allows 100 ms. The browser stops typing at the same length."
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: src/domain/names.ts:17
+    summary: "Emails with an extra \"@\" at the start or the end are stored as people's names, though the spec says no email is stored"
+    evidence: "The running app stored \"juan@ejemplo.com@\" and \"Ana @ana@ejemplo.com\" as names."
+    fix: "The same fix and unit cases as the correctness reviewer's first finding."
     status: fixed

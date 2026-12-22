@@ -8,19 +8,24 @@ export const PEOPLE_MAX = 50;
 /** How many characters a text has, counted as Postgres's char_length does. */
 export const length = (text: string) => [...text].length;
 
-/** Drops invisible characters (control and format ones), and writes each accent one way. */
-const clean = (text: string) => text.replace(/(?!\s)[\p{Cc}\p{Cf}]/gu, "").normalize("NFC");
+/**
+ * Drops invisible characters (control and format ones), and writes each accent one way.
+ * U+FEFF is one of them, though JavaScript calls it white space. Only for text of a limited
+ * length: ordering many accents takes time that grows with the square of their number.
+ */
+const clean = (text: string) => text.replace(/\ufeff|(?!\s)[\p{Cc}\p{Cf}]/gu, "").normalize("NFC");
 
 /** A name as it is stored: cleaned, with single spaces and none around it. */
 export const tidyName = (text: string) => clean(text).replace(/\s+/g, " ").trim();
 
-const isEmail = (word: string) => word.indexOf("@") > 0 && word.lastIndexOf("@") < word.length - 1;
+/** Whether a word has text on both sides of an "@". */
+const isEmail = (word: string) => /[^@]@+[^@]/.test(word);
 
 /** The names in a list, in order, repeated ones included. */
 export function readNames(text: string): string[] {
   return clean(text)
     .replace(/[^\S\n]+/g, " ")
-    .split(/[\n,;]+| (?:y|e(?= (?:i|í|hi))) /i)
+    .split(/[\n,;]+| (?:[yY]|e(?= (?:[iIíÍ]|[hH][iI]))) /)
     .map(readName)
     .filter(Boolean);
 }
@@ -32,7 +37,7 @@ function readName(part: string): string {
     .filter((word) => word && !isEmail(word))
     .join(" ")
     .replace(/^(?: ?(?:[-–—•*·]|\d+[.)]))+ ?/, "")
-    .replace(/^(?:y(?: |$)|e (?=i|í|hi))/i, "")
+    .replace(/^(?:[yY](?: |$)|e (?=[iIíÍ]|[hH][iI]))/, "")
     .replace(/ y$/, "");
 }
 

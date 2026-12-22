@@ -6,7 +6,7 @@ import { Notice } from "@/components/Notice";
 import { SubmitButton, useSubmitOnce } from "@/components/SubmitButton";
 import { TextField } from "@/components/TextField";
 import { useFocusOnError } from "@/components/useFocusOnError";
-import type { FieldErrors, Typed } from "@/domain/game-form";
+import { TYPED_MAX, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { GameFormState } from "./actions";
 
 /** The gameForm message for each problem a field can have. */
@@ -37,6 +37,7 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
   const budget = {
     inputMode: "numeric",
     autoComplete: "off",
+    maxLength: TYPED_MAX,
     "aria-invalid": budgetError ? true : undefined,
     "aria-describedby": budgetError ? "budget-err" : undefined,
   } as const;
@@ -45,9 +46,9 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
       {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
       <form id="game-form" className="form" ref={form} action={send} onSubmit={once} noValidate>
         {game ? <input type="hidden" name="game" value={game} /> : null}
-        <TextField id="name" name="name" label={t("name")} autoComplete="off" defaultValue={state.typed.name}
+        <TextField id="name" name="name" label={t("name")} autoComplete="off" maxLength={TYPED_MAX} defaultValue={state.typed.name}
           error={errors.name && t(errorKey.name[errors.name])} />
-        <TextField id="you" name="you" label={t("you")} autoComplete="name" defaultValue={state.typed.you}
+        <TextField id="you" name="you" label={t("you")} autoComplete="name" maxLength={TYPED_MAX} defaultValue={state.typed.you}
           error={errors.you && t(errorKey.you[errors.you])} />
         <TextField id="date" name="date" label={t("date")} type="date" min={dates.min} max={dates.max} defaultValue={state.typed.date}
           error={errors.date && t(errorKey.date[errors.date])} />

@@ -142,6 +142,11 @@ test("[participants/no-repeated-names#organizer-takes-a-used-name]", async ({ pa
   await page.getByLabel("Tu nombre").fill("juan");
   await save(page);
   await expectError(page, "Tu nombre", "Ya hay alguien con ese nombre. Agregale el apellido o un apodo.");
+  // Together with whatever else is wrong.
+  await page.getByLabel("Nombre del juego").fill("");
+  await save(page);
+  await expectError(page, "Nombre del juego", "Ponele un nombre al juego.");
+  await expectError(page, "Tu nombre", "Ya hay alguien con ese nombre. Agregale el apellido o un apodo.");
   expect(await storedNames(id)).toEqual(["Ana", "Juan"]);
   expect(await storedGames(accountId)).toMatchObject([{ name: "Navidad en familia" }]);
 });
