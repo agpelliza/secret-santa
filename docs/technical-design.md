@@ -445,6 +445,12 @@ Decided on 2026-12-13:
 - A GitHub Actions workflow runs the type check and tests on every pull request
   and on main (T3).
 
+Decided on 2026-12-23:
+
+- Someone who opens "¿Borrar el juego?" before the draw and confirms after it, from another
+  tab or device, deletes a drawn game without having read that nobody will be able to see who
+  they give to. Accepted: the page does say that everything is deleted and can't be undone (T15).
+
 Still open:
 
 | # | Decision | Recommendation |
@@ -458,7 +464,6 @@ Still open:
 | T12 | No manual VoiceOver pass yet: the maintainer deferred it on 2026-12-22 to reach a working MVP (C1–C5) first | One pass over the MVP's screens after C5, including C1's email step, code step and sign-out dialog |
 | T13 | Sending a link through a real phone's share menu hasn't been tried: nothing is deployed, and the tests use a stand-in | Try it on an iPhone and an Android phone at the first deployment, before real people use the app |
 | T14 | A game's address that isn't yours answers "No encontramos esta página" with an empty page until the browser's scripts run, because Next's `notFound()` works that way. Links avoid it by redirecting to `/join`, which the proxy marks as not found | Do the same for games, in a fix of its own. At the first deployment, check that `/join` answers 404 there too |
-| T15 | Someone who opens "¿Borrar el juego?" before the draw and confirms after it, from another tab or device, deletes a drawn game without having read that nobody will be able to see who they give to (found in C6's review) | Accept it: the page does say that everything is deleted and can't be undone |
 
 ### T8: one repository or two (decided: one)
 

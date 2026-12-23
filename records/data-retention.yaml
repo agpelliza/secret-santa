@@ -25,6 +25,8 @@ evidence:
     result: "196 ms without the new index and 3.7 ms with it"
   - what: "Broke the rule of the unused year in three ways: 366 days, the date in UTC, and one day early"
     result: "The new test caught the three, and the rule was put back"
+  - what: "harness test on c050920, after both reviews and their fixes (2026-12-23)"
+    result: "Tests ready. It lists one lost test in tests/db/games-tables.test.ts, \"can't delete their own row, nor a game\": organizers can delete their games now, so it became a test that they delete only their own game, and still not their own row. The commits after it change only documents and this record, and archive the change"
 learning:
   - "A spec for something that happens by date needs its examples relative to today. With fixed dates, one would have stopped being possible two days after it was written."
   - "A test that calls the parts of a job itself, in the right order, doesn't prove that the job does. Test an order through whatever runs it for real."
@@ -164,8 +166,9 @@ findings:
     location: openspec/changes/data-retention/specs/data-retention/spec.md
     summary: "The spec doesn't say what happens when the page that asks was opened before the draw and is confirmed after it: the drawn game is deleted, and the page never said that nobody will be able to see who they give to"
     evidence: "Tried by the reviewer with two tabs. The page does say that everything in the game is deleted and can't be undone"
-    fix: "For the maintainer to decide, since changing the spec needs a new approval: T15 in docs/technical-design.md"
-    status: open
+    fix: "None: kept as it is"
+    status: rejected
+    reason: "Accepted by the maintainer (2026-12-23): it needs two tabs or devices, and the page does say that everything is deleted and can't be undone. Written down as T15 in docs/technical-design.md"
   - reviewer: simplicity-performance
     category: performance
     severity: suggestion

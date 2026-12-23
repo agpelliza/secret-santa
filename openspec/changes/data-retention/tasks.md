@@ -29,7 +29,7 @@
 ## 5. Finish
 
 - [x] 5.1 Update docs/product/capabilities.md (U5, data retention and deleting a game as decided), docs/product/ux.md (the phases, the settings and the link that doesn't work), docs/technical-design.md (scheduled work as built, `CRON_SECRET`, pruning, the new columns, what a restored backup must do, and the health check as a condition for real use), docs/product/story-map.html (C6's status and stories) and README.md (the status and how data is kept); verify the links resolve
-- [ ] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/data-retention.yaml
+- [x] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/data-retention.yaml
 - [x] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [x] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
-- [ ] 5.5 Record what was learned, and archive the change with `openspec archive data-retention`
+- [x] 5.5 Record what was learned, and archive the change with `openspec archive data-retention`
