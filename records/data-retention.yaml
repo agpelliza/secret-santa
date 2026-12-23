@@ -5,6 +5,16 @@ evidence:
     result: "Both ended in a deadlock as the code is today, and neither in the new order"
   - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check"
     result: "19 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+  - what: "Ran the new tests before their code (2026-12-23): the database's, the forms' and pages', and the daily address's"
+    result: "All failed first but three. games/edit-the-game-s-details#edit-on-the-last-day already worked once the database had the new columns. data-retention/delete-unused-accounts#what-my-account-says and the test of what counts as using an account were written after their code"
+  - what: "Broke 15 things on purpose, one at a time: 7 in the database (lock order, skipping accounts in use, codes on their way, the user in Auth, the date in Buenos Aires, the day itself) and 8 in the app (both rules for a shorter time, the secret, a failure stopping the rest, deleting someone else's game, deleting without signing in)"
+    result: "All 15 were caught by a test, both deadlocks among them, and each was put back"
+  - what: "The complete suites on 02a27dc, before the reviews: npx playwright test and npx vitest run"
+    result: "448 browser tests and 450 unit and database tests passed"
+  - what: "Walked the design's Verification list with a browser for each person, on the built app and with npm run dev, at phone size (2026-12-23), by script, reading what each page said"
+    result: "The date moved on both people's pages. A time that had passed was refused. After deleting a drawn game no table had its ids, and Juan's open page, his link, Vale's page, Ana's other tab and the address all stopped working. The daily address refused calls without the secret, and with it deleted a game due yesterday and an unused account, in Auth too. Signing in again gave a new account. The app's log had only the two lines with counts"
+  - what: "Compared 11 screens with the approved prototype, at 375 px and 1100 px wide"
+    result: "Same texts and order in what this change adds. The rest of the game's page, the buttons in My account and the page not found are as they were before it"
 learning:
   - "A spec for something that happens by date needs its examples relative to today. With fixed dates, one would have stopped being possible two days after it was written."
 findings:
