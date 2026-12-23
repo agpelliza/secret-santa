@@ -294,6 +294,10 @@ Each change is one branch and one approval, and delivers something that works on
 its own. The first five give a usable minimal game; the rest complete v1.
 Building starts after the technical design and the scaffold.
 
+The [story map](story-map.html) shows these changes, grouped into versions, and how far each
+one is. Open it in a browser. Update a change's `status` in it when its pull request opens and
+when it merges. Where the two differ, this document wins.
+
 | # | Change | Capabilities | Delivers |
 |---|---|---|---|
 | C1 | `organizer-sign-in` | accounts (sign in, remember device, my games), localization (Spanish only) | An organizer can sign in. Specs: [accounts](../../openspec/specs/accounts/spec.md), [localization](../../openspec/specs/localization/spec.md) |
