@@ -24,11 +24,14 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/run-the-draw#chance-decides | Not a screen |
 | draw/run-the-draw#drawn-at-the-same-time | Not a screen: Recién sorteado |
 | draw/run-the-draw#drawn-in-another-tab | Not a screen: Recién sorteado, without the notice |
+| draw/run-the-draw#going-back-after-drawing | Not a screen: Recién sorteado, without the notice |
 | draw/run-the-draw#after-the-delivery-date | Not a screen: Recién sorteado |
 | draw/say-when-the-draw-can-t-be-done#one-person-is-left-with-nobody | Una persona queda sin nadie |
 | draw/say-when-the-draw-can-t-be-done#several-people-could-be-left-with-nobody | Varias personas |
 | draw/say-when-the-draw-can-t-be-done#a-large-group-kept-apart | Not a screen: Varias personas, with 6 names |
 | draw/say-when-the-draw-can-t-be-done#the-organizer-is-one-of-them | Quien organiza es una |
+| draw/say-when-the-draw-can-t-be-done#the-organizer-made-it-impossible | Alcanza con lo de Ana |
+| draw/say-when-the-draw-can-t-be-done#made-impossible-on-purpose | Not a screen: Una persona queda sin nadie, with the cause of Alcanza con lo de Ana |
 | draw/say-when-the-draw-can-t-be-done#nothing-says-who-chose | Not a screen: Varias personas |
 | draw/say-when-the-draw-can-t-be-done#ask-them-to-review-it | Varias personas, "Mandar mensaje"; Mensaje copiado; Mensaje para copiar a mano |
 | draw/say-when-the-draw-can-t-be-done#draw-once-it-was-reviewed | Not a screen: Varias personas, "Probar de nuevo", then Recién sorteado |
@@ -36,7 +39,8 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/draw-with-the-organizer-s-own-list#decide-alone | Lista vacía, "Sortear con mi lista", then Con su propia lista |
 | draw/draw-with-the-organizer-s-own-list#only-the-list-counts | Not a screen: Con parejas |
 | draw/draw-with-the-organizer-s-own-list#change-the-list-on-the-way | Con parejas, "Cambiar la lista", then back |
-| draw/draw-with-the-organizer-s-own-list#it-can-be-done-after-all | Ahora sí se puede |
+| draw/draw-with-the-organizer-s-own-list#before-an-ordinary-draw-was-tried | Falta que entren 2 |
+| draw/draw-with-the-organizer-s-own-list#come-back-another-day | Al volver otro día |
 | draw/draw-with-the-organizer-s-own-list#the-list-can-t-be-done-either | Tampoco se puede con la lista |
 | draw/draw-with-the-organizer-s-own-list#reminded-to-tell-the-others | Con su propia lista; for Juan, Sorteado, sin ver |
 | draw/reveal-who-you-give-to#reveal-it | Sorteado, sin ver, "Ver a quién le regalás", then Ve a quién le regala |
@@ -55,6 +59,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/a-new-link-after-the-draw#somebody-looked-before-the-person-joined | Ya se vio con otro link |
 | draw/a-new-link-after-the-draw#not-seen-yet | Sorteado, sin ver; Ve a quién le regala |
 | draw/a-new-link-after-the-draw#a-second-new-link | Ya se vio con otro link |
+| draw/a-new-link-after-the-draw#somebody-looked-with-a-link-in-between | Ya se vio con 2 links |
 | draw/tell-everyone#send-the-news | Recién sorteado, "Avisarles a todos", then Aviso copiado |
 | draw/tell-everyone#send-the-news-after-deciding-alone | Con su propia lista, "Avisarles a todos" |
 | draw/tell-everyone#close-the-share-menu | Not a screen: Recién sorteado |
@@ -65,6 +70,18 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/failures-with-the-draw#pressing-draw-twice | Sorteando (cargando) |
 | draw/failures-with-the-draw#opening-the-draw-fails | Algo salió mal al abrir |
 | draw/failures-with-the-draw#losing-access | El link dejó de funcionar; for Ana, C1's email step |
+| exclusions/suggest-who-to-separate#suggest-a-couple | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#suggest-yourself | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#names-that-take-e | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#separated-from-everyone | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#take-a-suggestion-back | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#taken-back-in-another-tab | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#what-the-page-explains-to-the-organizer | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#the-same-person-twice-or-nobody | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#already-suggested | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#not-enough-people | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#someone-left-meanwhile | Not changed: C4's screens |
+| exclusions/suggest-who-to-separate#opened-to-decide-alone | Cambiar la lista |
 | exclusions/choose-who-not-to-be-drawn-with#mark-someone | Not changed: C4's screens |
 | exclusions/choose-who-not-to-be-drawn-with#the-organizer-marks-someone | Not changed: C4's screens |
 | exclusions/choose-who-not-to-be-drawn-with#see-a-suggestion | Not changed: C4's screens |
@@ -130,7 +147,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 
 - **States:** empty (too few people, an empty list), loading (drawing, revealing), error (it can't be done, with each
   person's choices or with the list; a failure on each page) and success.
-- **Sizes:** all 44 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
+- **Sizes:** all 46 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
   button and field is at least 44 × 44 px.
 - **Keyboard:** everything is a link, a button or a native field.
 - **Focus:** a new page puts it on its heading. Revealing moves it to the name, and hiding back to the button.

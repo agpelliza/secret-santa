@@ -1,5 +1,68 @@
 ## MODIFIED Requirements
 
+### Requirement: Suggest who to separate
+The organizer SHALL be able to suggest, from "A quiénes separar" on the game's page, that two
+people who play, themselves included, are not drawn for each other, and to take a suggestion
+back. The page SHALL say that both people see the suggestion and can remove it, and that nobody
+sees what each one chooses. It SHALL list the suggestions in which both people still play, in
+the order they were made, and SHALL say nothing about what anyone did with them. A pair SHALL be
+the same whichever name comes first. Two names SHALL be joined with "y", or with "e" when the second starts with "i", "í",
+"hi" or "hí", but not "hie". Any pair MAY be suggested, even if it leaves someone separated from everyone:
+more people may still come, and the draw will say if it can't be done. Taking back a suggestion that is no longer there SHALL bring the list up to date,
+with no error.
+
+When the page is opened from drawing with the organizer's own list (see the draw spec), it SHALL say instead that the pairs count in
+that draw even if someone removed them, and that both people see them. Everything else SHALL be the same,
+and its way back SHALL lead there.
+
+#### Scenario: Suggest a couple
+- **WHEN** Ana opens "A quiénes separar" from the game's page, chooses Juan and Vale and taps "Sugerir"
+- **THEN** the page lists "Juan y Vale" and says "Listo, sugeriste separar a Juan y Vale."
+
+#### Scenario: Suggest yourself
+- **WHEN** Ana, who plays, chooses "Ana (vos)" and Inés, and taps "Sugerir"
+- **THEN** the page lists "Ana (vos) e Inés"
+
+#### Scenario: Names that take "e"
+- **WHEN** Ana suggests Juan with each of Íñigo, Hilda and Hierro
+- **THEN** the page lists "Juan e Íñigo", "Juan e Hilda" and "Juan y Hierro"
+
+#### Scenario: Separated from everyone
+- **WHEN** only Ana, Juan and Vale play, and Ana suggests Juan and Vale, and then herself and Juan
+- **THEN** both are listed, with no warning
+
+#### Scenario: Take a suggestion back
+- **WHEN** Ana taps "Quitar" beside "Juan y Vale"
+- **THEN** the pair is no longer listed, and the page says "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia."
+
+#### Scenario: Taken back in another tab
+- **WHEN** Ana has "A quiénes separar" open in two tabs, and taps "Quitar" beside "Juan y Vale" in both
+- **THEN** the second tab lists no pair and shows no error
+
+#### Scenario: What the page explains to the organizer
+- **WHEN** Ana opens "A quiénes separar"
+- **THEN** it says "Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos."
+
+#### Scenario: The same person twice, or nobody
+- **WHEN** Ana taps "Sugerir" with Juan chosen twice, and then with only one person chosen
+- **THEN** the page shows "Elegí dos personas distintas." and then "Elegí a las dos personas.", with her choices still there, and suggests nothing
+
+#### Scenario: Already suggested
+- **WHEN** Ana suggested Juan and Vale, and then chooses Vale and Juan
+- **THEN** the page says "Ya habías sugerido separar a Vale y Juan.", and lists them once
+
+#### Scenario: Not enough people
+- **WHEN** fewer than two people play and Ana opens "A quiénes separar"
+- **THEN** it says "Primero agregá personas al juego.", with nothing to choose
+
+#### Scenario: Someone left meanwhile
+- **WHEN** Ana has "A quiénes separar" open in two tabs, removes Juan from the game in one, and suggests Juan and Vale in the other; and later stops playing in one, and suggests herself and Vale in the other
+- **THEN** each time that tab shows "Una de esas personas ya no juega.", no longer offers the one who left, and suggests nothing
+
+#### Scenario: Opened to decide alone
+- **WHEN** Ana opens "Cambiar la lista" from the page to draw with her list
+- **THEN** it says "En tu sorteo, estas parejas valen aunque alguien las haya quitado. Las dos personas las ven, como cualquier sugerencia tuya.", without what the page says otherwise, and going back opens the page to draw with her list
+
 ### Requirement: Choose who not to be drawn with
 Everyone who plays, the organizer included, SHALL be able to mark, from "Con quién no querés que
 te toque", the people they don't want to be drawn with. It works both ways: neither is to give to

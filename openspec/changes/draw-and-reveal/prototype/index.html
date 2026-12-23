@@ -160,7 +160,7 @@
 const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.", CLOSED = "El sorteo ya se hizo, así que eso ya no se puede cambiar.";
 const LONG = "Maximiliano Bartolomé Fernández Etchever", WIDE = "M".repeat(40), GAME = "Navidad en familia";
 const DATE = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.now() + 30 * 864e5));
-const base = (o = {}) => ({ who: "Ana", people: ["Juan", "Vale", "Pedro"], plays: true, joined: ["Juan"], pairs: [], drawn: false, own: false, seen: false, to: "Vale", short: null, ...o });
+const base = (o = {}) => ({ who: "Ana", people: ["Juan", "Vale", "Pedro"], plays: true, joined: ["Juan"], pairs: [], drawn: false, own: false, seen: 0, tried: false, to: "Vale", short: null, ...o });
 const juan = (o = {}) => base({ who: "Juan", drawn: true, ...o });
 const S = { size: "phone" };
 const ASK = `Hola. Todavía no puedo hacer el sorteo de «${GAME}», porque con lo que eligió cada persona alguien se queda sin nadie a quien regalarle. ¿Podés abrir tu link y revisar «Con quién no querés que te toque»?`;
@@ -180,18 +180,19 @@ const STATES = [
   ]],
   ["No se puede sortear (Ana)", [
     ["n", "Una persona queda sin nadie", { screen: "draw", d: base({ people: ["Juan", "Vale", "Pedro", "Luz"], short: ["Pedro"] }), stuck: true }],
+    ["n-yours", "Alcanza con lo de Ana", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true, yours: true }],
     ["n-two", "Varias personas", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Juan", "Vale"] }), stuck: true }],
     ["n-me", "Quien organiza es una", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true }],
     ["n-noplay", "Ana no juega", { screen: "draw", d: base({ plays: false, short: ["Juan", "Vale"] }), stuck: true }],
     ["n-copied", "Mensaje copiado", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "copied" }],
     ["n-shown", "Mensaje para copiar a mano", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "shown" }],
+    ["n-again", "Al volver otro día", { screen: "draw", d: base({ people: ["Juan", "Vale"], tried: true, short: ["Juan", "Vale"] }) }],
     ["n-long", "Nombres largos", { screen: "draw", d: base({ people: [LONG, WIDE], short: [LONG, WIDE] }), stuck: true }],
   ]],
   ["Sortear con tu lista (Ana)", [
     ["l", "Lista vacía", { screen: "own", d: base({ short: ["Juan", "Vale"] }) }],
     ["l-pairs", "Con parejas", { screen: "own", d: base({ pairs: [["Juan", "Vale"], ["Ana", "Pedro"]] }) }],
     ["l-change", "Cambiar la lista", { screen: "sep", d: base({ pairs: [["Juan", "Vale"]] }), from: "own" }],
-    ["l-possible", "Ahora sí se puede", { screen: "own", d: base(), possible: true }],
     ["l-short", "Tampoco se puede con la lista", { screen: "own", d: base({ people: ["Juan", "Vale"], pairs: [["Juan", "Vale"]], short: ["Juan", "Vale"] }), stuck: true }],
     ["l-busy", "Sorteando (cargando)", { screen: "own", d: base(), busy: "own" }],
     ["l-oops", "No se pudo sortear", { screen: "own", d: base(), notice: OOPS }],
@@ -214,8 +215,9 @@ const STATES = [
     ["p", "Sorteado, sin ver", { screen: "play", d: juan() }],
     ["p-busy", "Abriendo (cargando)", { screen: "play", d: juan(), busy: "reveal" }],
     ["p-open", "Ve a quién le regala", { screen: "play", d: juan(), open: true }],
-    ["p-seen", "Ya se vio con otro link", { screen: "play", d: juan({ seen: true }) }],
-    ["p-seen-open", "Ya se vio, y lo ve", { screen: "play", d: juan({ seen: true }), open: true }],
+    ["p-seen", "Ya se vio con otro link", { screen: "play", d: juan({ seen: 1 }) }],
+    ["p-seen-two", "Ya se vio con 2 links", { screen: "play", d: juan({ seen: 2 }) }],
+    ["p-seen-open", "Ya se vio, y lo ve", { screen: "play", d: juan({ seen: 1 }), open: true }],
     ["p-oops", "No se pudo ver", { screen: "play", d: juan(), failed: true }],
     ["p-closed", "Quiso cambiar su elección", { screen: "play", d: juan(), notice: CLOSED }],
     ["p-long", "Nombre largo", { screen: "play", d: juan({ to: WIDE, people: ["Juan", WIDE, LONG] }), open: true }],
@@ -254,7 +256,7 @@ const lefts = () => `<p style="overflow-wrap:anywhere">${S.d.short.length === 1 
 const LAST = `<p><b>Después no vas a poder agregar ni quitar personas, ni sortear de nuevo.</b></p>`;
 const reveal = () => `<section class="reveal" aria-label="A quién le regalás">${S.failed ? `<p class="err" role="alert">${OOPS}</p>` : ""}
   ${S.open ? `<div><p>Le regalás a</p><h2 class="who" id="who" tabindex="-1">${esc(S.d.to)}</h2></div>` : `<p>Cuidá que nadie más mire tu pantalla.</p>`}
-  ${S.d.seen ? `<p class="note" style="background:#fff">Alguien ya vio a quién le regalás con un link anterior tuyo. Si no fuiste vos, otra persona lo sabe.</p>` : ""}
+  ${S.d.seen ? `<p class="note" style="background:#fff">${S.d.seen === 1 ? "Alguien ya vio a quién le regalás con un link anterior tuyo. Si no fuiste vos, otra persona lo sabe." : `Ya se vio a quién le regalás con ${S.d.seen} links anteriores tuyos. Si no los usaste todos vos, otra persona lo sabe.`}</p>` : ""}
   ${S.open ? `<button class="btn" ${go("none")}>Ver su perfil</button><button class="btn ghost" ${go("hide")}>Ocultar</button>`
     : `<button class="btn" id="see" ${go("reveal")} ${busy("reveal", "Abriendo…", "Ver a quién le regalás")}</button>`}</section>`;
 
@@ -269,33 +271,32 @@ const V = {
     <div class="ways">${plays ? way("none", "Tu perfil") : ""}${drawn ? "" : (plays ? way("none", "Con quién no querés que te toque") : "") + way("sep", "A quiénes separar")}</div>
     ${drawn ? "" : `<div class="push"></div>${n >= 3 ? `<button class="btn" ${go("draw")}>Sortear</button>` : ""}<button class="btn ${n >= 3 ? "ghost" : ""}">Agregar personas</button>`}</main>
     ${S.options ? `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="opt"><h2 class="big" id="opt" tabindex="-1" style="overflow-wrap:anywhere">${esc(S.options)}</h2><p class="muted">Ya entró</p>
-      <div class="choice"><button class="btn ghost">Hacer un link nuevo</button><p class="muted">El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta.${drawn ? ` Quien abra el nuevo va a ver a quién le regala ${esc(S.options)}. Si alguien ya lo vio con el de antes, la página lo dice.` : ""}</p></div>
+      <div class="choice"><button class="btn ghost">Hacer un link nuevo</button><p class="muted">El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta.${drawn ? ` Quien abra el nuevo va a ver a quién le regala ${esc(S.options)}. Si ya se vio con un link anterior, la página lo dice.` : ""}</p></div>
       ${drawn ? "" : `<div class="choice"><button class="btn danger">Quitar del juego</button><p class="muted">Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar.</p></div>`}
       <button class="btn ghost" ${go("game")}>Cancelar</button></div></div>` : ""}`; },
 
   draw: () => { const wait = S.d.people.length - S.d.joined.length;
     return `${header("¿Sorteamos?", { back: "game" })}<main>${notes()}
     ${S.stuck ? `<p class="note stop" role="alert">No se puede sortear con lo que eligió cada persona.</p>${lefts()}
-      <p class="muted">Puede ser por lo que ${S.d.short.length === 1 ? "eligió" : "eligieron"}, por lo que eligió otra persona o por tus sugerencias.</p>
+      <p class="muted">${S.yours ? `Ya pasa solo con tus sugerencias${S.d.plays ? " y lo que elegiste vos" : ""}.` : `Puede ser por lo que ${S.d.short.length === 1 ? "eligió" : "eligieron"}, por lo que eligió otra persona o por tus sugerencias.`}</p>
       <div class="stack"><h2 class="big">Pedí que lo revisen</h2><p>Mandales un mensaje para que miren «Con quién no querés que te toque».</p><button class="btn ghost" ${go("ask")}>Mandar mensaje</button>${handed(ASK)}</div>
       <div class="ways">${S.d.plays ? way("none", "Con quién no querés que te toque") : ""}${way("sep", "A quiénes separar")}</div>
       <div class="stack"><h2 class="big">O decidí vos</h2><p>Podés sortear con tu lista de «A quiénes separar», sin tener en cuenta lo que eligió cada persona.</p><button class="btn ghost" ${go("own")}>Sortear con mi lista</button></div>`
     : `<p>${persons(players().length)}. El sorteo respeta lo que eligió cada una.</p>
       ${wait ? `<p class="note">${wait === 1 ? "Todavía no entró 1 persona. Participa igual, y va a ver a quién le regala cuando entre con su link." : `Todavía no entraron ${wait} personas. Participan igual, y van a ver a quién le regalan cuando entren con su link.`}</p>` : ""}
-      <p>Cada persona ve solo a quién le regala. Nadie ve el resto, tampoco vos.</p>`}
+      <p>Cada persona ve solo a quién le regala. Nadie ve el resto, tampoco vos.</p>${S.d.tried ? `<div class="ways">${way("own", "Sortear con mi lista")}</div>` : ""}`}
     ${LAST}<div class="push"></div><button class="btn" ${go("doDraw")} ${busy("draw", "Sorteando…", S.stuck ? "Probar de nuevo" : "Sortear")}</button></main>`; },
 
   own: () => `${header("Sortear con tu lista", { back: "draw" })}<main>${notes()}
-    ${S.possible ? `<p class="note stop" role="alert">Ahora se puede sortear con lo que eligió cada persona.</p><button class="btn ghost" ${go("draw")}>Sortear así</button>` : ""}
     ${S.stuck ? `<p class="note stop" role="alert">Con tu lista no se puede sortear.</p>${lefts()}` : ""}
-    <p>Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.</p>
+    <p>Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.</p><p class="muted">Si alguien cambió lo que eligió, probá antes el sorteo común.</p>
     <h2 class="big">A quiénes separar</h2>${S.d.pairs.length ? `<ul class="pairs">${S.d.pairs.map((p) => `<li><span>${esc(list(p))}</span></li>`).join("")}</ul>` : `<p>Tu lista está vacía: a cualquiera le puede tocar cualquiera.</p>`}
     <button class="btn ghost" ${go("change")}>Cambiar la lista</button>
     <p class="note">La app no le avisa a nadie que decidiste vos. Contáselo a todos.</p>${LAST}
     <div class="push"></div><button class="btn" ${go("doOwn")} ${busy("own", "Sorteando…", "Sortear con mi lista")}</button></main>`,
 
   sep: () => { const all = players(), select = (id, label) => `<div class="field"><label for="${id}">${label}</label><select id="${id}"><option value="">Elegí a alguien</option>${all.map((n) => `<option value="${esc(n)}">${esc(you(n))}</option>`).join("")}</select></div>`;
-    return `${header("A quiénes separar", { back: S.from === "own" ? "own" : "game" })}<main>${notes()}<p>Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos.</p>
+    return `${header("A quiénes separar", { back: S.from === "own" ? "own" : "game" })}<main>${notes()}<p>${S.from === "own" ? "En tu sorteo, estas parejas valen aunque alguien las haya quitado. Las dos personas las ven, como cualquier sugerencia tuya." : "Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos."}</p>
     ${select("a", "Una persona")}${select("b", "La otra")}<button class="btn" ${go("separate")}>Sugerir</button>
     ${S.d.pairs.length ? `<h2 class="big">Tus sugerencias</h2><ul class="pairs">${S.d.pairs.map((p, i) => `<li><span>${esc(list(p))}</span><button class="link" ${go("undo", i)} aria-label="Quitar ${esc(list(p))}">Quitar</button></li>`).join("")}</ul>` : ""}</main>`; },
 
@@ -339,7 +340,7 @@ const done = (own) => { S.d.drawn = true; S.d.own = own; show("game", { ok: "¡L
 const ACTS = {
   none: () => {}, game: () => show("game"), play: () => show("play"), excl: () => show("excl"), draw: () => show("draw"), own: () => show("own"), edit: () => show("edit"),
   sep: () => show("sep"), change: () => show("sep", { from: "own" }), options: (n) => show("game", { options: n }),
-  doDraw: () => (S.d.short ? show("draw", { stuck: true }) : done(false)),
+  doDraw: () => { if (!S.d.short) return done(false); S.d.tried = true; show("draw", { stuck: true, yours: S.yours }); },
   doOwn: () => (S.d.short && S.d.pairs.some((p) => S.d.short.every((n) => p.includes(n))) && players().length === 3 ? show("own", { stuck: true }) : done(true)),
   ask: () => { S.sent = "copied"; }, tell: () => { S.sent = "copied"; },
   reveal: () => { S.open = true; S.failed = false; return "#who"; }, hide: () => { S.open = false; return "#see"; },

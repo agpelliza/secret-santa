@@ -13,8 +13,8 @@ each person who plays SHALL lead to their profile (see the profiles spec), and t
 offer "A quiénes separar" (see the exclusions spec) and, to an organizer who plays, "Tu perfil"
 and "Con quién no querés que te toque".
 
-Once the game is drawn, the page SHALL say so, and SHALL let an organizer who plays see who they give to and
-tell everyone (see the draw spec). It SHALL no longer offer "Sortear", "Agregar personas", removing
+Once the game is drawn, the page SHALL say so, and SHALL let the organizer tell everyone and, if they
+play, see who they give to (see the draw spec). It SHALL no longer offer "Sortear", "Agregar personas", removing
 anyone, "A quiénes separar" nor "Con quién no querés que te toque". The rest SHALL stay.
 
 #### Scenario: Fewer than three people

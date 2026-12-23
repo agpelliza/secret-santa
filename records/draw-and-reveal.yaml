@@ -1,0 +1,63 @@
+evidence:
+  - what: "Before approval, tried the draw on local Postgres, in transactions that were rolled back (2026-12-23)"
+    result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
+  - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
+    result: "46 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+learning: []
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/design.md:176
+    summary: "The organizer could find out which pairs chose to be kept apart, as often as they liked and without drawing, though the accepted risk said the opposite"
+    evidence: "Simulated by the reviewer: with an invented person kept apart from everyone, or an own list that can't be drawn, the answers told \"nobody marked\", \"Juan marked Vale\" and \"Vale marked Pedro\" apart, and no try drew"
+    fix: "When the organizer's own part is enough to make the draw impossible, the app names people from that alone. The own list needs an ordinary draw that couldn't be done, and never says whether one can be done by then. New scenarios. What is left is written in the accepted risks. Tried on local Postgres: 3,600 tries, and none of those answers changed with what the others chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/proposal.md:65
+    summary: "The accepted risk said that the person always finds out when the organizer opens their link, and someone who lost a phone after looking doesn't"
+    evidence: "The organizer opens a second link, looks, and sends a third: the page says the same as with no peeking"
+    fix: "The page says with how many earlier links it was seen, with a new scenario, and both texts say when a person won't find out"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/tasks.md:3
+    summary: "The change this one modifies isn't on main yet, so an approval given now can't be checked and would lapse"
+    evidence: "harness check: \"exclusions: target spec does not exist; only ADDED requirements are allowed for new specs.\""
+    fix: "Merge profiles-and-exclusions, bring main into this branch and run harness check before asking for the approval"
+    status: open
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:20
+    summary: "Nothing said what the draw's two pages do after the draw, or the own list's page with fewer than 3 people or before any try"
+    evidence: "Going back in the browser after drawing leads there, and design.md could be read in three ways"
+    fix: "Both open the game's page with no message once drawn or with fewer than 3; the own list's opens the page that asks before a try. New scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/design.md:105
+    summary: "Comparing \"plays\" would refuse every edit made after the draw by an organizer who plays"
+    evidence: "Browsers send nothing for an unticked box, so a form without the box looks like one that turned it off"
+    fix: "A form that offers the box also sends a field that says so; without it, \"plays\" stays"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:120
+    summary: "When the organizer changes the list to decide alone, the page still said that both people can remove the pair"
+    evidence: "In that draw the pair holds although both removed it"
+    fix: "The page has its own words when it is opened from there, in the exclusions spec, with a scenario and in the prototype"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/games/spec.md:16
+    summary: "It could be read as offering \"Avisarles a todos\" only to an organizer who plays"
+    evidence: "\"SHALL let an organizer who plays see who they give to and tell everyone\""
+    fix: "The sentence is split, and #an-organizer-who-doesn-t-play names the button"
+    status: fixed

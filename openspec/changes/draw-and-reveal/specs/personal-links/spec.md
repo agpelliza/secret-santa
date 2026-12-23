@@ -37,7 +37,7 @@ the list up to date.
 
 #### Scenario: A new link once the game is drawn
 - **WHEN** the game is drawn, and Ana opens Pedro's options, whether or not he has seen who he gives to
-- **THEN** beside "Hacer un link nuevo" they also say "Quien abra el nuevo va a ver a quién le regala Pedro. Si alguien ya lo vio con el de antes, la página lo dice."
+- **THEN** beside "Hacer un link nuevo" they also say "Quien abra el nuevo va a ver a quién le regala Pedro. Si ya se vio con un link anterior, la página lo dice."
 
 ### Requirement: The participant's page
 A participant's page SHALL show the game's name as its main heading, its delivery date, its

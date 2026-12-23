@@ -18,8 +18,8 @@ Two people MAY give to each other. The result SHALL be decided by chance, and ev
 SHALL be possible. A game whose delivery date has passed SHALL still be able to be drawn.
 
 A game SHALL be drawn only once, also when requests arrive at the same time. Asking again SHALL
-change nothing, and SHALL open the game's page. If fewer than 3 people play by then, nothing SHALL be
-drawn, and the game's page SHALL open and say that more are needed.
+change nothing. Once the game is drawn, or while fewer than 3 people play, opening the draw's
+pages or sending their forms SHALL open the game's page, which shows how the game stands, with no other message.
 
 #### Scenario: Draw a game
 - **WHEN** Ana, Juan, Vale and Pedro play, and Ana taps "Sortear" on the game's page and then on the page that asks
@@ -43,7 +43,7 @@ drawn, and the game's page SHALL open and say that more are needed.
 
 #### Scenario: An organizer who doesn't play
 - **WHEN** Ana doesn't play, Juan, Vale and Pedro do, and Ana draws
-- **THEN** each of the three gives to one of the others, nobody gives to Ana, and her page says that the draw is done and shows nobody to give to
+- **THEN** each of the three gives to one of the others, nobody gives to Ana, and her page says that the draw is done and offers "Avisarles a todos" but not "Ver a quién le regalás"
 
 #### Scenario: Kept apart
 - **WHEN** Ana, Juan, Vale and Pedro play, Juan marked Vale, and the game is drawn, many times over
@@ -65,6 +65,10 @@ drawn, and the game's page SHALL open and say that more are needed.
 - **WHEN** Ana has the page that asks open in two tabs, draws in one, and taps "Sortear" in the other
 - **THEN** the second tab opens the game's page, with no error, and everyone still gives to the same person
 
+#### Scenario: Going back after drawing
+- **WHEN** Ana draws, goes back in the browser, and also opens the address to draw with her list
+- **THEN** each time the game's page opens, with "El sorteo ya está hecho." and no other message
+
 #### Scenario: After the delivery date
 - **WHEN** the delivery date was yesterday and Ana draws
 - **THEN** the game is drawn
@@ -76,10 +80,14 @@ possible are given someone, in the order of the game's list. That is always at l
 each time while nothing changes. It SHALL NOT say who anyone chose or suggested, nor who chose. It SHALL say
 that the cause may be what they chose, what someone else chose or the organizer's suggestions.
 
+If the organizer's suggestions, with what the organizer chose if they play, are already enough to make it impossible,
+the app SHALL go by those alone: it SHALL say that they are enough, and name people as if nobody else had chosen
+anything. So the organizer SHALL NOT learn about the others' choices from a draw that they made impossible themselves.
+
 The page SHALL then offer a message that asks to review the choice, which names nobody, and SHALL hand it
 over like a link's: by the device's share menu; or else copied, saying so; or else shown to
 copy by hand. It SHALL lead to "A quiénes separar", to "Con quién no querés que te toque" if the
-organizer plays, and to drawing with the organizer's own list. "Probar de nuevo", in place of "Sortear", SHALL try again. The app SHALL say whether
+organizer plays, and to drawing with the organizer's own list (see below). "Probar de nuevo", in place of "Sortear", SHALL try again. The app SHALL say whether
 the draw can be done only when the organizer tries to draw, never before.
 
 #### Scenario: One person is left with nobody
@@ -95,8 +103,16 @@ the draw can be done only when the organizer tries to draw, never before.
 - **THEN** the page names those 6 and nobody else
 
 #### Scenario: The organizer is one of them
-- **WHEN** Ana, Juan and Vale play, Ana marked Juan, and she taps "Sortear"
+- **WHEN** Ana, Juan and Vale play, Juan marked Ana, and she taps "Sortear"
 - **THEN** the page names "Ana (vos) y Juan"
+
+#### Scenario: The organizer made it impossible
+- **WHEN** Ana, Juan and Vale play, Ana marked Juan, and she taps "Sortear"; and in another game Ana doesn't play, Juan, Vale and Pedro do, she suggested Juan and Vale, and she taps it
+- **THEN** the first page names "Ana (vos) y Juan" and says "Ya pasa solo con tus sugerencias y lo que elegiste vos.", and the second names "Juan y Vale" and says "Ya pasa solo con tus sugerencias."
+
+#### Scenario: Made impossible on purpose
+- **WHEN** Ana, Juan, Vale and Pedro play, Ana adds Luz and suggests separating her from everyone, and taps "Sortear", first when nobody chose anything, and then after Juan marked Vale
+- **THEN** both times the page names only Luz, and what Ana is sent is the same
 
 #### Scenario: Nothing says who chose
 - **WHEN** Ana, Juan and Vale play, and in one game Juan marked Vale, in another Vale marked Juan, and in another both did
@@ -116,13 +132,15 @@ the draw can be done only when the organizer tries to draw, never before.
 
 ### Requirement: Draw with the organizer's own list
 When the draw can't be done with what each person chose, the organizer SHALL be able to draw with their
-own list instead: only the pairs in "A quiénes separar" are kept apart, and what each person saved
-doesn't count. The page SHALL say so, show the pairs or say that there are none, lead to changing them
-and back, say that the app doesn't tell the others and that the organizer should, and that the draw can't be run again. The organizer
-SHALL be able to change the list as they like, by the rules of the exclusions spec.
+own list instead: only the pairs in "A quiénes separar" are kept apart, and what each person saved,
+the organizer included, doesn't count. This SHALL be possible once an ordinary draw of the game was tried and
+couldn't be done, from then on and whatever changes later; the page that asks SHALL then lead to it each time it is opened. Before that, its
+address SHALL open the page that asks, and a request to draw with the list SHALL draw nothing.
 
-If the draw can be done with what each person chose, at the moment the organizer taps, the app SHALL NOT draw with the list:
-it SHALL say so and lead to the page that asks. If the list itself makes the draw impossible,
+The page SHALL say that only the list counts, show the pairs or say that there are none, lead to changing them
+and back, and suggest trying the ordinary draw first if someone changed what they chose. It SHALL say
+that the app doesn't tell the others and that the organizer should, and that the draw can't be run again. The app SHALL NOT say
+there whether the ordinary draw can be done by then. If the list itself makes the draw impossible,
 the app SHALL draw nothing and name people by the same rule, going only by the list. Everything else
 SHALL be as in any draw.
 
@@ -132,7 +150,7 @@ any draw.
 
 #### Scenario: Decide alone
 - **WHEN** Ana, Juan and Vale play, Juan marked Vale, the draw couldn't be done, and Ana opens "Sortear con mi lista" with no pairs in it
-- **THEN** the page says "Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.", "Tu lista está vacía: a cualquiera le puede tocar cualquiera." and "La app no le avisa a nadie que decidiste vos. Contáselo a todos.", and tapping "Sortear con mi lista" draws the game
+- **THEN** the page says "Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.", "Tu lista está vacía: a cualquiera le puede tocar cualquiera.", "Si alguien cambió lo que eligió, probá antes el sorteo común." and "La app no le avisa a nadie que decidiste vos. Contáselo a todos.", and tapping "Sortear con mi lista" draws the game
 
 #### Scenario: Only the list counts
 - **WHEN** Ana, Juan, Vale and Pedro play, all three others marked Pedro, Ana suggested Juan and Vale, both removed it, and she draws with her list, many times over
@@ -142,12 +160,16 @@ any draw.
 - **WHEN** Ana opens "Cambiar la lista" from there, suggests Ana and Pedro, and goes back
 - **THEN** the page to draw with her list opens, and shows "Ana (vos) y Pedro"
 
-#### Scenario: It can be done after all
-- **WHEN** Ana has "Sortear con mi lista" open, Juan unmarks Vale so that a draw is possible, and Ana taps "Sortear con mi lista"
-- **THEN** the page says "Ahora se puede sortear con lo que eligió cada persona.", leads to the page that asks, and nothing is drawn
+#### Scenario: Before an ordinary draw was tried
+- **WHEN** Juan marked Vale in a game of 3, Ana hasn't tried to draw, and she opens the address to draw with her list and sends the request to
+- **THEN** each time the page that asks opens, says nothing about the list nor about whether a draw can be done, and nothing is drawn
+
+#### Scenario: Come back another day
+- **WHEN** the draw couldn't be done, and Ana leaves and opens "Sortear" from the game's page again, whether or not Juan has unmarked Vale since
+- **THEN** the page that asks is the same both times, and leads to "Sortear con mi lista"
 
 #### Scenario: The list can't be done either
-- **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, and she taps "Sortear con mi lista"
+- **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista"
 - **THEN** the page says "Con tu lista no se puede sortear." and "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale.", and nothing is drawn
 
 #### Scenario: Reminded to tell the others
@@ -220,7 +242,7 @@ say who anyone gives to.
 ### Requirement: A new link after the draw
 A new link made after the draw (see the personal-links spec) SHALL show who the person gives to, like
 the one before. If who they give to was already seen with an earlier link, the page opened with the new one SHALL say
-so, before and after the tap, each time. If it wasn't, the page SHALL say nothing. What the page says SHALL NOT
+so, before and after the tap, each time, and with how many earlier links if there were several. If it wasn't, the page SHALL say nothing. What the page says SHALL NOT
 depend on who saw it, which the app doesn't know. The organizer SHALL NOT be told that it was seen.
 
 #### Scenario: A lost phone
@@ -237,7 +259,11 @@ depend on who saw it, which the app doesn't know. The organizer SHALL NOT be tol
 
 #### Scenario: A second new link
 - **WHEN** it was seen with Juan's first link, not with his second, and he confirms a third
-- **THEN** his page says that it was already seen
+- **THEN** his page says "Alguien ya vio a quién le regalás con un link anterior tuyo. Si no fuiste vos, otra persona lo sabe."
+
+#### Scenario: Somebody looked with a link in between
+- **WHEN** Juan saw who he gives to and lost his phone, somebody else confirmed his second link and saw it too, and he confirms a third
+- **THEN** his page says "Ya se vio a quién le regalás con 2 links anteriores tuyos. Si no los usaste todos vos, otra persona lo sabe."
 
 ### Requirement: Tell everyone
 After the draw, the game's page SHALL offer the organizer a message for everyone, which holds no link and

@@ -17,13 +17,13 @@ can be drawn yet. The draw is what the app is for, and the last of the five chan
   (decided 2026-12-23), so the organizer can ask them to review it, with a message ready to send. It
   doesn't say who chose what.
 - **Or the organizer decides alone** (decided 2026-12-23): they draw with their own list, "A
-  quiénes separar", and what each person chose doesn't count. It is offered only when the draw is
-  impossible otherwise. Telling the others is up to the organizer, and the ready message says it.
+  quiénes separar", and what each person chose doesn't count. It is offered only once the ordinary draw was tried and
+  couldn't be done. Telling the others is up to the organizer, and the ready message says it.
 - **BREAKING: C4's promise to players changes.** Its page said that nobody sees what they choose.
   That stays true, but now it also says that the organizer may be told who is left with nobody, and may draw
   with a list of their own.
 - **A new link made after the draw shows who the person gives to** (decided 2026-12-23), so a lost
-  phone isn't a dead end. If it was already seen with an earlier link, the page says so.
+  phone isn't a dead end. If it was already seen with earlier links, the page says so.
 - **The organizer tells everyone,** with a message ready for the group's chat. No emails (C15).
 
 Not in this change:
@@ -58,12 +58,16 @@ Not in this change:
   tap. The organizer isn't told who has looked.
 - **Accepted risk:** naming who could be left with nobody hints at what people chose. In a game of 3 or 4
   it can give it away: with 3 people, any two who are kept apart are the two named. Players are told, on the page
-  where they choose, that the organizer may see those names.
+  where they choose, that the organizer may see those names. While what the others chose makes the draw impossible,
+  the organizer can also change their suggestions and try again, and work out more from who is named. When the organizer's own
+  part is enough to make it impossible, the names say nothing about the others. And a try that isn't impossible draws,
+  for good.
 - **Accepted risk:** when the organizer decides alone, someone can be drawn with a person they
-  didn't want. The app reminds the organizer to tell everyone, but doesn't tell them itself.
+  didn't want. An organizer who means to can make the ordinary draw impossible first. The app reminds the organizer to tell everyone, but doesn't tell them itself.
 - **Accepted risk:** the organizer has everyone's links, so they can open one in a private window and
-  see who that person gives to. The app can't prevent it, but the person finds out: their link
-  says it was used, their page stops working or, after a new link, the page says that it was already seen.
+  see who that person gives to. The app can't prevent it, but it leaves a sign: the person's link
+  says it was used, their page stops working or, after a new link, the page says with how many earlier links it was seen. Someone who never
+  opens their link, or doesn't notice, won't find out.
 - **Accepted risk:** the maintainer can read the pairs in the database. Admins may see everything
   (D2); the record of each look comes with the admin's tools (C14).
 - **The app must still not be opened to real people before C6.**
