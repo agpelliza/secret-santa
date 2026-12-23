@@ -85,7 +85,10 @@ in the order they were added. While fewer than 3 people play, it SHALL say that 
 Beside each person but the organizer it SHALL say where their link stands: "Falta mandarle
 el link", "Todavía no entró" once it was sent, or "Ya entró" once somebody confirmed it. It
 SHALL also say how many of them have joined, once there is anyone but the organizer. For
-each of them it SHALL offer their options: making a new link and removing them.
+each of them it SHALL offer their options: making a new link and removing them. The name of
+each person who plays SHALL lead to their profile (see the profiles spec), and the page SHALL
+offer "A quiénes separar" (see the exclusions spec) and, to an organizer who plays, "Tu perfil"
+and "Con quién no querés que te toque".
 
 #### Scenario: Fewer than three people
 - **WHEN** an organizer who plays opens a game with one other person
@@ -110,6 +113,10 @@ each of them it SHALL offer their options: making a new link and removing them.
 #### Scenario: Only the organizer
 - **WHEN** a game has nobody but its organizer
 - **THEN** the page says nothing about who has joined
+
+#### Scenario: Ways into profiles and exclusions
+- **WHEN** Ana, who plays, opens her game with Juan in it
+- **THEN** the page offers "Tu perfil", "Con quién no querés que te toque" and "A quiénes separar", and Juan's name leads to his profile
 
 ### Requirement: Edit the game's details
 The organizer SHALL be able to change everything they chose when creating the game, with

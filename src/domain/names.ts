@@ -61,3 +61,7 @@ export function checkList(text: string, taken: string[]): ListCheck {
   if (names.length > left) return { ok: false, error: "over", left };
   return { ok: true, names, skipped: all.length - names.length };
 }
+
+/** Two names joined as Spanish does: "Juan y Vale", but "Juan e Inés". */
+export const pairOf = (first: string, second: string) =>
+  `${first} ${/^(?:i|hi(?!\u0301?e))/i.test(second.normalize("NFD")) ? "e" : "y"} ${second}`;

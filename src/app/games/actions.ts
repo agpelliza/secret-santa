@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { todayInBuenosAires } from "@/domain/dates";
 import { readGameForm, textIn, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { ListProblem } from "@/domain/names";
+import { suggest, takeBack } from "@/server/exclusions";
 import { addPeople, createGame, editGame, markSent as recordSent, removePerson, replaceLink, type OldLink } from "@/server/games";
 import { orFailed } from "@/server/or-failed";
 import { requireAccount } from "@/server/session";
@@ -94,5 +95,22 @@ export async function newLink(form: FormData): Promise<NewLinkAnswer> {
     if (!result) notFound();
     revalidatePath("/games", "layout");
     return { result };
+  });
+}
+
+/** one, other and undo are ids, as they were sent. */
+export type SuggestionsState = { one: string; other: string; undo: string; result: Awaited<ReturnType<typeof suggest>> | "taken" | "missing" | "same" | "failed" };
+
+/** Suggests separating two people or, from a listed pair's own form, takes a suggestion back. */
+export async function changeSuggestions(_previous: SuggestionsState, form: FormData): Promise<SuggestionsState> {
+  const id = textIn(form, "game");
+  const sent = { one: textIn(form, "one"), other: textIn(form, "other"), undo: textIn(form, "undo") };
+  return changeAs<SuggestionsState>("changing the suggestions", { ...sent, result: "failed" }, async (accountId) => {
+    if (!sent.undo && !(sent.one && sent.other)) return { ...sent, result: "missing" };
+    if (!sent.undo && sent.one === sent.other) return { ...sent, result: "same" };
+    const result = await (sent.undo ? takeBack(accountId, id, sent.undo) : suggest(accountId, id, sent.one, sent.other));
+    if (!result) notFound();
+    revalidatePath("/games", "layout");
+    return { ...sent, result };
   });
 }

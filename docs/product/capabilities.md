@@ -29,7 +29,8 @@ the same pull request.
 | Joined | A participant has opened their personal link on a device, or accepted the game with an account. Dependents count as joined. Joining is all that is required. |
 | Profile | Free text a participant writes about themselves. Optional. |
 | Wish | A specific gift idea a participant adds. Optional. |
-| Exclusion | A pair of participants who must not be drawn for each other, in either direction. |
+| Exclusion | A pair of participants who must not be drawn for each other, in either direction. It holds while it counts for either of them. |
+| Suggestion | A pair the organizer suggests to separate. It counts for each of the two until they choose for themselves. |
 | Draw | Assigning each participant one other participant to give to, respecting exclusions. |
 | Giver / recipient | In a pair, the person who gives and the person who receives. |
 | Clue | An anonymous message from a giver to their recipient. |
@@ -53,6 +54,8 @@ Inside a game. "Self" means the participant, or their guardian acting for them.
 | Handle a dropout | Yes | Yes | No | No |
 | Delete the game | Yes | No | No | Yes |
 | Write own profile, wishes, exclusions | Self | Self | Self | No |
+| Suggest who to separate | Yes | Yes | No | No |
+| See what someone chose about exclusions | Self | Self | Self | No |
 | Read everyone's profile and wishes | Yes | Yes | Yes | No |
 | See own recipient | Self | Self | Self | No |
 | See anyone else's recipient | Never | Never | Never (a guardian sees their dependents') | Only to solve a problem, recorded |
@@ -176,9 +179,13 @@ What participants tell each other, to help choose gifts.
 
 Who must not be drawn for whom.
 
-- **Choose exclusions.** Before the draw, a participant picks people who must not
-  be paired with them, in either direction. Scenarios: add; remove; locked after
-  the draw.
+- **Suggest who to separate** (C4). The organizer suggests pairs from what they know
+  of the group, so that players have less to do. Both people see it. Scenarios: suggest;
+  take back; already suggested.
+- **Choose exclusions** (C4). Before the draw, each participant has the last word: they
+  keep or remove what was suggested and mark others, in either direction. Nobody sees
+  what they chose, the organizer included, and a new link doesn't show it. Scenarios:
+  mark; remove a suggestion; a new link; locked after the draw (C5).
 - **Guardians and dependents are always excluded** from each other. Scenario:
   shown as fixed.
 - **Ask for exclusions to be reviewed** when the draw is impossible (S2). The
@@ -337,7 +344,7 @@ Decide before or while writing the change that needs them.
 | # | Question | Needed by | Recommendation |
 |---|---|---|---|
 | U5 | Archived as its own phase? | C6 | No: delivered is enough; deletion follows retention |
-| U6 | What a wish holds | C4 | A title and one optional detail line |
+| U6 | What a wish holds | C4 | Decided (2026-12-22): a title and one optional detail line |
 | S6 | Link with no email moving to an account | C10 | Allow any email the person proves they own |
 | S9 | A guardian drops out | C11 | Their dependents go with them, or get a new guardian first |
 | S10 | The organizer drops out | C11 | They hand the game to a co-organizer first |

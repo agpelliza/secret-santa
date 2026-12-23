@@ -193,11 +193,12 @@ and is deleted with it.
 |---|---|---|
 | `games` | The account that organizes it, name, delivery date, budget range; later language, retention and phase | Built in C2. An account with games can't be deleted until C10 decides how |
 | `members` | A person in a game: name, whether they organize it and whether they play, and the order they were added in; later email, co-organizers, guardian and account once linked | Built in C2. Names are unique in a game, in any letter case. Dependents are members with a guardian |
-| `links` | One row for each person but the organizer: a random id, whether it was sent, and the hash of the device that used it | Built in C3. A new link is a new row in place of the old one. The app's role can see whether a link was used, never by which device |
+| `links` | One row for each person but the organizer: a random id, whether it was sent, and the hash of the device that used it | Built in C3. A new link is a new row in place of the old one, and says so (`renewed`). The app's role can see whether a link was used, never by which device |
 | `sessions` | Device session hash, account, created, last used | Accounts only; a link holds its own device. Deleted on sign-out and with the account |
-| `profiles` | Free text and wishes per member | Wishes as rows or a small JSON list; decided in C4 |
+| `profiles`, `wishes` | A person's text about themselves; their wishes, one row each | Built in C4. The app's role has no rights on them, only functions that check who asks |
+| `suggestions` | Pairs the organizer suggested to separate, stored once | Built in C4. Under the organizer's policies |
+| `choices` | What a person saved about each other person: marked or not, and with which link | Built in C4. Closed to the app's role, like `profiles`. See "Who can see what" |
 | `account_profiles` | The profile an account carries to new games (D20) | Deleted with the account |
-| `exclusions` | Pairs of members, stored once | Guardian and dependent pairs are implied, not stored |
 | `secret.pairs` | Giver and recipient members, with draw version | The secret. See below |
 | `secret.clues` | Giver, recipient, text, time | Reveals pairs too, so it gets the same protection |
 | `outbox` | Emails waiting or sent: type, recipient, game, state, bounce | Never holds a recipient's name. Visible to admins only |
@@ -224,6 +225,18 @@ through a few database functions that take their device's hash and return only w
 screen shows: where a link stands, and the game of a person whose link that device used.
 Policies choose rows, not columns, and a participant may see only some of what the game
 holds about others: never whose link was sent or used.
+
+The same kind of function is the only way to write or read what people write about themselves
+and whom they chose not to be drawn with (C4). Each takes one proof: the device that holds the
+person's link or, only for the organizer's own row, the account that organizes the game. Pages
+under `/play` pass only the device and pages under `/games` only the account.
+
+**Exclusions.** What counts for a person about another is what they saved, or else whether the
+organizer suggested the two. A pair is kept apart if it counts for either; the draw reads it with
+that rule (guardians and their dependents are implied, not stored). Nobody but the person sees
+what they saved, nor whether they saved. After a new link it still counts, but it isn't shown:
+whoever holds the new link may not be them. The page says that an earlier choice may count,
+whether or not there is one, and saving again replaces it.
 
 Supabase's public data API is turned off, so nothing reaches the tables
 except through the app.

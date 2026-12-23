@@ -69,7 +69,9 @@ A game (the same place for every role; content depends on role and phase)
 ### Navigation
 
 - **Inside a game:** a bottom tab bar on phones, and a side bar on large screens.
-  It has four tabs: Inicio, Personas, Perfil and Pistas. The recipient lives on
+  It has four tabs: Inicio, Personas, Perfil and Pistas. Until the draw and the clues exist
+  there is little to switch between, so for now the game's page holds the people and leads to
+  "Tu perfil" and the rest (C4). The recipient lives on
   Inicio after the draw, so it's one tap away. Organizers reach Settings from the
   game header.
 - **Between games:** a back arrow to My games. People who only use links have no
@@ -109,6 +111,11 @@ These are outlines, not screens. The specs turn each one into scenarios.
    device; anywhere else it says so and names the organizer, who can send a new one.
    Later, Home suggests a short profile, which is optional (C4), and the app offers an
    account once, without blocking (C10).
+   **Say what you like, and who to avoid** (C4). From their page, or the organizer's, everyone
+   who plays can write a text about themselves, add wishes, and read the others' by tapping a
+   name. The organizer may suggest who to separate ("A quiénes separar"). Each person then has
+   the last word in private ("Con quién no querés que te toque"), where the suggestions about
+   them come marked.
 3. **Join by account.** Enter email, then enter the code, and the person is in
    My games with the invite waiting.
 4. **The draw (organizer).** Home shows how many people have joined. "Sortear"
@@ -161,7 +168,7 @@ Meet WCAG 2.2 AA:
 | U3 | Phone push notifications? On iPhone they only work once the app is installed. | Not in v1; email covers it. Revisit after real use. |
 | U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
 | U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |
-| U6 | What goes in a wishlist item? | A title, plus an optional link, note and price range. The specs decide. |
+| U6 | What goes in a wishlist item? | Decided (2026-12-22, C4): a title and one optional detail, for a price, a link or a note. Web addresses in it are links. |
 
 ## Questions for the specs
 

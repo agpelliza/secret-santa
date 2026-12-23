@@ -60,7 +60,7 @@ export function createGame(accountId: string, values: GameValues): Promise<strin
  * Runs a change to a game, or answers null if this account has no such game. The game stays
  * locked until the transaction ends, so changes to it happen one at a time.
  */
-async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, savedDate: string) => Promise<T>): Promise<T | null> {
+export async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, savedDate: string) => Promise<T>): Promise<T | null> {
   if (!isId(id)) return null;
   return withAccount(accountId, async (tx) => {
     const [game] = await tx`select to_char(delivery_date, 'YYYY-MM-DD') as date from app.games where id = ${id}::uuid for update`;
@@ -133,7 +133,7 @@ export const replaceLink = (accountId: string, id: string, personId: string, see
     const [old] = await tx`delete from app.links l using app.members m
       where l.id = ${seen.id}::uuid and l.used = ${seen.used} and l.member_id = ${personId}::uuid and m.id = l.member_id and m.game_id = ${id}::uuid returning l.id`;
     if (!old) return oldLink(tx, id, personId);
-    await tx`insert into app.links (member_id) values (${personId}::uuid)`;
+    await tx`insert into app.links (member_id, renewed) values (${personId}::uuid, true)`;
     return "made";
   });
 

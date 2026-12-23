@@ -1,0 +1,281 @@
+evidence:
+  - what: "Before approval, tried the design's tables, grants, policy and functions on local Postgres, in transactions that were rolled back (2026-12-22)"
+    result: "Another device, the organizer and no proof neither read nor change Juan's profile or choice; a suggestion shows only for its two people, and removing it for one leaves it for the other; a new link shows no choice while the old one stays stored, and saving again replaces it; a refused save from a new link answers the same whatever the hidden choice holds, and keeps it; a suggestion the page didn't list keeps counting; the server's role can't read the choices; pairs can't cross games; removing a person leaves none of their pairs"
+  - what: "Opened every state of the prototype at 375 and 320 px wide, and wrote a profile, added and deleted wishes, made a choice and suggested a pair in it"
+    result: "63 states, nothing overflows, and every button and field is at least 44 px"
+  - what: "Spec review, three rounds (2026-12-22)"
+    result: "20 findings, 6 of them blocking (4, 1, 1), all fixed. The third round's fixes were tried on local Postgres but not reviewed again"
+  - what: "Broke the access checks on purpose: 19 changes to the database's functions against the database tests, and 4 against the browser tests"
+    result: "Every one made a test fail, among them a page that sends who is marked and a choice shown after a new link"
+  - what: "Walked the design's Verification list in the built app at phone size (2026-12-22), before the review's fixes"
+    result: "All of it held. 16 pages of Vale, Pedro and Ana showed the same before and after Juan's choice; a new link showed nobody marked while the database kept the choice; nothing about Vale was left in the database after removing her"
+  - what: "Used each new form once with npm run dev"
+    result: "All worked, with nothing in the browser's console"
+  - what: "Compared 27 screens with the approved prototype at phone size, and 12 of them at desktop size"
+    result: "They match, except that the illustrations are still empty placeholders, as in C1 to C3"
+  - what: "Code review, two rounds (2026-12-22)"
+    result: "12 findings, 5 blocking, 2 of them faults and 3 missing tests. All fixed. The security reviewer found nothing in either round. The second round's fixes were tested but not reviewed again"
+  - what: "harness test on the last code of the change (2026-12-22)"
+    result: "Tests ready: every new scenario's test fails on main's code. It lists one lost test, in tests/db/role.test.ts, which was renamed because it now checks three more tables"
+learning:
+  - "The spec review found a promise the design couldn't keep: a private choice that a new link would have shown to whoever used it. A promise of privacy needs a check of every way to get in, not only of the page that shows it."
+  - "Storing only what someone marked lost the difference between \"decided no\" and \"was never asked\". The second review found it. When a default can change later, store the answer to each question, not only the yeses."
+  - "A form's answer can come from the server or from the browser, and an id kept in both can differ. What is sent again should come from the form that was sent, not from what the page was built with."
+  - "Swapping, removing or loosening one condition at a time found the tests that were missing. Reading the tests, all of which passed, had not."
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:21
+    summary: "The organizer can read a participant's private choice by making them a new link, though the page promises \"Nadie ve a quién elegís, tampoco Ana\""
+    evidence: "A new link keeps everything else about the person, whoever holds it can read the marks, and use_link refuses only a device signed in as the organizer. So Ana can make a new link and confirm it in a private window. Read in the code and specs, not run"
+    fix: "The maintainer changed the model: the organizer suggests pairs, each person can remove or add, and what they save is private. A choice is shown only on the link that saved it. After a new link it keeps counting, hidden, and the page says the same whether or not there is one"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/design.md:115
+    summary: "Spec and design disagree on what opening a deleted wish does, and no scenario covers it"
+    evidence: "The spec opens \"Tu perfil\"; the design redirects to the list for anything that isn't there"
+    fix: "The design has the exception, and there is a new scenario, open-a-deleted-wish"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:9
+    summary: "The cleaning rules can be built in different ways, and their scenario doesn't match them if read literally"
+    evidence: "The set of characters, where the emoji joiner is kept, what a space is and how characters are counted weren't said. The flag of England lost its code, and a title of two joiners passed as text"
+    fix: "The rules name Unicode's control and format characters, keep those inside an emoji in Unicode's list, say white space and code points, and the scenario gives the exact lines. Tried in Node with families, flags and skin tones"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:8
+    summary: "\"At least one person SHALL be left unmarked\" has no answer for when people leave after or during the choice"
+    evidence: "If the only unmarked person leaves while the page is open, the answer contradicts the list that was sent; a removal can also leave everyone marked with nobody saving"
+    fix: "The rule is checked only when saving, against who plays then; a refused page shows the list up to date; a later removal may leave everyone marked. Two new scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/tasks.md:10
+    summary: "Task 2.1 can't \"verify they pass\", because its scenarios need the page that task 2.3 builds"
+    evidence: "Four of its scenarios check what the others read"
+    fix: "A person's page is now built first, in 2.1"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:114
+    summary: "When the organizer stops playing, the pairs she separated herself in have no scenario, and one message is wrong"
+    evidence: "\"Una de esas personas ya no está en el juego.\" is false for an organizer who only stopped playing"
+    fix: "The scenario covers her suggestion and her own choice, and the message is \"Una de esas personas ya no juega.\""
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:135
+    summary: "The rule for the end of a web address breaks common links"
+    evidence: "An address ending in \"(color)\" lost its bracket, and curly quotes and \">\" became part of the address"
+    fix: "Closing brackets stay when they were opened inside the address, and curly quotes, \">\", \"*\" and \"…\" are left out. New scenario, brackets-and-quotes-around-an-address"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:45
+    summary: "Pairs are always joined with \"y\", which is wrong before names such as Inés or Ignacio"
+    evidence: "\"Juan y Inés\"; Intl.ListFormat gives \"Juan e Inés\""
+    fix: "The spec joins names as Spanish does, and a scenario has \"Ana (vos) e Inés\""
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/proposal.md:13
+    summary: "The proposal promises links anywhere in a wish, and the spec only in its detail"
+    evidence: "proposal.md said \"in a profile or a wish\""
+    fix: "The proposal says a wish's detail, and the spec says an address in a title is plain text, with a case in a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/profiles/spec.md:46
+    summary: "Where a wish that is added again goes, and what happens if there are 20 by then, isn't said"
+    evidence: "The scenario only said \"the wish is there again\""
+    fix: "It goes after the others, and the limit of 20 applies"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:60
+    summary: "The rules disagree on a suggestion that names someone the page didn't list when the person saved, and the design drops it without the person ever seeing it"
+    evidence: "Ana suggests herself and Juan, stops playing, Juan saves without her in the list, and she plays again: two rules give opposite answers, and the design keeps no trace of the suggestion"
+    fix: "A person now decides about each of the others apart: a suggestion counts until they save with that person on the page. Saving stores an answer for everyone listed, marked or not. New scenarios for the paused organizer and for a suggestion made while the page is open. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:99
+    summary: "The order inside save_choice isn't fixed, and one order would let a new link read the hidden choice, or would lose it"
+    evidence: "If the check counted hidden marks, a refused save would tell which people were marked; if the delete came first, a refused save would lose the choice"
+    fix: "The design fixes the order: the check ignores another link's rows, and they are deleted only once the save is accepted. A new scenario and task 1.4 cover both. Tried on local Postgres with a request that lists everyone but the hidden one"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:148
+    summary: "No scenario opens someone else's choice page by its address, or uses the new organizer pages from another account"
+    evidence: "The scenarios covered only requests that change something, from Vale's device and from Ana"
+    fix: "New scenario, opening-someone-else-s-choice, for both kinds of visitor and for the requests to suggest and take back"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:119
+    summary: "Intl.ListFormat doesn't write \"e\" before an accented \"Í\", so the spec's rule fails for names such as Íñigo or Ítalo"
+    evidence: "Run on Node 24: \"Juan y Íñigo\""
+    fix: "The spec lists the beginnings that take \"e\", and a function of the app's own follows it, with a scenario and unit tests"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:3
+    summary: "Suggestions have no limit, and nothing says what happens when the organizer suggests separating one person from everyone"
+    evidence: "Nothing stopped or mentioned it, and proposal.md promised limits that weren't there"
+    fix: "It is allowed, without a warning, since people are often still being added; the draw (C5) says when it can't be done. The proposal gives the most there can be, 1,225 pairs for 50 people"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:64
+    summary: "Saving after everyone else has left isn't covered, and the rule read literally refuses it with a message that makes no sense"
+    evidence: "\"Dejá al menos a una persona sin marcar.\" with no one to unmark"
+    fix: "Nothing is saved, and the page says that nobody else is in the game, with no error. New scenario, everybody-left-meanwhile"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:70
+    summary: "If the organizer stops playing while someone has the choice page open, the rules disagree on what is saved about them, and the design drops the mark after telling the person it was saved"
+    evidence: "The rules said what was saved counts, but also that someone who left is ignored, and the design stored rows only for people who still play"
+    fix: "Saving stores an answer for everyone listed who is still in the game, playing or not; only removed people are ignored. New scenario. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:147
+    summary: "Saving with a new link deletes the earlier mark about an organizer who isn't playing at that moment, against two other rules, and the person can't know"
+    evidence: "\"Entirely\" contradicted that marks naming a paused organizer come back"
+    fix: "Saving deletes nothing: a hidden answer about someone not listed keeps counting, and the page mentions an earlier choice again once that person is listed. New scenario. Tried on local Postgres"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/design.md:83
+    summary: "read_profile isn't told which game the organizer's page belongs to, so a person from another of their games would open inside this one"
+    evidence: "The function allowed the account anyone in any game it organizes. Nothing leaked"
+    fix: "The function also takes who reads, and both must be in the same game. New scenario, one-organizer-with-two-games"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/profiles-and-exclusions/specs/exclusions/spec.md:160
+    summary: "The note after a new link speaks only of the person's own earlier choice, so someone whose old link was used by another person isn't told that the other's marks still count for them"
+    evidence: "\"Si ya habías elegido…\" gives no reason to save to someone who never chose"
+    fix: "The note says \"Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.\", in the prototype too"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/components/useFormAction.ts:27
+    summary: "Saving a text of about 525 KB or more a second time says \"Algo salió mal\" instead of its length, because each try also sends the last answer, which holds the text again"
+    evidence: "Reproduced in the built app with 530,000 and 600,000 characters: the first save gives the length, the second a 413 inside a 500. Nothing was lost"
+    fix: "useFormAction always sends the initial state, which no action reads. A test saves 600,000 characters twice; it failed before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/Choice.tsx:12
+    summary: "No test fails if the choice page reads the marks before the people, which would drop a suggestion the person never saw"
+    evidence: "The committed order was right; with the two reads swapped, all 31 tests of choices passed"
+    fix: "tests/db/choice-page.test.ts adds and suggests someone between the two reads. It passes as committed and fails with the reads swapped"
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: src/app/games/[id]/suggestions/page.tsx:18
+    summary: "When a refused suggestion leaves fewer than two players, the organizer isn't told that someone no longer plays"
+    evidence: "Two scenarios ask for a message each, and the page showed only \"Primero agregá personas al juego.\""
+    fix: "The page shows both, and focus moves to its title. A test covers it; the approved spec didn't change"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/domain/profile.ts:12
+    summary: "Dropping hidden characters takes two regular expressions and a callback where one does it"
+    evidence: "Both gave the same for every code point and for random mixes"
+    fix: "One expression with a group. Compared again here with 300,000 random texts"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/domain/names.ts:67
+    summary: "pairOf nests a replace inside the test, which makes a one-line rule hard to follow"
+    evidence: "Both agreed on 200,000 random strings"
+    fix: "The lookahead allows the accent itself"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/components/PersonName.tsx:5
+    summary: "The initial prop repeats what name already says"
+    evidence: "Both callers passed the first letter of the same name"
+    fix: "The prop is gone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/app/_person/Choice.tsx:33
+    summary: "The same small empty state is written out three times, beside an EmptyState component"
+    evidence: "Choice, PersonProfile and the suggestions page"
+    fix: "EmptyState's title is optional, and the three use it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/e2e/see-profile.spec.ts:61
+    summary: "New browser tests repeat helpers that this change adds to tests/support/exclusions.ts"
+    evidence: "setPlays, sent and the steps to make a new link"
+    fix: "The tests use the shared helpers, and replaceLink is one of them"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/db-game.ts:7
+    summary: "Unused account field in the test Game, and a re-export that gives two helpers two homes"
+    evidence: "No test read Game.account"
+    fix: "Both are gone"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/WishForm.tsx:22
+    summary: "Trying again after a lost answer adds the wish twice, if the form was first sent and refused before the page's scripts loaded"
+    evidence: "Reproduced: the refused page comes with a new id for the wish, which the next failure put in the form in place of the one already sent"
+    fix: "The id is taken from the form that was sent. A test follows the same steps; it stored the wish twice before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/app/_person/ChoiceForm.tsx:35
+    summary: "No test fails if someone added and suggested while choosing shows unmarked after a refused save"
+    evidence: "The committed code was right; with the condition loosened, 82 tests passed"
+    fix: "A new test does it, and fails with the condition loosened"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: src/server/exclusions.ts:35
+    summary: "No test fails if a suggestion is listed while its second person, the organizer, doesn't play"
+    evidence: "The committed code was right; with b.plays removed, 82 tests passed"
+    fix: "the-organizer-stops-playing also suggests a pair with Ana second, and fails without b.plays"
+    status: fixed
