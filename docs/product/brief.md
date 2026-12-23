@@ -64,8 +64,10 @@ kept in their history.
    add wishes and set exclusions. Guardians do the same for their dependents.
 5. The organizer sees who has joined and who is ready, without seeing anyone's
    pair.
-6. The organizer runs the draw. The app refuses a draw the exclusions make
-   impossible, and says why.
+6. The organizer runs the draw, which respects the exclusions. If they make it
+   impossible, the app says who could be left with nobody. The organizer can ask
+   people to review what they chose, or draw with only their own list of who to
+   separate; then every player's page says so.
 7. Each participant is told their recipient. Guardians also see their
    dependent's recipient. Everyone can read every profile and wish in the game.
 8. Until the delivery date, participants can send clues. The organizer can move
@@ -187,7 +189,8 @@ These are starting points (*Proposed*), not decisions:
 
 - A game of 10 goes from creation to completed draw in one evening.
 - Nobody asks the organizer "who do I have?" or "what does X want?".
-- Nobody can find out a pair that isn't theirs.
+- The app never shows anyone a pair that isn't theirs. Some can be worked out in
+  small games, or in games arranged for it (D2).
 - The app works in its second December without the maintainer having had to
   remember it (*Proposed*).
 
@@ -196,7 +199,7 @@ These are starting points (*Proposed*), not decisions:
 | # | Decision | Decided |
 |---|---|---|
 | D1 | How people sign in | Admins, organizers and co-organizers sign in with an email account. Participants choose between an account (email code) and a personal link shared by email or another channel. Both offer the same features unless a limitation is technically necessary. |
-| D2 | Can the organizer see the pairs? | Never. Nor can co-organizers. Admins can see everything, only to solve unusual cases, and each look is recorded (revised 2026-12-13). |
+| D2 | Can the organizer see the pairs? | Never. Nor can co-organizers. Admins can see everything, only to solve unusual cases, and each look is recorded (revised 2026-12-13). No page shows them, but some can be worked out: in a game of 3 from one's own, with many people kept apart, or in a game the organizer arranges for it. The app says so where people draw or choose (accepted 2026-12-23). |
 | D3 | People who can't play alone, or have no email | People with no email use a personal link. People who can't play alone get a guardian, who plays for them, knows their recipient, and may use one email for both. A guardian and their dependent are never drawn for each other. |
 | D4 | Who can see a wishlist | Everyone in the game, so people get to know each other whoever drew whom. The same goes for profiles (D18). |
 | D5 | Dropouts after the draw | Replacements if there are any; otherwise a full or partial redraw, informed by who has already bought a gift. See [Dropouts after the draw](#dropouts-after-the-draw). |

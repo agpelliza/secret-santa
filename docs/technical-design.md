@@ -191,7 +191,7 @@ and is deleted with it.
 
 | Table | Holds | Notes |
 |---|---|---|
-| `games` | The account that organizes it, name, delivery date, budget range; later language, retention and phase | Built in C2. An account with games can't be deleted until C10 decides how |
+| `games` | The account that organizes it, name, delivery date, budget range; when it was drawn, whether with the organizer's own list, and whether an earlier try couldn't be done and named people; later language, retention and phase | Built in C2, the draw in C5. An account with games can't be deleted until C10 decides how |
 | `members` | A person in a game: name, whether they organize it and whether they play, and the order they were added in; later email, co-organizers, guardian and account once linked | Built in C2. Names are unique in a game, in any letter case. Dependents are members with a guardian |
 | `links` | One row for each person but the organizer: a random id, whether it was sent, and the hash of the device that used it | Built in C3. A new link is a new row in place of the old one, and says so (`renewed`). The app's role can see whether a link was used, never by which device |
 | `sessions` | Device session hash, account, created, last used | Accounts only; a link holds its own device. Deleted on sign-out and with the account |
@@ -199,7 +199,8 @@ and is deleted with it.
 | `suggestions` | Pairs the organizer suggested to separate, stored once | Built in C4. Under the organizer's policies |
 | `choices` | What a person saved about each other person: marked or not, and with which link | Built in C4. Closed to the app's role, like `profiles`. See "Who can see what" |
 | `account_profiles` | The profile an account carries to new games (D20) | Deleted with the account |
-| `secret.pairs` | Giver and recipient members, with draw version | The secret. See below |
+| `secret.pairs` | Who gives to whom, one row for each giver; later the draw's version | Built in C5. The secret. See below |
+| `secret.seen` | With which links it was seen who a person gives to | Built in C5. No time and no device. Only the person's own page says how many |
 | `secret.clues` | Giver, recipient, text, time | Reveals pairs too, so it gets the same protection |
 | `outbox` | Emails waiting or sent: type, recipient, game, state, bounce | Never holds a recipient's name. Visible to admins only |
 | `admin_access` | Each time an admin reads secret data: who, what, when | Kept for the life of the game |
@@ -246,13 +247,14 @@ except through the app.
 Decided 2026-12-13: **organizers and co-organizers must never see pairs.
 Admins may see everything**, since they may need to solve unusual cases.
 
-- `pairs` and `clues` live in a separate `secret` schema. The app's role has no
+- `pairs` (built in C5) and `clues` live in a separate `secret` schema. The app's role has no
   rights on them at all. The only way in is a few database functions:
-  - a participant's own recipient, and their dependents' if they are a guardian;
+  - a person's own recipient (`app.reveal`), with the same proof as their own profile,
+    and later their dependents' if they are a guardian;
   - the clues a participant received, without the sender;
   - for admins only, the full data, and each call is recorded in
     `admin_access`.
-- Organizer pages never call these functions. Database tests check, for every
+- An organizer who plays gets only their own recipient. Database tests check, for every
   function and table, that organizers and co-organizers get nothing about pairs.
 - **No email ever names a recipient.** Emails say that something happened and
   ask the person to open the app. Resend keeps copies of sent emails for some
@@ -265,17 +267,25 @@ Admins may see everything**, since they may need to solve unusual cases.
 
 ### The draw
 
-- Runs on the server in a transaction that locks the game's row first, and
-  checks the game is still waiting for a draw. Two organizers pressing "Sortear"
-  at once get one draw, not two.
+Built in C5.
+
+- Runs inside the database, in one function (`app.draw`), so the server never reads
+  what people chose nor writes the pairs. It locks the game's row first, and
+  checks the game is still waiting for a draw. Two requests at once get one draw, not two.
 - Uses a cryptographic random source.
-- Algorithm: shuffle and retry until every exclusion holds, which is fair and
-  fast for small groups. After a few hundred failed tries, an exact search
-  either finds a valid draw or proves there is none (as the prototype does).
-  This also covers partial redraws after a dropout.
-- Property tests run the draw thousands of times on random groups. They check
+- Algorithm: an exact method (augmenting paths) says whether it can be done and, if not,
+  who could be left with nobody. If it can, it shuffles until every exclusion holds, up to
+  300 times, which makes every valid result equally likely. If no shuffle works, the exact
+  method runs in random order. Partial redraws after a dropout can use the same.
+- When the organizer's own part (suggestions, then their own marks) already makes it impossible, the answer
+  says that and doesn't depend on what others chose. Otherwise names are given once in a game, stored,
+  and repeated from then on.
+- With the organizer's own list, which needs an earlier failed try, only the suggestions count.
+- The draw closes the list of people, who plays, the suggestions and the choices. The app's actions
+  check it under the same lock, and policies and a trigger check it again.
+- Database tests draw thousands of random groups. They check
   that everyone gives once, receives once, never to themselves, never across an
-  exclusion, and that results are spread evenly where the rules allow.
+  exclusion, that results are spread evenly, and that those named match an exhaustive search.
 
 ## Scheduled work
 
@@ -336,10 +346,10 @@ asymmetric signing keys from the start.
 
 ## Testing
 
-- **Unit (Vitest):** draw, parsing a pasted list, dates and plurals,
+- **Unit (Vitest):** parsing a pasted list, names, dates and plurals,
   permissions, device sessions.
 - **Database (Vitest against local Supabase):** row-level security for every
-  table and role. Above all: no organizer or co-organizer can reach a pair or a
+  table and role, and the draw. Above all: no organizer or co-organizer can reach a pair or a
   clue's sender, through any table or function.
 - **End to end (Playwright, phone-sized screen first):** one test per UI
   scenario, named with its scenario id as the harness requires. Emails are

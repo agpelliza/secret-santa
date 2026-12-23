@@ -118,12 +118,15 @@ These are outlines, not screens. The specs turn each one into scenarios.
    them come marked.
 3. **Join by account.** Enter email, then enter the code, and the person is in
    My games with the invite waiting.
-4. **The draw (organizer).** Home shows how many people have joined. "Sortear"
-   explains what will happen, checks the exclusions, and either draws or says
-   which exclusions make it impossible. Everyone is told.
-5. **The reveal (participant).** Home shows a wrapped card: "Tocá para ver a
-   quién le regalás". Tapping it shows the name and a link to their profile and wishes.
-   The card can be hidden again.
+4. **The draw (organizer).** The game's page shows how many people have joined, and "Sortear"
+   once at least 3 play. It opens "¿Sorteamos?", which says what will happen and that it can't be
+   undone. If it can't be done, the page says who could be left with nobody (the first time), offers a
+   message asking people to review what they chose, and leads to "Sortear con mi lista", which counts only
+   what the organizer put in "A quiénes separar". After the draw, the game's page holds
+   their own reveal and "Avisarles a todos", a ready message for the group.
+5. **The reveal (whoever plays).** The page has a card with "Ver a quién le regalás". Tapping it
+   shows the name and a link to their profile and wishes. "Ocultar" hides it again, and
+   the page always opens with it hidden.
 6. **Dropouts (organizer).** Settings, then "Alguien no puede seguir". The app
    follows the flow in the brief: replacements, then who has already bought a
    gift, then a full or partial redraw.
@@ -178,8 +181,8 @@ column is what the prototype does today, so it can be tried; it isn't a decision
 | # | Question | In the prototype |
 |---|---|---|
 | S1 | Does the draw need everyone to have joined? | No. It warns, and they see their recipient when they open their link. |
-| S2 | When exclusions make a draw impossible, what may the organizer learn about them? | Who can't be matched, not who excluded whom. The app asks that person to review their exclusions. |
-| S3 | How do people with no email hear about the draw, a clue or a change? | The organizer is asked to message them. After a dropout it names everyone with no email, affected or not, because naming only the affected would reveal a pair. |
+| S2 | When exclusions make a draw impossible, what may the organizer learn about them? | Who could be left with nobody, not who excluded whom, and only the first time in a game. The organizer sends them, or everyone, a ready message to review what they chose; or draws with only their own list, and every player's page says so (decided 2026-12-23). |
+| S3 | How do people with no email hear about the draw, a clue or a change? | The organizer is asked to message them; for the draw, with one ready message for the group. After a dropout it names everyone with no email, affected or not, because naming only the affected would reveal a pair. |
 | S4 | In a partial redraw, may the organizer know who is affected by the dropout? | No. The app includes them without saying who, because it would reveal a pair. |
 | S5 | What happens to clues already sent when someone's recipient changes? | The old recipient keeps them; the new one starts with none. |
 | S6 | Can someone whose link has no email attached make an account with any email? | Yes. D13 only covers people whose email the game already has. |
