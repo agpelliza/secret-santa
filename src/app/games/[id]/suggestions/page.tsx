@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { askerAtGame } from "@/app/_person/asker";
 import { Header } from "@/components/Header";
 import { listSuggestions } from "@/server/exclusions";
+import { nameOf } from "../nameOf";
 import { Suggestions } from "./Suggestions";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -14,7 +15,7 @@ export default async function SuggestionsPage({ params, searchParams }: Props) {
   const toDraw = (await searchParams).from === "draw";
   const t = await getTranslations("suggestions");
   const tGame = await getTranslations("game");
-  const players = game.people.filter((person) => person.plays).map(({ id, name, organizer }) => ({ id, name: organizer ? tGame("you", { name }) : name }));
+  const players = game.people.filter((person) => person.plays).map((person) => ({ id: person.id, name: nameOf(person, tGame) }));
   return (
     <div className="screen">
       <Header title={t("title")} main back={{ label: t("back"), href: `/games/${game.id}${toDraw ? "/draw/own" : ""}` }} />

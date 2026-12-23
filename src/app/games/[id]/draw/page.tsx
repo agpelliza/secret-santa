@@ -2,9 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { Header } from "@/components/Header";
 import { Ways } from "@/components/Ways";
 import { PLAYERS_MIN } from "@/domain/names";
+import { namesOf } from "../nameOf";
 import { DrawForm } from "./DrawForm";
 import { LeftOut } from "./LeftOut";
-import { namesOf } from "./namesOf";
 import { openToDraw } from "./openToDraw";
 
 /** "¿Sorteamos?": what the draw does, before doing it. It never says beforehand whether it can be done. */

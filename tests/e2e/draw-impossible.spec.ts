@@ -99,7 +99,11 @@ test("[draw/say-when-the-draw-can-t-be-done#several-were-named]", async ({ page,
   await chose(second, "Vale", ["Pedro"]);
   await tryAgain(page);
   await expect(alert(page)).toHaveText(STILL_CANT);
-  await says(page, "La primera vez, Juan era una de las personas que podían quedarse sin nadie a quien regalarle.");
+  const left = "La primera vez, Juan era una de las personas que podían quedarse sin nadie a quien regalarle.";
+  await says(page, left);
+  await openDraw(page, second);
+  await says(page, LAST_TIME, left);
+  await neverSays(page, "Ana (vos)");
 });
 
 test("[draw/say-when-the-draw-can-t-be-done#the-organizer-is-one-of-them]", async ({ page, context }) => {

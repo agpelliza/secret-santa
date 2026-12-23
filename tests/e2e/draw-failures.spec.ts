@@ -133,3 +133,20 @@ test("[draw/failures-with-the-draw#losing-access]", async ({ page, context, brow
   expect(await pairsIn(other)).toEqual({});
   await his.close();
 });
+
+test("the buttons that draw with the list and that reveal show that they are working", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId, FOUR);
+  await triedBefore(id);
+  await page.route("**/games/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await openOwn(page, id);
+  await drawOwn(page);
+  await expect(page.getByRole("button", { name: "Sorteando…" })).toHaveAttribute("aria-busy", "true");
+  await expect(heading(page)).toHaveText(GAME);
+  await see(page);
+  await expect(page.getByRole("button", { name: "Abriendo…" })).toHaveAttribute("aria-busy", "true");
+  await expect(recipient(page)).toBeVisible();
+});

@@ -10,6 +10,7 @@ import { PersonName } from "@/components/PersonName";
 import { PLAYERS_MIN } from "@/domain/names";
 import type { Person as StoredPerson } from "@/server/games";
 import { markSent, newLink, remove } from "../actions";
+import { nameOf } from "./nameOf";
 import { PersonOptions } from "./PersonOptions";
 
 /** path: the address of a link nobody has used yet. */
@@ -150,7 +151,7 @@ export function People({ game, people, notice, children }: Props) {
       <ul className="people">
         {people.map((person) => (
           <li key={person.id}>
-            <PersonName name={person.organizer ? t("you", { name: person.name }) : person.name}
+            <PersonName name={nameOf(person, t)}
               href={!person.plays ? null : person.organizer ? `/games/${game.id}/profile` : `/games/${game.id}/people/${person.id}`}>
               {standing(person)}
             </PersonName>

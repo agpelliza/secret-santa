@@ -13,10 +13,13 @@ evidence:
     result: "Same screens, texts and order"
   - what: "First code review, 2026-12-23: three reviewers, each in its own clone and database"
     result: "Security found nothing; its attempts to draw, reveal or change someone else's were all refused. Correctness found no fault in the code and two gaps in the tests. Simplicity found four functions over the limits. Two guards that correctness noted as untested, a second tap while sharing and a page the browser brings back, have a test each now, and each fails without its guard"
+  - what: "Second and last code review, 2026-12-23, with the same three reviewers"
+    result: "Security found that a request the browser makes by itself said who gives to whom; fixed, with a test that failed first. Correctness found no fault in the code and two gaps in the tests, closed, and its own matching algorithm agreed with 400 random draws. No reviewer has seen these last fixes. Suggestions (15 branches) and readGameForm (13) are over the limit of 10, as they already were on main; this change doesn't raise them"
 learning:
   - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
   - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. The second fix held for what the answers say, but the third review used whether a draw is possible as the answer. When a secret decides if something can be done, trying it tells about the secret: say so and have it accepted, instead of guarding one answer after another."
   - "A test of random cases proves only what it compares. Ours drew random suggestions and removals, but stopped at the games that could be drawn without looking at who got whom, so the rule that one person is enough to keep two apart had no test. Generate every kind of input, and check the result in every branch."
+  - "The framework asks for pages on its own. A link that appears only once a secret is shown sends an address that depends on the secret, without anybody tapping it. When a secret is revealed, check every request that follows, not only the answer, and with enough people that the list is longer than the screen."
 findings:
   - reviewer: spec
     category: security
@@ -313,4 +316,44 @@ findings:
     summary: "The new test helpers hold the same query twice, and a re-export that nobody uses"
     evidence: "pairsIn and pairsOf were the same select"
     fix: "pairsIn uses pairsOf, and the re-export is gone"
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: "src/app/_person/Reveal.tsx:48"
+    summary: "After revealing, the browser asked by itself for the recipient's page, whose address holds the ids of the giver and the recipient, so a request log could tell who gives to whom"
+    evidence: "Reproduced by the reviewer with 12 and 20 people, on both pages: next/link asks beforehand for any link on screen. In a short list everyone's page was already asked for, which hid it"
+    fix: "The link is asked for only when tapped (ButtonLink's quiet). A new test reveals with 16 people besides the organizer and the recipient off the screen, on both pages, and checks every request after the tap; it failed before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/draw/page.tsx:26"
+    summary: "No test checks the stored names on the page that asks, once one of those named no longer plays"
+    evidence: "The committed code was right; with both rules broken there, 411 browser tests passed"
+    fix: "#several-were-named opens the page again, and fails with either rule broken"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/_person/Reveal.tsx:55"
+    summary: "No test checks that the reveal button, or the one that draws with the organizer's list, shows that it is working"
+    evidence: "The committed code was right; with either label changed, no test failed for it"
+    fix: "A new test holds each request and checks the label and aria-busy. It fails with either label changed"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/draw/own/page.tsx:30"
+    summary: "The own-list page works around namesOf to keep a pair's order, and the rule that shows the organizer as \"(vos)\" is written three times"
+    evidence: "namesOf answers in the order of the list, and was called once for each person"
+    fix: "nameOf says it once, for the list of people, the suggestions, the names of a refused draw and the own list"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/support/draw.ts:120"
+    summary: "The comment on expectSignIn describes something else"
+    evidence: "It checks the page that asks for an email"
+    fix: "The comment says so"
     status: fixed

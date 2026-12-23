@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/Button";
 import { Header } from "@/components/Header";
 import { listOf } from "@/domain/names";
 import { listSuggestions } from "@/server/exclusions";
-import { namesOf } from "../namesOf";
+import { nameOf } from "../../nameOf";
 import { openToDraw } from "../openToDraw";
 import { OwnListForm } from "./OwnListForm";
 
@@ -16,6 +16,7 @@ export default async function DrawOwnPage({ params }: { params: Promise<{ id: st
   const tGame = await getTranslations("game");
   const tSuggestions = await getTranslations("suggestions");
   const pairs = await listSuggestions(account, game.id);
+  const names = new Map(game.people.map((person) => [person.id, nameOf(person, tGame)]));
   return (
     <div className="screen">
       <Header title={t("ownTitle")} main back={{ label: t("back"), href: `/games/${game.id}/draw` }} />
@@ -26,8 +27,8 @@ export default async function DrawOwnPage({ params }: { params: Promise<{ id: st
           <h2 className="big">{tSuggestions("title")}</h2>
           {pairs.length ? (
             <ul className="pairs">
-              {pairs.map(({ id, one, other }) => (
-                <li key={id}><span>{listOf([one, other].flatMap((person) => namesOf(game, [person], tGame)))}</span></li>
+              {pairs.map(({ id: pair, one, other }) => (
+                <li key={pair}><span>{listOf([one, other].flatMap((id) => names.get(id) ?? []))}</span></li>
               ))}
             </ul>
           ) : <p>{t("ownEmpty")}</p>}

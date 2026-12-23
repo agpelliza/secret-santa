@@ -8,7 +8,7 @@ import { drawGame, type DrawAnswer } from "@/server/draw";
 import { findGame } from "@/server/games";
 import { orFailed } from "@/server/or-failed";
 import { requireAccount } from "@/server/session";
-import { namesOf } from "./namesOf";
+import { namesOf } from "../nameOf";
 
 /** Why the draw couldn't be made: `still`, once names were given in the game, or by what (see DrawAnswer). left: whom to name. */
 export type Refusal = { why: "still" | Extract<DrawAnswer, { answer: "short" }>["by"]; left: Left };

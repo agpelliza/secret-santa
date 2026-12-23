@@ -131,3 +131,30 @@ test("no page holds a name that isn't the giver's own to see, once it was reveal
   expect(page.url()).toMatch(new RegExp(`${homeOf(juan)}(\\?joined)?$`));
   expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state]))).not.toContain("Vale");
 });
+
+test("revealing sends nothing else that says who it is, in a list longer than the screen", async ({ page, context, browser }) => {
+  const { accountId } = await signedInDevice(context);
+  const others = Array.from({ length: 14 }, (_, n) => `Gente ${n + 1}`);
+  const { id, juan } = await anasGame(accountId, { people: ["Juan", "Vale", ...others] });
+  const [last, beforeLast] = [others.at(-1)!, others.at(-2)!];
+  await drawn(id, { Ana: last, Juan: beforeLast });
+  const his = await deviceOf(browser, juan);
+  await openGame(page, id);
+  for (const [who, name] of [[page, last], [his.page, beforeLast]] as const) {
+    const recipientId = (await linkOf(id, name)).member;
+    const sent: string[] = [];
+    who.on("request", (request) => sent.push(`${request.method()} ${request.url()} ${request.postData() ?? ""}`));
+    await who.reload({ waitUntil: "networkidle" });
+    // The browser asks beforehand for the pages of whoever is on screen, but not for this one.
+    expect(sent.join()).toContain("/people/");
+    expect(sent.join()).not.toContain(recipientId);
+    sent.length = 0;
+    await see(who);
+    await expect(recipient(who)).toHaveText(name);
+    await who.getByRole("link", { name: "Ver su perfil" }).hover();
+    await who.waitForTimeout(1000);
+    expect(sent.filter((one) => one.startsWith("POST"))).toHaveLength(1);
+    expect(sent.join("\n")).not.toContain(recipientId);
+  }
+  await his.done();
+});

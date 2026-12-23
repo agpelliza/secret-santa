@@ -117,7 +117,7 @@ export async function requestOf(page: Page, press: (page: Page) => Promise<unkno
   };
 }
 
-/** Whether someone's link still opens the page that asks who they are. */
+/** The page that asks for an email to sign in is open. */
 export async function expectSignIn(page: Page) {
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(heading(page)).toHaveText("¿Cuál es tu email?");

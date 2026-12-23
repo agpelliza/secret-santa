@@ -45,7 +45,8 @@ export function Reveal({ home, seen = 0 }: { home: string; seen?: number }) {
         </div>
       ) : <p>{t("careful")}</p>}
       {seen ? <p className="note">{t("seen", { count: seen })}</p> : null}
-      {person ? <ButtonLink href={`${home}/people/${person.id}`}>{t("profile")}</ButtonLink> : null}
+      {/* Quiet: asked for by itself after the reveal, the address would tell any log who gives to whom. */}
+      {person ? <ButtonLink quiet href={`${home}/people/${person.id}`}>{t("profile")}</ButtonLink> : null}
       <form {...form}>
         <input type="hidden" name="home" value={home} />
         <div ref={button}>
