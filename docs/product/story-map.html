@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible: story map</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f4f1;--card:#fff;--ink:#1f1f1f;--muted:#5f5f5f;--line:#a9a6a0;--soft:#e6e4df;--accent:#bf3f2a;--focus:#2b62d9;
+--done:#256b42;--done-s:#dcefe3;--review:#2456b8;--review-s:#dfe8fb;--planning:#8a5a00;--planning-s:#fbeac4;--planned:#66635e;--planned-s:#fff;--idea:#66635e;--idea-s:transparent}
+@media(prefers-color-scheme:dark){:root{--bg:#191817;--card:#262422;--ink:#f1efec;--muted:#b3aea7;--line:#77726b;--soft:#3a3734;--accent:#f0806a;--focus:#8db0ff;
+--done:#7fd3a0;--done-s:#1d3a29;--review:#9dbcff;--review-s:#1f2f52;--planning:#f2c464;--planning-s:#443312;--planned:#b3aea7;--planned-s:#262422;--idea:#b3aea7}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--soft);z-index:2}
+h1{font-size:17px;margin:0;margin-right:auto}
+h1 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:8px;font-variant-numeric:tabular-nums}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.grp button{min-height:34px;padding:4px 11px;border:1px solid var(--soft);background:none;border-radius:8px;font-size:13px;white-space:nowrap}
+.grp button:hover{border-color:var(--line)}
+.grp button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#legend button{display:flex;gap:7px;align-items:center}
+.dot{width:12px;height:12px;border-radius:3px;flex:none;background:var(--s);border:1.5px solid var(--c)}
+[data-s=done]{--c:var(--done);--s:var(--done-s)}[data-s=review]{--c:var(--review);--s:var(--review-s)}[data-s=planning]{--c:var(--planning);--s:var(--planning-s)}
+[data-s=planned]{--c:var(--planned);--s:var(--planned-s)}[data-s=idea]{--c:var(--idea);--s:var(--idea-s)}
+[data-s=idea] .dot,.dot[data-s=idea],.n[data-s=idea]{border-style:dashed}
+#main{position:relative;flex:1;min-height:0}
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#view.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world.go{transition:transform .4s cubic-bezier(.3,.7,.2,1)}
+svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+svg path{fill:none;stroke:var(--line);stroke-width:2}
+.band{position:absolute;border-radius:18px;background:var(--card);opacity:.55}
+.n{position:absolute;text-align:left;border:1.5px solid var(--c,var(--line));background:var(--s,var(--card));border-radius:10px;padding:9px 12px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.n[hidden],.band[hidden]{display:none}
+.n:hover{box-shadow:0 0 0 2px var(--c,var(--line))}
+.n.sel{box-shadow:0 0 0 4px var(--focus)}
+.n.dim{opacity:.22}
+.n b{font-weight:650;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none;overflow-wrap:anywhere}
+.m{font-size:12.5px;color:var(--c,var(--muted));display:flex;gap:8px;justify-content:space-between;white-space:nowrap;font-variant-numeric:tabular-nums}
+.root{background:var(--accent);border-color:var(--accent);color:#fff}.root .m{color:#fff}
+@media(prefers-color-scheme:dark){.root,.root .m{color:#191817}}
+.root b,.version b{font-size:18px}
+.version{background:var(--card);border:2px solid var(--ink)}
+.version .code{font-weight:750;color:var(--accent);font-size:15px}
+.step{border-color:var(--line);border-radius:99px;padding:8px 18px;background:var(--card)}
+.story{padding:5px 10px;border-width:1.5px}.story b{font-size:13.5px;font-weight:550}
+.part{padding:3px 10px;border:0;border-left:3px solid var(--c);border-radius:0;background:none}.part b{font-weight:400;font-size:12.5px}
+.far .epic .m,.far .version .m{display:none}
+.far .epic{padding:2px 12px}.far .epic b{font-size:27px;line-height:1.14}.far .step{padding:2px 16px}.far .step b{font-size:23px;line-height:1.14}
+.far .version b,.far .root b{font-size:29px}.far .version .code{font-size:23px;line-height:1.1}.far .root{padding:0 14px;gap:0}.far .root .m{font-size:24px;line-height:1.1}.far .bar{height:13px}.far .version{padding:4px 14px}
+.bar{display:flex;gap:2px;height:9px;flex:none}.bar i{background:var(--s);border:1.5px solid var(--c);border-radius:3px;min-width:5px}
+.bar i[data-s=done],.bar i[data-s=review],.bar i[data-s=planning]{background:var(--c)}
+#panel{position:absolute;right:0;top:0;bottom:0;width:350px;background:var(--card);border-left:1px solid var(--soft);padding:16px 18px;overflow:auto}
+#panel[hidden]{display:none}
+#panel nav{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 6px;margin:12px 0 6px}
+#panel nav button{border:0;background:none;padding:2px 0;text-decoration:underline;text-underline-offset:3px;color:var(--muted)}
+#panel h2{font-size:21px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
+#panel p{margin:0 0 12px}
+#panel h3{font-size:14px;margin:18px 0 6px}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--c)}
+.facts{color:var(--muted);font-size:13.5px}.facts a{color:var(--focus)}
+#panel ul{list-style:none;margin:0;padding:0}
+#panel li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--soft);background:none;padding:9px 2px;min-height:44px}
+#panel li button:hover{background:var(--bg)}#panel li span:last-child{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+.ctl{display:flex;justify-content:space-between}
+.ctl button{min-height:40px;border:1px solid var(--soft);border-radius:8px;background:none;padding:4px 12px}
+#hint{position:absolute;left:14px;bottom:12px;font-size:12.5px;color:var(--muted);background:var(--bg);padding:4px 8px;border-radius:6px;pointer-events:none}
+@media(max-width:760px){header{gap:8px;padding:8px 10px}h1{width:100%}.grp{flex-wrap:nowrap;overflow-x:auto;max-width:100%}#panel{top:auto;left:0;width:auto;height:46%;border-left:0;border-top:1px solid var(--soft)}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#world.go{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Amigo invisible <small id="sum"></small></h1>
+  <div class="grp" id="legend" role="group" aria-label="Highlight by status"></div>
+  <div class="grp" id="depth" role="group" aria-label="How much to show"></div>
+  <div class="grp" role="group" aria-label="Zoom"><button id="out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="in" aria-label="Zoom in">+</button></div>
+</header>
+<div id="main">
+  <div id="view"><div id="world"><svg aria-hidden="true"><path id="lines"/></svg></div></div>
+  <div id="hint">Built from the bottom up. Click a box to go in, Esc to go up. Scroll to move, pinch or ⌘ scroll to zoom.</div>
+  <aside id="panel" aria-live="polite" hidden></aside>
+</div>
+<script>
+/* ============================ THE MAP: EDIT ONLY THIS PART ============================
+   Versions go from the first built to the last; the page draws the first at the bottom.
+   version > steps (sub-levels) > epics > stories > parts.
+   status: "done" merged | "review" pull request open | "planning" being planned or built |
+           "planned" not started | "idea" not committed.
+   Set it on an epic; its stories follow. A story can have its own: {t:"…", status:"done"}.
+   size: rough guess for work not built yet (S, M, L, XL). tasks: real count once built.
+   pr: pull request numbers. t: title. d: description. */
+const UPDATED = "2026-12-23";
+const REPO = "https://github.com/agpelliza/secret-santa/pull/";
+const MAP = [
+  { id: "v0.0", t: "Foundations", d: "Agree what to build and set up a safe place to build it.", steps: [
+    { t: "Decide what to build", epics: [
+      { id: "brief", t: "Product brief", status: "done", pr: [1], d: "The problem, who uses the app, the main journey and what v1 covers.", stories: [
+        { t: "Problem, roles and core journey" },
+        { t: "Principles, scope and constraints" },
+        { t: "Decisions D1 to D20", parts: ["Sign-in","Who can see pairs","Dropouts","Data retention","Languages"] },
+      ] },
+      { id: "ux", t: "UX overview", status: "done", pr: [2,3], d: "How the app is laid out and how it should feel.", stories: [
+        { t: "Map, phases and key flows" },
+        { t: "Wireframes" },
+        { t: "Clickable prototype", parts: ["Eight flows to try","Lists of people split by commas too"] },
+      ] },
+      { id: "capabilities", t: "Capability map", status: "done", pr: [4], d: "Everything v1 does, split into changes C1 to C15 and put in order.", stories: [
+        { t: "Glossary, roles and permissions" },
+        { t: "Capabilities and their key scenarios" },
+        { t: "Changes in order" },
+      ] },
+      { id: "design", t: "Technical design", status: "done", pr: [5], d: "How the app is built, hosted, kept private and kept running.", stories: [
+        { t: "Stack and architecture" },
+        { t: "Identity and personal links" },
+        { t: "Data and who can see what" },
+        { t: "Running unattended", parts: ["Updates","Health check","Backups","Rehearsal"] },
+      ] },
+    ] },
+    { t: "Set up the workshop", epics: [
+      { id: "scaffold", t: "App scaffold", status: "done", pr: [6,8], d: "An empty app that can be run, tested and checked on every pull request.", stories: [
+        { t: "Next.js app in TypeScript" },
+        { t: "Local Supabase" },
+        { t: "Unit, database and browser tests" },
+        { t: "Tests on every pull request", parts: ["Both suites run even when one fails"] },
+      ] },
+    ] },
+  ] },
+  { id: "v0.1", t: "A playable game (MVP)", d: "The smallest complete game: create it, invite people, draw, and see who you give to.", steps: [
+    { t: "Create a game", epics: [
+      { id: "C1", t: "Organizer sign-in", status: "done", tasks: 35, pr: [7], d: "An organizer signs in with an emailed code and stays signed in.", stories: [
+        { t: "Home page", parts: ["Signed-out visitor","Signed-in visitor"] },
+        { t: "Ask for a sign-in code", parts: ["Valid email","Incomplete email","Address the sign-in service rejects","Code email content","Ask for another code","New code, new tries","Change the email","Another code refused","Another code can't be sent","Code step after 15 minutes","Another device asked later","Another code restarts the 15 minutes","Reopen the code step","Empty after signing out","Same account whatever the letter case"] },
+        { t: "Sign in with the code", parts: ["Correct code","Wrong code","Last try left","Fifth wrong try","Too many wrong tries","Tries sent at the same time","Code pasted with spaces","Not six digits","Expired code","Code can't be checked","Unrecognized answer counts as a wrong try"] },
+        { t: "Failures on the app's side", parts: ["Failure while asking for a code","Failure that can't be undone","Failure after the code was sent","Failure while checking a code","Failure while giving a try back","Failure while opening a page","Failure after the code was accepted","Pressing twice"] },
+        { t: "Limits on sign-in codes", parts: ["Too soon for another code","Too many codes for one email","Too many requests from one network","IPv6 addresses in one block","Too many wrong codes from one network","Code request after many failed checks","New emails' daily share used up","Existing accounts keep their share","Daily email budget used up","Refused requests keep nothing","Email can't be sent","Sending takes too long","Tries after a send that took too long"] },
+        { t: "Remember the device", parts: ["Reopen the app","Back after months","Unused for over 400 days","Two devices","Signed-out device opens My games","Signed-in device opens sign-in"] },
+        { t: "Sign out", parts: ["Sign out of this device","Sign out of every device","The other device afterwards","Signing out fails","Cancel signing out everywhere"] },
+        { t: "My games", parts: ["No games","Games in order","Games on the same day","Only my games"] },
+        { t: "Spanish (Argentina)", parts: ["Pages declare Spanish","Emails in Spanish","Page not found in Spanish"] },
+        { t: "Dates, money and plurals", parts: ["Date and budget","One person","Device in another time zone"] },
+      ] },
+      { id: "C2", t: "Create a game", status: "done", tasks: 23, pr: [9], d: "An organizer creates a game and adds people by name.", stories: [
+        { t: "Create a game", parts: ["Game created","Only the required details","One end of the budget","Organizer who doesn't play","Missing names","Name too long","Organizer's name too long","Date out of range","Today in Buenos Aires","Budget upside down","Budget that isn't a whole amount","Too many games","Games created at the same time"] },
+        { t: "The game's page", parts: ["Fewer than three people","Enough people","Reopen a game","Where each link stands","Nobody or everybody has joined","Only the organizer","Ways into profiles and exclusions"] },
+        { t: "Edit the game's details", parts: ["Change the details","Stop playing","Invalid change","Date already passed","Leave without saving"] },
+        { t: "Only the organizer can open a game", parts: ["Someone else's game","Changing someone else's game","Signed-out device opens a game","Signed-out device sends a change"] },
+        { t: "Failures with a game", parts: ["Creating fails","Adding people fails","Removing someone fails","Opening a game fails","Pressing create twice","Making a new link fails","The connection drops while saving","The connection drops while creating"] },
+        { t: "Add people", parts: ["Add one person","Paste a list","Numbered or bulleted list","List written as a sentence","List from a spreadsheet","List with emails","Nothing to add","Person's name too long","List too long","Names shown as text"] },
+        { t: "No repeated names", parts: ["Someone already in the game","Repeated within the list","Only repeated names","Organizer takes a used name","Same name in two games"] },
+        { t: "Limit of people", parts: ["List over the limit","Game already full","Lists sent at the same time"] },
+        { t: "Remove a person", parts: ["Remove someone","Change of mind","Remove someone who joined","Organizer can't be removed","Already removed"] },
+      ] },
+    ] },
+    { t: "Bring people in", epics: [
+      { id: "C3", t: "Join by link", status: "done", tasks: 24, pr: [10], d: "Each person gets a private link that works on one device, with no account.", stories: [
+        { t: "Send each person their link", parts: ["Share from a phone","Copy where there is no share menu","Can't share or copy","Close the share menu","Send it again","Saving that it was sent fails","The connection drops after sending","Tap send twice","Send a link that was replaced","Send a replaced link when the newer one was used","Send a link to someone removed","Send a link to someone who just joined"] },
+        { t: "Confirm who you are", parts: ["Yes, it's me","What an unused link shows","A message app opens the link for a preview","This isn't me","The organizer opens a person's link","The organizer opens a used link","Confirm before the scripts load","The organizer sends the confirmation directly"] },
+        { t: "One device per link", parts: ["Reopen on the same device","Back after months","Open on a second device","Two devices confirm at the same time","Two people share a device","Signing out of an account"] },
+        { t: "A new link replaces the old one", parts: ["Somebody else used the link","Making a new link","Sent to the wrong chat","A link never marked as sent","The person joined meanwhile","Already replaced or removed"] },
+        { t: "Links that don't work", parts: ["Replaced, removed or made up","A device that lost its access","Another person's page"] },
+        { t: "The participant's page", parts: ["What a participant sees","Who has joined stays private","The game changed","A participant sends a change","What a participant can do"] },
+        { t: "Links opened inside another app", parts: ["Opened inside Instagram","The link can't be copied","Opened in a phone's browser"] },
+        { t: "Links stay private", parts: ["What the server answers","A failure is logged"] },
+        { t: "Failures with a link", parts: ["Confirming fails","Opening a link fails","Tapping yes twice","The answer is lost on the way","A browser that keeps no cookies"] },
+      ] },
+      { id: "C4", t: "Profiles and exclusions", status: "done", tasks: 21, pr: [11], d: "People say what they like and, in private, who they don't want to be drawn with.", stories: [
+        { t: "Write a profile", parts: ["Write it","The organizer writes theirs","Change it and clear it","Cleaning the text","Text too long","Who will read it"] },
+        { t: "Add wishes", parts: ["Add a wish","Add another after going back","Only a title","Change a wish","Delete a wish","Wish without a title","Wish too long","Too many wishes","Deleted in another tab","Open a deleted wish","Deleted twice"] },
+        { t: "See a person's profile", parts: ["A participant opens someone's profile","The organizer opens someone's profile","Someone who wrote nothing","Nothing is shown as pending","An organizer who doesn't play","Stop playing and play again","Someone who just left","Stop playing with the form open"] },
+        { t: "Text people write is shown as text", parts: ["Markup in a profile","A web address","Brackets and quotes around an address","Not a web address","A long word"] },
+        { t: "Only yourself can write your profile", parts: ["Writing someone else's profile","Reading another game's profiles","Another game's person from one's own page","One organizer with two games","Pages with a profile stay private","A device that was replaced","A signed-out organizer"] },
+        { t: "Failures with a profile", parts: ["Saving fails","The answer is lost while adding a wish","Pressing save twice","Opening a profile fails","What the log says"] },
+        { t: "Suggest who to separate", parts: ["Suggest a couple","Suggest yourself","Names that take \"e\"","Separated from everyone","Take a suggestion back","Taken back in another tab","What the page explains to the organizer","The same person twice, or nobody","Already suggested","Not enough people","Someone left meanwhile"] },
+        { t: "Choose who not to be drawn with", parts: ["Mark someone","The organizer marks someone","See a suggestion","Remove a suggestion","Suggested after choosing","Suggested while choosing","Taken back after choosing","What the page explains","Everyone marked","Nobody else yet","The list changed meanwhile","The only one unmarked left meanwhile","Everybody left meanwhile","Everyone left is marked"] },
+        { t: "Choices are private", parts: ["Nobody else sees a choice","A suggestion stays with those it names","A new link doesn't show the choice","A new link when nothing was saved","Choose again with a new link","A refused choice with a new link","Opening someone else's choice","Choosing for someone else","Another game's people"] },
+        { t: "Exclusions follow the people", parts: ["Remove someone excluded","The organizer stops playing","A suggestion not shown while the organizer didn't play","The organizer stops playing while someone chooses","A new link while the organizer doesn't play"] },
+        { t: "Failures with exclusions", parts: ["Saving a choice fails","Opening the choice fails","The connection drops while choosing","What the log says about a choice","Losing access while choosing"] },
+      ] },
+    ] },
+    { t: "Draw and reveal", epics: [
+      { id: "C5", t: "Draw and reveal", status: "planning", size: "L", d: "The draw runs, and each person sees only who they give to. The last piece of the MVP.", stories: [
+        { t: "Run the draw", parts: ["A valid draw","Some people haven't joined","Fewer than 3 people","Two draws at the same moment"] },
+        { t: "Refuse an impossible draw", parts: ["One person can't be matched","No combination works"] },
+        { t: "Nobody sees a pair that isn't theirs", parts: ["An organizer looks at every screen","An organizer who plays sees only their own"] },
+        { t: "Reveal on purpose", parts: ["Reveal","Hide again","Reopen the app"] },
+        { t: "Tell everyone the draw ran", parts: ["The organizer messages the group"] },
+        { t: "Exclusions close after the draw" },
+      ] },
+    ] },
+  ] },
+  { id: "v0.2", t: "Ready for real people", d: "What has to be true before anyone outside the project uses the app.", steps: [
+    { t: "Protect people and close gaps", epics: [
+      { id: "C6", t: "Data retention", status: "planned", size: "M", d: "Games and their data are deleted on schedule or on request. Required before real use.", stories: [
+        { t: "Delete a game when its period ends", parts: ["The daily deletion runs","Moving the delivery date moves the deletion"] },
+        { t: "Choose how long to keep a game", parts: ["One month to two years, one year by default"] },
+        { t: "Show when data will be deleted" },
+        { t: "Delete a game now", parts: ["Before the draw","After the draw","Participants see the game is gone"] },
+      ] },
+      { id: "gaps", t: "Known gaps", status: "planned", size: "M", d: "Items recorded as open in the technical design.", stories: [
+        { t: "T14: empty not-found page" },
+        { t: "T12: VoiceOver pass over the MVP" },
+        { t: "T10: sign-in codes others can use up", parts: ["Fix by design, not with a cap"] },
+        { t: "T11: codes checked around our limits", parts: ["Fix by design"] },
+      ] },
+    ] },
+    { t: "Go live", epics: [
+      { id: "deploy", t: "First deployment", status: "planned", size: "M", d: "The app on its own address, with real email.", stories: [
+        { t: "Domain and subdomain (T1)" },
+        { t: "Production app and database", parts: ["Vercel","Supabase in São Paulo"] },
+        { t: "Real email for sign-in codes", parts: ["Resend, SPF, DKIM and DMARC"] },
+        { t: "Privacy notice" },
+        { t: "T13: share a link from real phones", parts: ["iPhone","Android"] },
+      ] },
+      { id: "unattended", t: "Running unattended", status: "planned", size: "L", d: "The app keeps itself updated, watched and backed up.", stories: [
+        { t: "Dependency updates", parts: ["Grouped weekly","Patch and minor merge on their own (T4)"] },
+        { t: "Daily job and health check", parts: ["Each one watches the other"] },
+        { t: "Weekly encrypted backup (T5)", parts: ["Practise a restore each November"] },
+        { t: "Monthly rehearsal of a whole game" },
+        { t: "Expiry list and shutdown script" },
+      ] },
+    ] },
+  ] },
+  { id: "v0.3", t: "Richer games", d: "More people can take part, and there is more to do between the draw and the gifts.", steps: [
+    { t: "Reach everyone", epics: [
+      { id: "C7", t: "Guardians", status: "planned", size: "L", d: "Someone plays for a child or anyone who can't play alone.", stories: [
+        { t: "Add a dependent and their guardian" },
+        { t: "Guardian acts for them", parts: ["Profile and wishes","See their recipient","Switch who you play as"] },
+        { t: "Never drawn for each other", parts: ["Shown as a fixed exclusion"] },
+        { t: "Remove or leave before the draw", parts: ["Removing a guardian (P2)","Whether the organizer can leave (P3)"] },
+      ] },
+      { id: "C15", t: "Game emails", status: "planned", size: "L", d: "People with an email get invitations and news. Needed before C10 and before the emails in C8, C9, C11 and C13.", stories: [
+        { t: "Add people with an email" },
+        { t: "Invite by email", parts: ["Resend","Bounced address"] },
+        { t: "Remind people who haven't joined" },
+        { t: "Tell people the draw ran", parts: ["No email names a recipient"] },
+        { t: "Outbox with a daily limit" },
+      ] },
+    ] },
+    { t: "Play and organize together", epics: [
+      { id: "C8", t: "Clues", status: "planned", size: "M", d: "Givers send anonymous clues to the person they give to.", stories: [
+        { t: "Send a clue", parts: ["Send","Empty is refused","Closed after the delivery date"] },
+        { t: "Read clues you received", parts: ["Never says who sent them"] },
+      ] },
+      { id: "C9", t: "Co-organizers and settings", status: "planned", size: "L", d: "Run a game with someone else, and change it later.", stories: [
+        { t: "Add and remove co-organizers", parts: ["What a co-organizer can't do"] },
+        { t: "Change the game's settings" },
+        { t: "Move the delivery date", parts: ["Before the draw","After the draw","After delivery"] },
+      ] },
+    ] },
+  ] },
+  { id: "v1.0", t: "Complete v1", d: "Everything the brief promises for the first full version.", steps: [
+    { t: "Keep playing", epics: [
+      { id: "C10", t: "Participant accounts", status: "planned", size: "L", d: "Regular players keep their games together, on every device. Needs C15.", stories: [
+        { t: "Move from a link to an account", parts: ["Email matches","Email doesn't match","No email in the game (S6)"] },
+        { t: "A profile that follows you", parts: ["First game","Second game","Edit in one game only"] },
+        { t: "Delete my account", parts: ["While organizing a game (P1)"] },
+      ] },
+      { id: "C11", t: "Dropouts", status: "planned", size: "XL", d: "The game survives someone leaving after the draw.", stories: [
+        { t: "Replace a dropout", parts: ["Works","Breaks an exclusion"] },
+        { t: "Ask who already bought a gift" },
+        { t: "Redraw everyone" },
+        { t: "Redraw part of the game", parts: ["Not enough people","Nothing changes on failure"] },
+        { t: "Tell people whose recipient changed" },
+        { t: "Clues after a change" },
+        { t: "Guardian or organizer leaves (S9, S10)" },
+      ] },
+    ] },
+    { t: "For everyone, everywhere", epics: [
+      { id: "C12", t: "English", status: "planned", size: "M", d: "The whole app and its emails in English too.", stories: [
+        { t: "Choose your language", parts: ["Default","Switch","Remembered"] },
+        { t: "Dates, money and plurals in English" },
+        { t: "Emails in the person's language" },
+      ] },
+      { id: "C13", t: "Install and reminders", status: "planned", size: "M", d: "The app on the home screen, and the last emails.", stories: [
+        { t: "Install the app", parts: ["iPhone","Android"] },
+        { t: "Offer it after something useful" },
+        { t: "Reminder before the delivery date (P4)" },
+        { t: "Limits on emails" },
+      ] },
+      { id: "C14", t: "Admin basics", status: "planned", size: "M", d: "The maintainer can look after the platform. Still to be specified.", stories: [
+        { t: "Look into a game to solve a problem", parts: ["Each look is recorded"] },
+        { t: "Remove a game" },
+        { t: "General information about use" },
+      ] },
+    ] },
+  ] },
+  { id: "Later", t: "Ideas after v1", d: "Not committed. Kept here so they aren't lost.", steps: [
+    { t: "Not committed", epics: [
+      { id: "idea-play", t: "More ways to play", status: "idea", d: "Extras for people who play every year.", stories: [
+        { t: "Thank your giver after delivery (U4)" },
+        { t: "Repeat a game without last year's pairs" },
+        { t: "Chat between giver and recipient" },
+      ] },
+      { id: "idea-reach", t: "More ways in", status: "idea", d: "Easier access, once real use shows the need.", stories: [
+        { t: "Phone push notifications (U3)" },
+        { t: "A link for a second device" },
+        { t: "Ask for a new link inside the app" },
+      ] },
+    ] },
+  ] },
+];
+/* ======================================= END ======================================= */
+
+const STATUS = { done: "Done", review: "In review", planning: "In progress", planned: "Planned", idea: "Idea" };
+const KIND = ["root", "version", "step", "epic", "story", "part"];
+const $ = (q) => document.querySelector(q);
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/* ---- tree ---- */
+const all = [], byId = new Map();
+function add(level, data, parent, id, status) {
+  const n = { ...data, level, parent, id, status, kids: [] };
+  all.push(n); byId.set(id, n); parent?.kids.push(n); return n;
+}
+const root = add(0, { t: "Amigo invisible", d: "Every version from the first documents to the complete v1, built from the bottom up." }, null, "all");
+for (const v of MAP) {
+  const vn = add(1, v, root, v.id);
+  v.steps.forEach((s, i) => {
+    const sn = add(2, s, vn, `${v.id}/${i + 1}`);
+    for (const e of s.epics) {
+      const en = add(3, e, sn, e.id, e.status);
+      e.stories.forEach((st, j) => {
+        const tn = add(4, st, en, `${e.id}/${j + 1}`, st.status || e.status);
+        (st.parts || []).forEach((p, k) => add(5, { t: p }, tn, `${tn.id}/${k + 1}`, tn.status));
+      });
+    }
+  });
+}
+const under = (n, level) => n.level === level ? [n] : n.kids.flatMap((k) => under(k, level));
+const count = (n) => { const c = {}; for (const s of under(n, 4)) c[s.status] = (c[s.status] || 0) + 1; return c; };
+const path = (n) => n ? [...path(n.parent), n] : [];
+const bar = (n) => { const c = count(n); return `<span class="bar" aria-hidden="true">${Object.keys(STATUS).filter((k) => c[k]).map((k) => `<i data-s="${k}" style="flex:${c[k]}"></i>`).join("")}</span>`; };
+const progress = (n) => { const c = count(n), total = under(n, 4).length - (n.level ? 0 : c.idea || 0); return c.idea === total ? plural(total, "idea", "ideas") : `${c.done || 0} of ${plural(total, "story", "stories")} done`; };
+const effort = (n) => n.tasks ? `${n.tasks} tasks` : n.size ? `Size ${n.size}` : "";
+
+/* ---- boxes ---- */
+const world = $("#world"), view = $("#view"), panel = $("#panel");
+for (const n of all) {
+  if (n.level === 1) { n.band = document.createElement("div"); n.band.className = "band"; world.prepend(n.band); }
+  const b = n.el = document.createElement("button");
+  b.className = `n ${KIND[n.level]}`; if (n.status) b.dataset.s = n.status;
+  b.innerHTML = n.level === 0 ? `<b>${esc(n.t)}</b><span class="m">${progress(n)}</span>`
+    : n.level === 1 ? `<span class="code">${esc(n.id)}</span><b>${esc(n.t)}</b>${bar(n)}<span class="m">${progress(n)}</span>`
+    : n.level === 3 ? `<b>${/^C\d/.test(n.id) ? n.id + " " : ""}${esc(n.t)}</b><span class="m"><span>${STATUS[n.status]}</span><span>${effort(n)}</span></span>`
+    : `<b>${esc(n.t)}</b>`;
+  b.title = n.level > 3 ? n.t : "";
+  if (n.status) b.setAttribute("aria-label", `${n.t}, ${STATUS[n.status]}`);
+  b.addEventListener("click", () => { if (!moved) select(n); });
+  b.addEventListener("focus", () => { view.scrollTo(0, 0); if (b.matches(":focus-visible")) reveal(n); });
+}
+/* DOM order is reading order, first version first */
+for (const n of all) world.append(n.el);
+
+/* ---- layout: fixed sizes, so positions are plain sums ---- */
+const SIZE = [[400, 76], [350, 116], [250, 62], [300, 72], [282, 40], [264, 34]];
+let depth = 3, sel = null, lit = null;
+const open = (n) => n.level < depth || path(sel).includes(n);
+function layout() {
+  for (const n of all) n.on = !n.parent || (n.parent.on && open(n.parent));
+  const lines = [], put = (n, x, y) => { [n.w, n.h] = SIZE[n.level]; n.x = x; n.y = y; };
+  put(root, 0, 0);
+  let y = SIZE[0][1] + 26;
+  for (const v of [...root.kids].reverse()) {
+    const top = y; y += 10;
+    if (!v.kids[0].on) { put(v, 0, y); y += SIZE[1][1]; }
+    else {
+      for (const s of [...v.kids].reverse()) {
+        const bus = y; y += 12; put(s, 420, y + 5);
+        let low = y + SIZE[2][1] + 5;
+        if (s.kids[0].on) s.kids.forEach((e, i) => {
+          put(e, 714 + i * 318, y);
+          let ey = y + e.h, kx = e.x + 9, last = 0;
+          for (const t of e.kids) if (t.on) {
+            ey += 7; put(t, e.x + 18, ey); last = ey + t.h / 2; lines.push(`M${kx} ${last}h9`); ey += t.h;
+            for (const p of t.kids) if (p.on) { ey += 4; put(p, t.x + 16, ey); ey += p.h; }
+          }
+          if (last) lines.push(`M${kx} ${y + e.h}V${last}`);
+          lines.push(`M${e.x + e.w / 2} ${bus}V${y}`);
+          low = Math.max(low, ey);
+        });
+        if (s.kids[0].on) { const l = s.kids.at(-1); lines.push(`M${s.x + s.w} ${s.y + s.h / 2}h22V${bus}H${l.x + l.w / 2}`); }
+        y = low + 12;
+      }
+      const c = v.kids.map((s) => s.y + s.h / 2), mid = (Math.min(...c) + Math.max(...c)) / 2;
+      put(v, 0, Math.max(top + 10, mid - SIZE[1][1] / 2));
+      y = Math.max(y - 12, v.y + v.h);
+      const vy = v.y + v.h / 2;
+      lines.push(`M${v.w} ${vy}h35M${v.w + 35} ${Math.min(vy, ...c)}V${Math.max(vy, ...c)}`, ...c.map((k) => `M${v.w + 35} ${k}h35`));
+    }
+    y += 10; v.top = top; v.bottom = y; y += 14;
+  }
+  const first = root.kids[0];
+  lines.push(`M0 ${root.h / 2}h-30V${first.y + first.h / 2}`, ...root.kids.map((v) => `M-30 ${v.y + v.h / 2}h30`));
+  const right = Math.max(...all.filter((n) => n.on).map((n) => n.x + n.w));
+  for (const n of all) {
+    n.el.hidden = !n.on;
+    n.el.classList.toggle("sel", n === sel);
+    n.el.classList.toggle("dim", !!lit && !!n.status && n.status !== lit);
+    if (n.on) Object.assign(n.el.style, { left: n.x + "px", top: n.y + "px", width: n.w + "px", height: n.h + "px" });
+    if (n.band) Object.assign(n.band.style, { left: "-14px", top: n.top + "px", width: right + 28 + "px", height: n.bottom - n.top + "px" });
+  }
+  $("#lines").setAttribute("d", lines.join(""));
+}
+function bounds(n) {
+  const list = []; (function walk(k) { if (k.on) { list.push(k); k.kids.forEach(walk); } })(n);
+  if (!n.parent) list.push({ x: -40, y: 0, w: 1, h: 1 });
+  const x = Math.min(...list.map((k) => k.x)), y = Math.min(...list.map((k) => k.y));
+  return { x, y, w: Math.max(...list.map((k) => k.x + k.w)) - x, h: Math.max(...list.map((k) => k.y + k.h)) - y };
+}
+
+/* ---- camera ---- */
+let cam = { x: 0, y: 0, k: 1 }, moved = false;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function move(x, y, k, smooth) {
+  cam = { x, y, k }; world.classList.toggle("go", !!smooth);
+  world.classList.toggle("far", k < 0.66);
+  world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+}
+function room() {
+  const r = view.getBoundingClientRect(), side = innerWidth > 760, p = panel.hidden ? null : panel.getBoundingClientRect();
+  return { w: r.width - (p && side ? p.width : 0), h: r.height - (p && !side ? p.height : side && !p ? 28 : 0) };
+}
+function show(n, smooth = true, whole = false) {
+  /* All stories at once are unreadable: fill the width, starting at the version being built. */
+  const long = n === root && depth > 3 && !whole;
+  const b = bounds(n), r = room(), pad = r.w < 600 ? 16 : 36;
+  let k = Math.min((r.w - pad * 2) / b.w, (r.h - pad * 2) / b.h, 1.35);
+  /* A tall list stays readable: start at its top and let the person scroll. */
+  if (long) k = Math.max((r.w - pad * 2) / b.w, 0.4);
+  if (n.level > 1 && !whole) k = Math.max(k, Math.min(0.8, (r.w - pad * 2) / b.w));
+  k = Math.max(k, 0.05);
+  const now = root.kids.find((v) => count(v).done !== under(v, 4).length);
+  if (long) return move(pad - b.x * k, pad - now.top * k, k, smooth);
+  const tall = b.h * k > r.h - pad;
+  move((r.w - b.w * k) / 2 - b.x * k, tall ? pad - b.y * k : (r.h - b.h * k) / 2 - b.y * k, k, smooth);
+}
+function reveal(n) {
+  const r = room(), x = cam.x + n.x * cam.k, y = cam.y + n.y * cam.k, w = n.w * cam.k, h = n.h * cam.k;
+  if (x < 0 || y < 0 || x + w > r.w || y + h > r.h) move(r.w / 2 - (n.x + n.w / 2) * cam.k, r.h / 2 - (n.y + n.h / 2) * cam.k, cam.k, true);
+}
+function zoom(f, px = room().w / 2, py = room().h / 2, smooth) {
+  const k = clamp(cam.k * f, 0.05, 2.5), g = k / cam.k;
+  move(px - (px - cam.x) * g, py - (py - cam.y) * g, k, smooth);
+}
+view.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = view.getBoundingClientRect(), u = e.deltaMode ? 16 : 1;
+  if (e.ctrlKey || e.metaKey) zoom(Math.exp(-clamp(e.deltaY * u, -50, 50) * 0.01), e.clientX - r.left, e.clientY - r.top);
+  else move(cam.x - e.deltaX * u, cam.y - e.deltaY * u, cam.k);
+}, { passive: false });
+const touch = new Map();
+view.addEventListener("pointerdown", (e) => { if (e.button) return; if (!touch.size) moved = false; touch.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); });
+addEventListener("pointermove", (e) => {
+  const p = touch.get(e.pointerId); if (!p) return;
+  if (!moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < 5) return;
+  moved = true; view.classList.add("drag");
+  const other = [...touch.entries()].find(([id]) => id !== e.pointerId)?.[1];
+  if (other) {
+    const r = view.getBoundingClientRect(), d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) || 1, q = { x: e.clientX, y: e.clientY };
+    zoom(d(q, other) / d(p, other), (q.x + other.x) / 2 - r.left, (q.y + other.y) / 2 - r.top);
+  } else move(cam.x + e.clientX - p.x, cam.y + e.clientY - p.y, cam.k);
+  p.x = e.clientX; p.y = e.clientY;
+});
+const lift = (e) => { touch.delete(e.pointerId); if (!touch.size) { view.classList.remove("drag"); setTimeout(() => { moved = false; }); } };
+addEventListener("pointerup", lift); addEventListener("pointercancel", lift);
+
+/* ---- choosing ---- */
+function select(n, smooth = true) {
+  sel = n === root ? null : n; panel.hidden = !sel;
+  layout(); if (sel) fill(sel);
+  show(!sel ? root : sel.level === 5 ? sel.parent : sel, smooth);
+  history.replaceState(null, "", sel ? "#" + encodeURIComponent(sel.id) : location.pathname + location.search);
+}
+const up = () => { if (!sel) return; const p = sel.parent; select(p); (p === root ? root : p).el.focus({ preventScroll: true }); };
+function fill(n) {
+  const kids = n.kids, names = { 1: "Sub-levels", 2: "Epics", 3: "Stories", 4: /^C[1-4]\//.test(n.id) ? "Scenarios, each with a test" : "What it covers" };
+  const facts = [n.level < 3 && progress(n), n.tasks && `${n.tasks} tasks`, n.size && `Size ${n.size} (a rough guess)`,
+    n.pr && `Pull request ${n.pr.map((p) => `<a href="${REPO}${p}" target="_blank" rel="noopener">${p}</a>`).join(", ")}`].filter(Boolean);
+  panel.innerHTML = `<div class="ctl"><button id="up">↑ Up one level</button><button id="close">Close</button></div>
+    <nav aria-label="Where you are">${path(n).slice(0, -1).map((p) => `<button data-id="${esc(p.id)}">${esc(p.level === 1 ? p.id : p.t)}</button><span>/</span>`).join("")}</nav>
+    <h2>${n.level === 1 || /^C\d+$/.test(n.id) ? esc(n.id) + " " : ""}${esc(n.t)}</h2>
+    ${n.status ? `<p class="tag" data-s="${n.status}"><span class="dot"></span>${STATUS[n.status]}</p>` : `<p>${bar(n)}</p>`}
+    ${n.d ? `<p>${esc(n.d)}</p>` : ""}${facts.length ? `<p class="facts">${facts.join("<br>")}</p>` : ""}
+    ${kids.length ? `<h3>${names[n.level]}</h3><ul>${kids.map((k) => `<li><button data-id="${esc(k.id)}">${k.status ? `<span class="dot" data-s="${k.status}"></span>` : ""}<span>${/^C\d+$/.test(k.id) ? k.id + " " : ""}${esc(k.t)}</span><span>${k.kids.length || ""}</span></button></li>`).join("")}</ul>` : ""}`;
+  panel.scrollTop = 0;
+}
+panel.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "up") up(); else if (b.id === "close") select(root); else select(byId.get(b.dataset.id));
+});
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") up(); else if (e.key === "+" || e.key === "=") zoom(1.25, undefined, undefined, true); else if (e.key === "-") zoom(0.8, undefined, undefined, true); else if (e.key === "0") show(sel || root, true, true);
+});
+
+/* ---- top bar ---- */
+const totals = count(root);
+$("#sum").textContent = `${progress(root)}, updated ${UPDATED}`;
+$("#legend").innerHTML = Object.entries(STATUS).map(([k, t]) => `<button data-s="${k}" aria-pressed="false"><span class="dot"></span>${t} ${totals[k] || 0}</button>`).join("");
+$("#legend").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; lit = lit === b.dataset.s ? null : b.dataset.s; for (const x of $("#legend").children) x.setAttribute("aria-pressed", x.dataset.s === lit); layout(); });
+$("#depth").innerHTML = [[1, "Versions"], [3, "Epics"], [4, "Stories"], [5, "Details"]].map(([d, t]) => `<button data-d="${d}" aria-pressed="${d === depth}">${t}</button>`).join("");
+$("#depth").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; depth = +b.dataset.d; for (const x of $("#depth").children) x.setAttribute("aria-pressed", x === b); select(root); });
+$("#in").onclick = () => zoom(1.25, undefined, undefined, true); $("#out").onclick = () => zoom(0.8, undefined, undefined, true); $("#fit").onclick = () => show(sel || root, true, true);
+const fromHash = () => byId.get(decodeURIComponent(location.hash.slice(1))) || root;
+addEventListener("hashchange", () => select(fromHash()));
+addEventListener("resize", () => show(sel || root, false));
+select(fromHash(), false);
+</script>
+</body>
+</html>
