@@ -216,6 +216,7 @@ const STATES = [
     ["p", "Sorteado, sin ver", { screen: "play", d: juan() }],
     ["p-busy", "Abriendo (cargando)", { screen: "play", d: juan(), busy: "reveal" }],
     ["p-open", "Ve a quién le regala", { screen: "play", d: juan(), open: true }],
+    ["p-own", "Con la lista de Ana", { screen: "play", d: juan({ own: true }) }],
     ["p-seen", "Ya se vio con otro link", { screen: "play", d: juan({ seen: 1 }) }],
     ["p-seen-two", "Ya se vio con 2 links", { screen: "play", d: juan({ seen: 2 }) }],
     ["p-seen-open", "Ya se vio, y lo ve", { screen: "play", d: juan({ seen: 1 }), open: true }],
@@ -264,7 +265,7 @@ const reveal = () => `<section class="reveal" aria-label="A quién le regalás">
 const V = {
   game: () => { const { drawn, own, plays, joined, people } = S.d, n = players().length;
     return `${header(GAME, { back: "none", right: `<button class="link" ${go("edit")}>Editar</button>` })}<main>${notes()}
-    ${drawn ? `<div class="next"><b>El sorteo ya está hecho.</b>${own ? `<p>Sorteaste con tu lista, sin tener en cuenta lo que eligió cada persona. Contáselo a todos.</p>` : `<p>Cada persona lo ve cuando abre su link.</p>`}</div>
+    ${drawn ? `<div class="next"><b>El sorteo ya está hecho.</b>${own ? `<p>Sorteaste con tu lista, sin tener en cuenta lo que eligió cada persona. Cada persona lo ve en su página.</p>` : `<p>Cada persona lo ve cuando abre su link.</p>`}</div>
       ${plays ? reveal() : ""}<button class="btn ghost" ${go("tell")}>Avisarles a todos</button>${handed(news())}` : ""}${facts()}
     <div class="facts"><h2 class="big">${persons(n)}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}<p class="muted">${joined.length >= people.length ? "Ya entraron todas las personas." : `Ya entró 1 de ${people.length} personas.`}</p></div>
     <ul class="people">${row("Ana", plays ? "Organizás y jugás" : "Organizás, no jugás")}${people.map((p) => row(p, joined.includes(p) ? "Ya entró" : "Todavía no entró",
@@ -293,7 +294,7 @@ const V = {
     <p>Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.</p><p class="muted">Si alguien cambió lo que eligió, probá antes el sorteo común.</p>
     <h2 class="big">A quiénes separar</h2>${S.d.pairs.length ? `<ul class="pairs">${S.d.pairs.map((p) => `<li><span>${esc(list(p))}</span></li>`).join("")}</ul>` : `<p>Tu lista está vacía: a cualquiera le puede tocar cualquiera.</p>`}
     <button class="btn ghost" ${go("change")}>Cambiar la lista</button>
-    <p class="note">La app no le avisa a nadie que decidiste vos. Contáselo a todos.</p>${LAST}
+    <p class="note">Cada persona va a ver en su página que sorteaste con tu lista. Contales vos por qué.</p>${LAST}
     <div class="push"></div><button class="btn" ${go("doOwn")} ${busy("own", "Sorteando…", "Sortear con mi lista")}</button></main>`,
 
   sep: () => { const all = players(), select = (id, label) => `<div class="field"><label for="${id}">${label}</label><select id="${id}"><option value="">Elegí a alguien</option>${all.map((n) => `<option value="${esc(n)}">${esc(you(n))}</option>`).join("")}</select></div>`;
@@ -308,7 +309,7 @@ const V = {
     ${S.notice ? "" : `<p class="muted">El sorteo ya se hizo, así que no se puede cambiar quién juega.</p>`}<div class="push"></div><button class="btn" ${go("game")}>Guardar</button></main>`,
 
   play: () => `${header(GAME)}<main>${notes()}
-    <div class="next">${S.d.drawn ? `<b>El sorteo ya está hecho.</b>` : `<b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p>`}</div>${S.d.drawn ? reveal() : ""}${facts()}
+    <div class="next">${S.d.drawn ? `<b>El sorteo ya está hecho.</b>${S.d.own ? `<p>Ana sorteó con su propia lista, sin tener en cuenta lo que eligió cada persona.</p>` : ""}` : `<b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p>`}</div>${S.d.drawn ? reveal() : ""}${facts()}
     <div><p class="muted">Si querés, contá algo de vos: ayuda a quien te toque.</p><div class="ways" style="border-top:0">${way("none", "Tu perfil")}${S.d.drawn ? "" : way("excl", "Con quién no querés que te toque")}</div></div>
     <h2 class="big">${persons(players().length)}</h2><ul class="people">${row("Ana", "Organiza")}${S.d.people.map((n) => row(n, "")).join("")}</ul></main>`,
 

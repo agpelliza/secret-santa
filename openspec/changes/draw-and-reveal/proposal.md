@@ -19,7 +19,7 @@ can be drawn yet. The draw is what the app is for, and the last of the five chan
   done (decided 2026-12-23, after the spec review showed that names given each time tell who chose whom at no cost).
 - **Or the organizer decides alone** (decided 2026-12-23): they draw with their own list, "A
   quiénes separar", and what each person chose doesn't count. It is offered only once the ordinary draw was tried and
-  couldn't be done. Telling the others is up to the organizer, and the ready message says it.
+  couldn't be done. Each player's page says that the organizer's list was used (decided 2026-12-23), and so does the ready message. Explaining why is up to the organizer.
 - **BREAKING: C4's promise to players changes.** Its page said that nobody sees what they choose.
   Nobody is shown it, but now the page also says that the organizer finds out if the draw can't be done, is told once who is left
   with nobody, may work something out from that, and may draw without counting what each person chose.
@@ -67,7 +67,9 @@ Not in this change:
 - **Accepted risk:** the more people are kept apart, the fewer results are left, and whoever knows of them can work out more than their own. In a game of
   3, who one person gives to settles the rest, and the page that asks says so. With 4, someone who marks two others knows all of it.
 - **Accepted risk:** when the organizer decides alone, someone can be drawn with a person they
-  didn't want. An organizer who means to can make the ordinary draw impossible first. The app reminds the organizer to tell everyone, but doesn't tell them itself.
+  didn't want. An organizer who means to can make the ordinary draw impossible first. With enough pairs in the list only one result is possible (2 pairs
+  are enough with 4 people), and then the organizer knows who gives to whom, though the app never shows it. It doesn't prevent this, but every player's page says that the
+  organizer's list was used.
 - **Accepted risk:** the organizer has everyone's links, so they can open one in a private window and
   see who that person gives to. The app can't prevent it, but it leaves a sign: the person's link
   says it was used, their page stops working or, after a new link, the page says with how many earlier links it was seen. Someone who never

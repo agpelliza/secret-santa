@@ -11,7 +11,7 @@
 
 - [ ] 2.1 Write failing tests for the remaining scenarios of draw/run-the-draw and for games/the-game-s-page#ready-to-draw; implement the page that asks and its action; verify they pass
 - [ ] 2.2 Move handing a message over out of the people's list, with C3's tests passing unchanged; write failing tests for the remaining scenarios of draw/say-when-the-draw-can-t-be-done; implement; verify they pass, and that #nothing-says-who-chose fails when the answer is made to depend on it
-- [ ] 2.3 Write failing tests for the remaining scenarios of draw/draw-with-the-organizer-s-own-list and exclusions/suggest-who-to-separate#opened-to-decide-alone; implement; verify they pass
+- [ ] 2.3 Write failing tests for the remaining scenarios of draw/draw-with-the-organizer-s-own-list and exclusions/suggest-who-to-separate#opened-to-decide-alone; implement, with the line on the participant's page; verify they pass, and that #the-list-stays-with-those-it-names fails when the page is made to send the list
 - [ ] 2.4 Change the test for exclusions/choose-who-not-to-be-drawn-with#what-the-page-explains; see it fail; add the sentence; verify it passes
 
 ## 3. The reveal

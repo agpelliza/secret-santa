@@ -44,7 +44,7 @@ A participant's page SHALL show the game's name as its main heading, its deliver
 budget if it has one, how many people play, and everyone in it, in the same order as the
 organizer sees them, with "(vos)" beside their own name and "Organiza" beside the
 organizer's, or "Organiza, no juega" if they don't play. Until the game is drawn, it SHALL say that the draw is still
-to come and who runs it; from then on, that it is done, and let the person see who they give to (see the draw spec). It SHALL NOT say who has joined or whose link was sent, and SHALL
+to come and who runs it; from then on, that it is done, whether the organizer drew with their own list, and let the person see who they give to (see the draw spec). It SHALL NOT say who has joined or whose link was sent, and SHALL
 offer no way to change the game. It SHALL lead to each player's profile and to the person's
 own, "Tu perfil" (see the profiles spec), as something optional, and, until the game is drawn, to "Con quién no querés
 que te toque" (see the exclusions spec). It SHALL show the game as it is each time the page is

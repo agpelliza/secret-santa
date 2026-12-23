@@ -179,18 +179,19 @@ address SHALL open the page that asks, and a request to draw with the list SHALL
 
 The page SHALL say that only the list counts, show the pairs or say that there are none, lead to changing them
 and back, and suggest trying the ordinary draw first if someone changed what they chose. It SHALL say
-that the app doesn't tell the others and that the organizer should, and that the draw can't be run again. The app SHALL NOT say
+that each person will see on their page that the organizer's list was used, that the organizer should tell them why, and that the draw can't be run again. The app SHALL NOT say
 there whether the ordinary draw can be done by then. If the list itself makes the draw impossible,
 the app SHALL draw nothing and name people by the same rule, going only by the list. Everything else
 SHALL be as in any draw.
 
-Afterwards the game's page SHALL remind the organizer that they drew with their list, and the message for
-the group SHALL say it. The app SHALL NOT tell the participants: their pages SHALL be the same as after
-any draw.
+Afterwards the game's page SHALL say to the organizer that they drew with their list, and the message for
+the group SHALL say it. Each participant's page SHALL say it too, before and after they see who they give to, each time it is opened, also to
+someone who joins later or uses a new link. It SHALL NOT show or send the list, nor who was named when the draw couldn't be done. After any other draw
+it SHALL say nothing about it.
 
 #### Scenario: Decide alone
 - **WHEN** Ana, Juan and Vale play, Juan marked Vale, the draw couldn't be done, and Ana opens "Sortear con mi lista" with no pairs in it
-- **THEN** the page says "Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.", "Tu lista está vacía: a cualquiera le puede tocar cualquiera.", "Si alguien cambió lo que eligió, probá antes el sorteo común." and "La app no le avisa a nadie que decidiste vos. Contáselo a todos.", and tapping "Sortear con mi lista" draws the game
+- **THEN** the page says "Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.", "Tu lista está vacía: a cualquiera le puede tocar cualquiera.", "Si alguien cambió lo que eligió, probá antes el sorteo común." and "Cada persona va a ver en su página que sorteaste con tu lista. Contales vos por qué.", and tapping "Sortear con mi lista" draws the game
 
 #### Scenario: Only the list counts
 - **WHEN** Ana, Juan, Vale and Pedro play, all three others marked Pedro, Ana suggested Juan and Vale, both removed it, and she draws with her list, many times over
@@ -212,9 +213,17 @@ any draw.
 - **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista"
 - **THEN** the page says "Con tu lista no se puede sortear." and "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale.", and nothing is drawn
 
-#### Scenario: Reminded to tell the others
-- **WHEN** Ana drew with her list, and she and Juan each open their page
-- **THEN** hers says "Sorteaste con tu lista, sin tener en cuenta lo que eligió cada persona. Contáselo a todos.", and nothing on Juan's, nor in what the server sent for it, says it
+#### Scenario: Everyone is told
+- **WHEN** Ana drew with her list, with Vale and Pedro in it, and she and Juan each open their page, and Pedro joins afterwards and opens his
+- **THEN** hers says "Sorteaste con tu lista, sin tener en cuenta lo que eligió cada persona. Cada persona lo ve en su página.", and Juan's and Pedro's say "Ana sorteó con su propia lista, sin tener en cuenta lo que eligió cada persona.", before and after they tap "Ver a quién le regalás"
+
+#### Scenario: The list stays with those it names
+- **WHEN** Ana drew with her list, with Vale and Pedro in it, and Juan opens his page
+- **THEN** nothing on it, nor in what the server sent for it, says that Vale and Pedro were in the list
+
+#### Scenario: Nothing to tell after an ordinary draw
+- **WHEN** the draw couldn't be done, Juan unmarked Vale, Ana drew with "Probar de nuevo", and Juan opens his page
+- **THEN** nothing on it, nor in what the server sent for it, says that the draw couldn't be done before or that Ana has a list
 
 ### Requirement: Reveal who you give to
 Once the game is drawn, everyone who plays SHALL be able to see who they give to: a participant on their

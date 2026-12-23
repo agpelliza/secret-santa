@@ -50,7 +50,9 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/draw-with-the-organizer-s-own-list#before-an-ordinary-draw-was-tried | Falta que entren 2 |
 | draw/draw-with-the-organizer-s-own-list#come-back-another-day | Al volver otro día |
 | draw/draw-with-the-organizer-s-own-list#the-list-can-t-be-done-either | Tampoco se puede con la lista |
-| draw/draw-with-the-organizer-s-own-list#reminded-to-tell-the-others | Con su propia lista; for Juan, Sorteado, sin ver |
+| draw/draw-with-the-organizer-s-own-list#everyone-is-told | Con su propia lista; for Juan, Con la lista de Ana |
+| draw/draw-with-the-organizer-s-own-list#the-list-stays-with-those-it-names | Con la lista de Ana |
+| draw/draw-with-the-organizer-s-own-list#nothing-to-tell-after-an-ordinary-draw | Sorteado, sin ver |
 | draw/reveal-who-you-give-to#reveal-it | Sorteado, sin ver, "Ver a quién le regalás", then Ve a quién le regala |
 | draw/reveal-who-you-give-to#the-organizer-reveals-theirs | El juego, ya sorteado: Ve a quién le regala |
 | draw/reveal-who-you-give-to#open-their-profile | Ve a quién le regala, "Ver su perfil"; then C4's page |
@@ -156,7 +158,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 
 - **States:** empty (too few people, an empty list), loading (drawing, revealing), error (it can't be done, with each
   person's choices or with the list; a failure on each page) and success.
-- **Sizes:** all 47 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
+- **Sizes:** all 48 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
   button and field is at least 44 × 44 px.
 - **Keyboard:** everything is a link, a button or a native field.
 - **Focus:** a new page puts it on its heading. Revealing moves it to the name, and hiding back to the button.

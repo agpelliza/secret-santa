@@ -114,7 +114,7 @@ game of 3, there is no such person, and the organizer would have nobody to ask.
 - `reveal` uses C4's internal check of who the asker is. It is `volatile` and runs only from an action, never
   while a page loads.
 - `participant_game` also returns whether the game is drawn and with how many earlier links it was seen: the rows in
-  `seen` with another link. It doesn't return whether it was drawn with the own list, so that can't reach a participant's page.
+  `seen` with another link. It returns whether the draw was made with the own list too, but not the list, nor whether a try failed before.
 - `findGame` reads the new columns. Names stored are of no use to anyone else, and `participant_game` doesn't return them.
 - Internal functions live in `secret`, which `app` can't use. Execute is revoked from `public` on all.
 
@@ -186,7 +186,7 @@ Run the built app against local Supabase and check by hand, at phone size, with 
 - make a new link for Juan: his page says it was seen, and the old phone stops working;
 - in a game of 3 with two people kept apart, see who is named, send the message, unmark, and draw;
 - make a draw impossible as Ana, with an invented person kept apart from everyone: the names don't change with what Juan marks;
-- in another, decide alone, with a pair in the list; see what Ana is reminded of and that Juan's page says nothing;
+- in another, decide alone, with a pair in the list; see that both Ana's and Juan's pages say it, and that Juan's doesn't show the pair;
 - try each closed change from a page that was open before the draw;
 - each form once with `npm run dev` too, since C3 had a fault only there.
 
@@ -203,8 +203,10 @@ its own piece of work, after this.
 - **Few results can be worked out,** in small games or with many people kept apart: → the page that asks says it for 3 people.
 - **An honest organizer isn't told who is left out after people review:** → they can send the message to the whole group again, or decide
   alone. Trying again is free, and draws as soon as it can.
-- **An organizer can force their own list,** by making the ordinary draw impossible first: → the message for the group says that they
-  decided, but they can choose not to send it. It is their game, and they can already invent people in it.
+- **An organizer can force their own list,** by making the ordinary draw impossible first: → every player's page says that their
+  list was used. It is their game, and they can already invent people in it.
+- **A list can leave a single result,** so the organizer knows every pair: → accepted, and players are told that the list was used.
+  *Alternative:* refuse a list that leaves too few results. An honest list in a small game does that too, and with 3 people any draw does.
 - **A draw by mistake can't be undone:** → the page says so before, in bold, and the tap is on a second page.
 - **Someone leaves after the draw:** → C11. Until then their giver has no one, and the organizer can only make a new game.
 - **The organizer opens someone's link to see who they give to:** → it leaves a sign: the
