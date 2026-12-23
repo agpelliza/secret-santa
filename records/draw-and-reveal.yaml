@@ -3,7 +3,8 @@ evidence:
     result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
   - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
     result: "46 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
-learning: []
+learning:
+  - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
 findings:
   - reviewer: spec
     category: security
