@@ -9,7 +9,7 @@
 ## 2. How long to keep a game
 
 - [ ] 2.1 Write failing unit and end-to-end tests for games/create-a-game#how-long-to-keep-it and #a-time-that-isn-t-offered; implement the field, with the budget read in a function of its own; verify they pass
-- [ ] 2.2 Write failing tests for games/edit-the-game-s-details#keep-it-for-less-time, #a-time-that-already-passed, #a-time-that-ends-tomorrow and #edit-on-the-last-day; implement; verify they pass
+- [ ] 2.2 Write failing tests for games/edit-the-game-s-details#keep-it-for-less-time, #a-time-that-already-passed, #a-time-that-ends-tomorrow (a database test, with a fixed today) and #edit-on-the-last-day; implement; verify they pass
 - [ ] 2.3 Write failing tests for data-retention/show-when-a-game-will-be-deleted; implement on the three pages; verify they pass
 
 ## 3. Deleting by hand

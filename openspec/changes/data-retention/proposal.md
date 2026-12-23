@@ -14,8 +14,8 @@ them forever: a game can't be deleted, and neither can an account. The app shoul
   lost. It is gone at once and can't be undone (decided 2026-12-23).
 - **Links to a deleted game stop working,** and show the page of any link that doesn't work. That page now gives a
   deleted game as one more possible reason (decided 2026-12-23). Nothing is kept to tell them apart.
-- **An account with no games that nobody has used for a year is deleted,** with its email (decided 2026-12-23). My account says so. Opening a participant's
-  page doesn't count as using an account: it works with the link alone, and goes on working.
+- **An account with no games that nobody has used for a year is deleted,** with its email (decided 2026-12-23). My account says so. Opening a personal link
+  counts as using it; opening a participant's page by its own address doesn't, and that page goes on working without the account.
 - **A cleanup runs every day.** It deletes the games and accounts whose time has come, and also the old sign-in data that until now
   was only deleted when somebody asked for a code.
 

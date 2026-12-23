@@ -72,3 +72,19 @@ findings:
     evidence: "Tasks 1.4 and 1.5"
     fix: "Task 4.4 adds end-to-end tests for them"
     status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/specs/games/spec.md:134"
+    summary: "\"A time that ends tomorrow\" could not be tested on about 12 days a year, the first on 29 December 2026"
+    evidence: "No delivery date plus a month gives, for example, 31 December; the reviewer listed the days"
+    fix: "The design tests it with a fixed today, which editGame already takes"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/specs/data-retention/spec.md:114"
+    summary: "The spec didn't say whether opening a participant's page through its link counts as using the account. With today's code it does"
+    evidence: "The page of a link looks at the account before it opens the participant's page"
+    fix: "Opening any personal link counts; opening the participant's page by its own address doesn't. The scenario says which"
+    status: fixed

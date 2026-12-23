@@ -112,8 +112,8 @@ choices, the suggestions, nor who gives to whom and who had looked. It SHALL kee
 ### Requirement: Delete unused accounts
 The daily cleanup SHALL delete every account that has no games and has gone more than a year without being used, with
 its email, its signed-in devices and its user in the sign-in service. An account is used when somebody signs in to it or, on
-a device signed in to it, opens My games, My account, the pages of a game it organizes or the page where a link asks who they are. A participant's page SHALL NOT count: it
-works with the link alone, and losing the account takes nothing from it. An account with a game, or with a sign-in code sent in the last 24 hours, SHALL be kept. "Mi cuenta" SHALL say when an account is deleted. Whoever signs in
+a device signed in to it, opens My games, My account, the pages of a game it organizes or anybody's personal link. Opening a participant's page by its own address, without the link, SHALL NOT count: that page
+works without the account, and losing the account takes nothing from it. An account with a game, or with a sign-in code sent in the last 24 hours, SHALL be kept. "Mi cuenta" SHALL say when an account is deleted. Whoever signs in
 later with the same email SHALL get a new account, as the first time.
 
 #### Scenario: A year without use
@@ -125,7 +125,7 @@ later with the same email SHALL get a new account, as the first time.
 - **THEN** the account is still there
 
 #### Scenario: Only a participant's page
-- **WHEN** an account has no games, was last used 367 days ago on a device that also holds Juan's link, that device opened Juan's page yesterday, and the cleanup runs
+- **WHEN** an account has no games, was last used 367 days ago on a device that also holds Juan's link, that device opened Juan's page yesterday by its own address, and the cleanup runs
 - **THEN** the account is deleted, and Juan's page still opens there
 
 #### Scenario: A code on its way

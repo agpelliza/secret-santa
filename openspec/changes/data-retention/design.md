@@ -107,12 +107,14 @@ gain some hours. The pages say a date, and the spec says that the first cleanup 
 - `keep` is a native list with 5 options. The server accepts only those 5 numbers.
 - When `keep` changes, `editGame` asks the database for the new date under the game's lock and refuses it if it is tomorrow or earlier: the cleanup runs before
   dawn, so a game due tomorrow would go that same night. Changing the delivery date can't cause it, since a new one is today or later and the shortest time is a month.
+  "Today" is the one `editGame` already takes as a parameter.
 - `readGameForm` was already over the complexity limit. Reading the budget moves to a function of its own, so that the new field doesn't make it worse.
 
 ### When an account was last used
 
 `accounts.last_used_on` is a date, with no time. `start_session` and `session_account` move it on, at most once a day. Sessions can't tell it: signing out
-deletes them. Existing accounts start on the day of the migration. Participants' pages don't look at the account, so they don't move it; making them do so would
+deletes them. Existing accounts start on the day of the migration. The page of a link looks at the account before anything else, so opening any link moves it, also
+one that this device already holds. Participants' own pages don't look at the account, so opening one by its address doesn't; making them do so would
 tie a person's account to the game they play in, which the app doesn't record.
 
 ### Text
@@ -127,6 +129,8 @@ that a game existed. The facts of a game are one component, so the organizer's a
 - **"Nothing remains"** looks for the ids in every column of every table in `app` and `secret`, listed from the database's own catalogue, so a table added later is
   covered too. It first finds them there before the deletion.
 - **The address** is tested by calling it on the running app, and its handler with no secret and with a short one.
+- **A time that ends tomorrow** is tested on `editGame` in a database test, with a fixed today and fixed delivery dates. Relative to the real today it can't be set up on some 12
+  days a year: no delivery date plus a month gives, for example, 31 December.
 - **Two things at once** are tested with a pause that widens the moment, in both orders: a reveal and a deletion, and a visit and the deletion of its account.
 - **Days pass by moving the stored dates,** not the clock, and dates in scenarios are relative to today where a form or the cleanup compares them with it. Test games with fixed delivery dates move to dates relative to today, so a cleanup in a test never finds
   them due.
@@ -158,7 +162,7 @@ The main screens are compared with the prototype at phone and desktop sizes.
 - **Someone else on the organizer's device deletes a game:** → accepted. A signed-in device can already do everything the organizer can.
 - **Someone asks for a code at the very moment their unused account is deleted:** → the code may be refused, and the next one makes a new account. Once a code is out, the
   account is kept.
-- **A participant who is signed in, and only opens their link, loses the account after a year:** → they lose only that they were signed in. When accounts keep games people
+- **A participant who is signed in, and for a year only opens their page by its address, loses the account:** → they lose only that they were signed in. When accounts keep games people
   play in (C10), those games have to count.
 - **Backups, once there are any, keep a deleted game for up to 7 days,** and restoring one brings it back: → the backups' own change has to delete again after a restore. Noted in the
   technical design.
