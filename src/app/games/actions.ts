@@ -41,7 +41,9 @@ export async function edit(_previous: GameFormState, form: FormData): Promise<Ga
   return changeAs<GameFormState>("editing", { typed, errors: {}, notice: "failed" }, async (accountId) => {
     const result = await editGame(accountId, id, typed, todayInBuenosAires());
     if (!result) notFound();
-    return result.ok ? goTo(`/games/${id}`) : { typed, errors: result.errors, notice: null };
+    if (result.ok) return goTo(`/games/${id}`);
+    // Once the game is drawn, the form stops asking who plays.
+    return { typed: result.errors.plays ? { ...typed, plays: null } : typed, errors: result.errors, notice: null };
   });
 }
 
@@ -53,6 +55,7 @@ export async function add(_previous: AddState, form: FormData): Promise<AddState
   return changeAs<AddState>("adding people", { list, error: null, failed: true }, async (accountId) => {
     const result = await addPeople(accountId, id, list);
     if (!result) notFound();
+    if (result === "drawn") return goTo(`/games/${id}?closed`);
     if (!result.ok) {
       // The game may have changed since the page opened, and its preview must agree with this.
       revalidatePath("/games", "layout");
@@ -62,15 +65,15 @@ export async function add(_previous: AddState, form: FormData): Promise<AddState
   });
 }
 
-/** removed: the name of who was removed, or null if they were already gone. */
-export type RemoveAnswer = { removed: string | null } | { failed: true };
+/** removed: the name of who was removed, or null if they were already gone. closed: the game was drawn first. */
+export type RemoveAnswer = { removed: string | null } | { closed: true } | { failed: true };
 
 export async function remove(form: FormData): Promise<RemoveAnswer> {
   return changeAs<RemoveAnswer>("removing a person", { failed: true }, async (accountId) => {
     const result = await removePerson(accountId, textIn(form, "game"), textIn(form, "person"));
     if (!result) notFound();
     revalidatePath("/games", "layout");
-    return { removed: result.name };
+    return result === "drawn" ? { closed: true } : { removed: result.name };
   });
 }
 
@@ -99,7 +102,7 @@ export async function newLink(form: FormData): Promise<NewLinkAnswer> {
 }
 
 /** one, other and undo are ids, as they were sent. */
-export type SuggestionsState = { one: string; other: string; undo: string; result: Awaited<ReturnType<typeof suggest>> | "taken" | "missing" | "same" | "failed" };
+export type SuggestionsState = { one: string; other: string; undo: string; result: "added" | "already" | "gone" | "taken" | null | "missing" | "same" | "failed" };
 
 /** Suggests separating two people or, from a listed pair's own form, takes a suggestion back. */
 export async function changeSuggestions(_previous: SuggestionsState, form: FormData): Promise<SuggestionsState> {
@@ -110,6 +113,7 @@ export async function changeSuggestions(_previous: SuggestionsState, form: FormD
     if (!sent.undo && sent.one === sent.other) return { ...sent, result: "same" };
     const result = await (sent.undo ? takeBack(accountId, id, sent.undo) : suggest(accountId, id, sent.one, sent.other));
     if (!result) notFound();
+    if (result === "drawn") return goTo(`/games/${id}?closed`);
     revalidatePath("/games", "layout");
     return { ...sent, result };
   });

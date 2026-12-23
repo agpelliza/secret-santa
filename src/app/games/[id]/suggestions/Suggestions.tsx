@@ -12,10 +12,10 @@ import { listOf } from "@/domain/names";
 import type { Suggestion } from "@/server/exclusions";
 import { changeSuggestions, type SuggestionsState } from "../../actions";
 
-type Props = { game: string; players: { id: string; name: string }[]; suggestions: Suggestion[] };
+type Props = { game: string; /** What the pairs are for. */ help: string; players: { id: string; name: string }[]; suggestions: Suggestion[] };
 
 /** Suggests a pair, and lists those already suggested, each with a way to take it back. With fewer than two players there is nothing to choose. */
-export function Suggestions({ game, players, suggestions }: Props) {
+export function Suggestions({ game, help, players, suggestions }: Props) {
   const t = useTranslations("suggestions");
   const { state, pending, sent, form: sending } = useFormAction<SuggestionsState>(
     changeSuggestions,
@@ -66,7 +66,7 @@ export function Suggestions({ game, players, suggestions }: Props) {
     <>
       {refused}
       {news ? <Notice tone="ok">{news}</Notice> : null}
-      <p>{t("help")}</p>
+      <p>{help}</p>
       <form className="form" ref={form} {...sending}>
         <input type="hidden" name="game" value={game} />
         {select("one")}

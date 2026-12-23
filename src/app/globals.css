@@ -143,6 +143,13 @@ fieldset .err { margin-top: 6px; }
 
 .choice { display: grid; gap: 4px; }
 
+/* Who one gives to */
+.reveal { display: grid; gap: 12px; border-radius: 18px; padding: 18px; background: var(--accent-soft); text-align: center; }
+.reveal .note { background: #fff; }
+.reveal .btn.ghost { background: transparent; }
+.reveal .who { font-size: 30px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.stack { display: grid; gap: 8px; }
+
 /* Rows that lead to other pages */
 .ways { display: grid; border-top: 1px solid var(--soft); }
 .way {

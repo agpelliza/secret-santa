@@ -4,6 +4,8 @@
 export const NAME_MAX = 40;
 export const LIST_MAX = 20_000;
 export const PEOPLE_MAX = 50;
+/** How many must play for a game to work: with 2, each would know who gives them. */
+export const PLAYERS_MIN = 3;
 
 /** How many characters a text has, counted as Postgres's char_length does. */
 export const length = (text: string) => [...text].length;

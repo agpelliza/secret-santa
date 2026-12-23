@@ -13,7 +13,14 @@ export type GameSummary = { id: string; name: string; date: string };
 /** Where a person's link stands. */
 export type Link = { id: string; sent: boolean; used: boolean };
 export type Person = { id: string; name: string; organizer: boolean; plays: boolean; link: Link | null };
-export type Game = GameSummary & { budgetMin: number | null; budgetMax: number | null; people: Person[] };
+/** ownList: whether it was drawn with the organizer's own list. */
+export type Game = GameSummary & { budgetMin: number | null; budgetMax: number | null; drawn: boolean; ownList: boolean; people: Person[] };
+/**
+ * What the organizer is told again about the draw: whether one was tried and couldn't be made
+ * (stuck), how many people were named the only time that names were given, or null, and the
+ * ids of those who still play.
+ */
+export type OrganizersGame = Game & { stuck: boolean; named: number | null; leftOut: string[] };
 
 /** The games an account organizes: from today on, the nearest first; then the past ones, the latest first. */
 export function listGames(accountId: string, today: string): Promise<GameSummary[]> {
@@ -25,12 +32,14 @@ export function listGames(accountId: string, today: string): Promise<GameSummary
 }
 
 /** A game with everyone in it, the organizer first, or null if this account has no such game. */
-export async function findGame(accountId: string, id: string): Promise<Game | null> {
+export async function findGame(accountId: string, id: string): Promise<OrganizersGame | null> {
   if (!isId(id)) return null;
   return withAccount(accountId, async (tx) => {
-    const [game] = await tx<Omit<Game, "people">[]>`
-      select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, budget_min as "budgetMin", budget_max as "budgetMax"
-      from app.games where id = ${id}::uuid`;
+    const [game] = await tx<Omit<OrganizersGame, "people">[]>`
+      select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, budget_min as "budgetMin", budget_max as "budgetMax",
+             drawn_at is not null as drawn, own_list as "ownList", stuck, named,
+             array(select m.id from app.members m where m.game_id = g.id and m.left_out and m.plays) as "leftOut"
+      from app.games g where id = ${id}::uuid`;
     return game ? { ...game, people: await peopleIn(tx, id) } : null;
   });
 }
@@ -51,7 +60,7 @@ export function createGame(accountId: string, values: GameValues): Promise<strin
     const [game] = await tx`
       insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max)
       values (${accountId}::uuid, ${values.name}, ${values.date}::text::date, ${values.budgetMin}::int, ${values.budgetMax}::int) returning id`;
-    await tx`insert into app.members (game_id, name, organizer, plays) values (${game!.id}::uuid, ${values.you}, true, ${values.plays})`;
+    await tx`insert into app.members (game_id, name, organizer, plays) values (${game!.id}::uuid, ${values.you}, true, ${values.plays ?? true})`;
     return game!.id as string;
   });
 }
@@ -60,35 +69,44 @@ export function createGame(accountId: string, values: GameValues): Promise<strin
  * Runs a change to a game, or answers null if this account has no such game. The game stays
  * locked until the transaction ends, so changes to it happen one at a time.
  */
-export async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, savedDate: string) => Promise<T>): Promise<T | null> {
+async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, saved: { date: string; drawn: boolean }) => Promise<T>): Promise<T | null> {
   if (!isId(id)) return null;
   return withAccount(accountId, async (tx) => {
-    const [game] = await tx`select to_char(delivery_date, 'YYYY-MM-DD') as date from app.games where id = ${id}::uuid for update`;
-    return game ? change(tx, game.date as string) : null;
+    const [game] = await tx<{ date: string; drawn: boolean }[]>`
+      select to_char(delivery_date, 'YYYY-MM-DD') as date, drawn_at is not null as drawn from app.games where id = ${id}::uuid for update`;
+    return game ? change(tx, game) : null;
   });
 }
 
+/** The same for a change that closes with the draw: once the game is drawn it answers `drawn`, and doesn't run. */
+export const changingOpen = <T>(accountId: string, id: string, change: (tx: TransactionSql) => Promise<T>) =>
+  changing<T | "drawn">(accountId, id, async (tx, { drawn }) => (drawn ? "drawn" : change(tx)));
+
 /** Saves a game's details as typed, or answers what is wrong with them. */
 export const editGame = (accountId: string, id: string, typed: Typed, today: string) =>
-  changing(accountId, id, async (tx, savedDate): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> => {
-    const form = readGameForm(typed, today, savedDate);
+  changing(accountId, id, async (tx, saved): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> => {
+    const form = readGameForm(typed, today, saved.date);
     const errors: FieldErrors = form.ok ? {} : form.errors;
     if (!errors.you) {
       const [used] = await tx`select 1 from app.members
         where game_id = ${id}::uuid and not organizer and lower(name) = lower(${tidyName(typed.you)})`;
       if (used) errors.you = "repeated";
     }
-    if (!form.ok || errors.you) return { ok: false, errors };
+    if (saved.drawn && typed.plays !== null) {
+      const [same] = await tx`select 1 from app.members where game_id = ${id}::uuid and organizer and plays = ${typed.plays}`;
+      if (!same) errors.plays = "drawn";
+    }
+    if (!form.ok || errors.you || errors.plays) return { ok: false, errors };
     const { name, you, date, budgetMin, budgetMax, plays } = form.values;
     await tx`update app.games set name = ${name}, delivery_date = ${date}::text::date, budget_min = ${budgetMin}::int, budget_max = ${budgetMax}::int
       where id = ${id}::uuid`;
-    await tx`update app.members set name = ${you}, plays = ${plays} where game_id = ${id}::uuid and organizer`;
+    await tx`update app.members set name = ${you}, plays = coalesce(${plays}::boolean, plays) where game_id = ${id}::uuid and organizer`;
     return { ok: true };
   });
 
 /** Adds a list of people to a game: all of them but the repeated ones, or nobody. */
 export const addPeople = (accountId: string, id: string, list: string) =>
-  changing(accountId, id, async (tx): Promise<{ ok: true; added: number; skipped: number } | Extract<ListCheck, { ok: false }>> => {
+  changingOpen(accountId, id, async (tx): Promise<{ ok: true; added: number; skipped: number } | Extract<ListCheck, { ok: false }>> => {
     // The game is locked, so nobody else can add people between this check and the insert.
     const taken = (await peopleIn(tx, id)).map((person) => person.name);
     const check = checkList(list, taken);
@@ -105,7 +123,7 @@ export const addPeople = (accountId: string, id: string, list: string) =>
 
 /** Removes someone but the organizer, and answers their name, or no name if they weren't there. */
 export const removePerson = (accountId: string, id: string, personId: string) =>
-  changing(accountId, id, async (tx): Promise<{ name: string | null }> => {
+  changingOpen(accountId, id, async (tx): Promise<{ name: string | null }> => {
     if (!isId(personId)) return { name: null };
     const [person] = await tx`delete from app.members where id = ${personId}::uuid and game_id = ${id}::uuid and not organizer returning name`;
     return { name: (person?.name as string | undefined) ?? null };

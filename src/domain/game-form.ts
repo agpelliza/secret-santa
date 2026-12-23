@@ -8,13 +8,15 @@ export const AMOUNT_MAX = 99_999_999;
 /** The longest text a field takes before it is even cleaned: far more than any valid one. */
 export const TYPED_MAX = 500;
 
-export type Typed = { name: string; you: string; date: string; from: string; to: string; plays: boolean };
-export type GameValues = { name: string; you: string; date: string; budgetMin: number | null; budgetMax: number | null; plays: boolean };
+/** plays: whether the organizer plays, or null when the form doesn't ask it. */
+export type Typed = { name: string; you: string; date: string; from: string; to: string; plays: boolean | null };
+export type GameValues = { name: string; you: string; date: string; budgetMin: number | null; budgetMax: number | null; plays: boolean | null };
 export type FieldErrors = {
   name?: "missing" | "long";
   you?: "missing" | "long" | "repeated";
   date?: "range";
   budget?: "amount" | "order";
+  plays?: "drawn";
 };
 
 /** A whole amount of pesos, null if there is none, or NaN if it isn't one. */
@@ -40,10 +42,10 @@ export function textIn(form: FormData, field: string): string {
   return typeof value === "string" ? value : "";
 }
 
-/** What was typed in the form, as it was. */
+/** What was typed in the form, as it was. A browser sends nothing for an unticked box, so a form that has it says so. */
 export function typedIn(form: FormData): Typed {
   const text = (field: string) => textIn(form, field);
-  return { name: text("name"), you: text("you"), date: text("date"), from: text("from"), to: text("to"), plays: form.get("plays") === "on" };
+  return { name: text("name"), you: text("you"), date: text("date"), from: text("from"), to: text("to"), plays: form.has("asks-plays") ? form.get("plays") === "on" : null };
 }
 
 /** savedDate: when editing, the date the game already has, which is accepted even if past. */

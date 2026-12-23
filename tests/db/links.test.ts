@@ -162,7 +162,7 @@ describe("a participant's page", () => {
   it("gives the person's device the game and its people, and nothing about anyone's link", async () => {
     await use(mine.juansLink, device);
     expect(await page(mine.juan, device)).toEqual({
-      name: "Navidad", date: "2026-12-24", budgetMin: 15000, budgetMax: null, wrote: false,
+      name: "Navidad", date: "2026-12-24", budgetMin: 15000, budgetMax: null, wrote: false, drawn: false, ownList: false, seen: 0,
       people: [
         { id: mine.organizer, name: "Ana", organizer: true, plays: true },
         { id: mine.juan, name: "Juan", organizer: false, plays: true },

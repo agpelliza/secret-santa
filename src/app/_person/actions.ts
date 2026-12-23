@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { textIn } from "@/domain/game-form";
 import { readAbout, readWish, type TypedWish, type WishErrors } from "@/domain/profile";
+import { whoTheyGiveTo } from "@/server/draw";
 import { saveChoice } from "@/server/exclusions";
 import { orFailed } from "@/server/or-failed";
 import { deleteWish, saveAbout, saveWish } from "@/server/profiles";
@@ -61,9 +62,22 @@ export async function choose(_previous: ChoiceState, form: FormData): Promise<Ch
   const sent = { listed: ids("listed"), marked: ids("marked") };
   return changeAs<ChoiceState>("saving a choice", { sent, problem: "failed" }, form, async (asker) => {
     const saved = await saveChoice(asker, sent.listed, sent.marked);
+    if (saved === "drawn") return goTo(`${asker.home}?closed`);
     if (saved !== "everyone") return goTo(saved ? `${asker.home}?saved=choice` : asker.home);
     // Someone may have left since the page opened, and its list must agree with this.
     revalidatePath("/", "layout");
     return { sent, problem: "everyone" };
+  });
+}
+
+export type RevealState = { person: { id: string; name: string } | null; failed: boolean };
+
+/** Shows who a person gives to or, with the form's other button, hides it again. */
+export async function reveal(_previous: RevealState, form: FormData): Promise<RevealState> {
+  if (form.has("hide")) return { person: null, failed: false };
+  return changeAs<RevealState>("revealing", { person: null, failed: true }, form, async (asker) => {
+    const person = await whoTheyGiveTo(asker);
+    // Whoever lost their access gets their own page, which says why.
+    return person ? { person, failed: false } : goTo(asker.home);
   });
 }

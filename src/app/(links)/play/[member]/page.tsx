@@ -5,6 +5,7 @@ import { Header } from "@/components/Header";
 import { Notice } from "@/components/Notice";
 import { PersonName } from "@/components/PersonName";
 import { Ways } from "@/components/Ways";
+import { Reveal } from "@/app/_person/Reveal";
 import { thisDevice } from "@/server/device";
 import { DEAD_LINK, participantGame } from "@/server/links";
 
@@ -27,14 +28,17 @@ export default async function PlayPage({ params, searchParams }: Props) {
       <main>
         {"joined" in query ? <Notice tone="ok">{t("joined")}</Notice> : null}
         {query.saved === "choice" ? <Notice tone="ok">{tWays("choice.saved")}</Notice> : null}
+        {"closed" in query && game.drawn ? <Notice tone="stop">{tGame("closed")}</Notice> : null}
         <div className="next">
-          <p><b>{t("waiting")}</b></p>
-          <p className="wrap">{t("waitingFor", { organizer: organizer.name })}</p>
+          <p><b>{game.drawn ? tGame("drawn") : t("waiting")}</b></p>
+          {!game.drawn ? <p className="wrap">{t("waitingFor", { organizer: organizer.name })}</p>
+            : game.ownList ? <p className="wrap">{t("drawnOwn", { organizer: organizer.name })}</p> : null}
         </div>
+        {game.drawn ? <Reveal home={home} seen={game.seen} /> : null}
         <GameFacts game={game} />
         <div>
           <p className="muted">{game.wrote ? t("wrote") : t("write")}</p>
-          <Ways ways={[{ href: `${home}/profile`, label: tWays("profile.title") }, { href: `${home}/choice`, label: tWays("choice.title") }]} />
+          <Ways ways={[{ href: `${home}/profile`, label: tWays("profile.title") }, ...(game.drawn ? [] : [{ href: `${home}/choice`, label: tWays("choice.title") }])]} />
         </div>
         <h2 className="big">{tGame("playing", { count: game.people.filter((person) => person.plays).length })}</h2>
         <ul className="people">

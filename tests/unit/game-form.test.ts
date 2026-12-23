@@ -5,7 +5,7 @@ import { readAmount, readGameForm, typedIn } from "@/domain/game-form";
 const TODAY = "2026-12-22";
 const form = (changes: Record<string, string | null> = {}) => {
   const data = new FormData();
-  const fields = { name: "Navidad en familia", you: "Ana", date: "2026-12-24", from: "15.000", to: "25.000", plays: "on", ...changes };
+  const fields = { name: "Navidad en familia", you: "Ana", date: "2026-12-24", from: "15.000", to: "25.000", "asks-plays": "yes", plays: "on", ...changes };
   for (const [key, value] of Object.entries(fields)) if (value !== null) data.set(key, value);
   return data;
 };
@@ -26,6 +26,11 @@ describe("readGameForm", () => {
 
   it("gives back what was typed, as it was", () => {
     expect(typedIn(form({ name: "  x ", from: "20 lucas", plays: null }))).toEqual({ name: "  x ", you: "Ana", date: "2026-12-24", from: "20 lucas", to: "25.000", plays: false });
+  });
+
+  it("doesn't take a box that the form didn't show for one that was unticked", () => {
+    expect(typedIn(form({ "asks-plays": null, plays: null })).plays).toBeNull();
+    expect(read(form({ "asks-plays": null }), TODAY)).toMatchObject({ ok: true, values: { plays: null } });
   });
 
   it("reports every problem at once", () => {

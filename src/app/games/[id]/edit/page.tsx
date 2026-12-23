@@ -19,7 +19,7 @@ export default async function EditGame({ params }: { params: Promise<{ id: strin
         <GameForm
           game={game.id}
           action={edit}
-          typed={{ name: game.name, you: organizer.name, date: game.date, from: amount(game.budgetMin), to: amount(game.budgetMax), plays: organizer.plays }}
+          typed={{ name: game.name, you: organizer.name, date: game.date, from: amount(game.budgetMin), to: amount(game.budgetMax), plays: game.drawn ? null : organizer.plays }}
           dates={{ min: game.date < today ? game.date : today, max: oneYearAfter(today) }}
           submit={{ label: t("save"), pending: t("saving") }}
         />

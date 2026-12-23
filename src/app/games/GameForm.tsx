@@ -15,6 +15,7 @@ const errorKey = {
   you: { missing: "youMissing", long: "youLong", repeated: "repeated" },
   date: { range: "dateRange" },
   budget: { amount: "budgetAmount", order: "budgetOrder" },
+  plays: { drawn: "drawn" },
 } as const satisfies { [Field in keyof FieldErrors]-?: Record<NonNullable<FieldErrors[Field]>, string> };
 
 type Props = {
@@ -49,6 +50,7 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
   return (
     <>
       {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
+      {errors.plays ? <Notice tone="stop">{t(errorKey.plays[errors.plays])}</Notice> : null}
       <form id="game-form" className="form" ref={form} {...sending} noValidate>
         {game ? <input type="hidden" name="game" value={game} /> : null}
         <TextField id="name" name="name" label={t("name")} autoComplete="off" maxLength={TYPED_MAX} readOnly={pending} defaultValue={state.typed.name}
@@ -65,9 +67,12 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
           </div>
           {budgetError ? <p className="err" id="budget-err" role="alert">{budgetError}</p> : null}
         </fieldset>
-        <label className="check">
-          <input type="checkbox" name="plays" defaultChecked={state.typed.plays} onClick={(event) => pending && event.preventDefault()} /> {t("plays")}
-        </label>
+        {state.typed.plays !== null ? (
+          <label className="check">
+            <input type="hidden" name="asks-plays" value="yes" />
+            <input type="checkbox" name="plays" defaultChecked={state.typed.plays} onClick={(event) => pending && event.preventDefault()} /> {t("plays")}
+          </label>
+        ) : errors.plays ? null : <p className="muted">{t("drawn")}</p>}
       </form>
       <div className="push" />
       <SubmitButton form="game-form" pending={pending} pendingLabel={submit.pending}>{submit.label}</SubmitButton>
