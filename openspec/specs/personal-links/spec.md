@@ -53,7 +53,7 @@ way back to the game. "Sí, soy yo" SHALL work before the page's scripts have lo
 ### Requirement: One device per link
 A link SHALL work on one device only: the first where somebody confirms. If two devices
 confirm at the same time, exactly one SHALL get in. The device SHALL stay in, without
-confirming again, until the link is replaced or the person is removed; each visit SHALL
+confirming again, until the link is replaced, the person is removed or the game is deleted (see the data-retention spec); each visit SHALL
 renew the 400 days that browsers keep it. Opening the link again there SHALL open the
 participant's page. On any other device, a used link SHALL say so, ask the person to get a
 new one from the organizer, by name, and show nothing else about the game or its people.
@@ -124,14 +124,14 @@ the list up to date.
 - **THEN** beside "Hacer un link nuevo" they also say "Quien abra el nuevo va a ver a quién le regala Pedro. Si ya se vio con un link anterior, la página lo dice."
 
 ### Requirement: Links that don't work
-For a link that was replaced, that belonged to someone removed, that is incomplete or that
+For a link that was replaced, that belonged to someone removed, whose game was deleted, that is incomplete or that
 never existed, the app SHALL give the same answer, and SHALL name nobody. It SHALL give the
 same answer when a device that lost its access, or never had it, opens a participant's
 page.
 
 #### Scenario: Replaced, removed or made up
-- **WHEN** a device opens a replaced link, the link of someone removed, a link with its last letter missing, or a made-up one
-- **THEN** each time the main heading is "Este link no funciona" and the page says "Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego."
+- **WHEN** a device opens a replaced link, the link of someone removed, a link to a deleted game, a link with its last letter missing, or a made-up one
+- **THEN** each time the main heading is "Este link no funciona" and the page says "Puede que esté incompleto, que haya uno más nuevo o que el juego se haya borrado. Fijate en tus mensajes, o preguntale a quien organiza el juego."
 
 #### Scenario: A device that lost its access
 - **WHEN** Juan's page is open on a device, Ana makes a new link for him, and that page is loaded again

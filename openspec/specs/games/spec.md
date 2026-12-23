@@ -16,6 +16,8 @@ form SHALL ask for:
 - a suggested budget in pesos: optional, a "Desde" and a "Hasta", either of which may be
   left empty. Each is a whole number from 1 to 99.999.999, written with or without dots
   between thousands and with or without "$". "Desde" can't be more than "Hasta";
+- how long to keep the game after its delivery date (see the data-retention spec): "1 mes", "3 meses", "6 meses", "1 año" or "2
+  años", with "1 año" chosen unless the person changes it. The form SHALL say that the game is then deleted with everything in it;
 - "Yo también participo": on unless the person turns it off.
 
 Invisible characters SHALL be ignored, and tabs and other white space count as spaces.
@@ -77,6 +79,14 @@ time.
 - **WHEN** an account with 19 games sends 5 requests to create a game at the same moment
 - **THEN** one game is created, and the account has 20
 
+#### Scenario: How long to keep it
+- **WHEN** a person opens the form, sees "1 año" chosen under "Cuánto guardarlo después de la entrega" with "Después se borra solo, con todo lo que tiene.", chooses "3 meses" and creates the game with a delivery date one month from today
+- **THEN** the game's page shows "Se borra:" and the date 3 months after the delivery
+
+#### Scenario: A time that isn't offered
+- **WHEN** a request to create a game asks to keep it for 5 years, or doesn't say how long
+- **THEN** the app shows "Elegí cuánto guardarlo." next to the field and creates nothing
+
 ### Requirement: The game's page
 A game's page SHALL show its name as the main heading, its delivery date, its budget if
 it has one, how many people play, and everyone in it, with the organizer first and then
@@ -134,7 +144,11 @@ anyone, "A quiénes separar" nor "Con quién no querés que te toque". The rest 
 The organizer SHALL be able to change everything they chose when creating the game, with
 the same form, filled in with the current values, and the same rules. A delivery date
 that isn't changed SHALL be accepted even if it has passed. "Tu nombre" SHALL also follow
-the rule against repeated names in a game (see the participants spec).
+the rule against repeated names in a game (see the participants spec). The page SHALL also offer "Borrar el juego" (see the
+data-retention spec).
+
+When the organizer changes how long to keep the game, and with that its deletion date would be tomorrow or earlier, the app SHALL
+save nothing and say why, so that a change never deletes a game that same night. A time that isn't changed SHALL be accepted.
 
 Once the game is drawn, the form SHALL NOT offer "Yo también participo", and SHALL say that who plays can't
 change any more. If a form that was already open then changes it, nothing SHALL be saved, what was
@@ -167,6 +181,22 @@ typed SHALL stay, and the form SHALL say why.
 #### Scenario: Stop playing from an open form
 - **WHEN** Ana has "Editar" open, draws in another tab, and then changes the game's name, turns off "Yo también participo" and taps "Guardar"
 - **THEN** the form says "El sorteo ya se hizo, así que no se puede cambiar quién juega.", with the new name still in it, nothing is saved, and Ana still plays
+
+#### Scenario: Keep it for less time
+- **WHEN** a game is delivered a month from today and kept for 1 year, and Ana changes it to "6 meses" and taps "Guardar"
+- **THEN** the game's page shows "Se borra:" and the date 6 months after the delivery
+
+#### Scenario: A time that already passed
+- **WHEN** a game was delivered 2 months ago and is kept for 1 year, and Ana changes it to "1 mes" and taps "Guardar"
+- **THEN** the form says "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora." next to the field, with "1 mes" still chosen, and the game keeps its deletion date
+
+#### Scenario: A time that ends tomorrow
+- **WHEN** Ana has two delivered games kept for 1 year, and changes both to "1 mes": with that, one would be deleted tomorrow and the other the day after
+- **THEN** the first change is refused with "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora.", and the second is saved
+
+#### Scenario: Edit on the last day
+- **WHEN** a game's deletion date is today, the cleanup hasn't run, and Ana changes only its name
+- **THEN** the change is saved
 
 ### Requirement: Only the organizer can open a game
 Only the account that organizes a game SHALL be able to open its page or change it, whether
