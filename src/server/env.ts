@@ -29,3 +29,9 @@ export function linksKey(): Buffer {
 
 /** Whether to read the client's address from x-real-ip (set on Vercel and in tests). */
 export const trustProxyHeaders = () => process.env.TRUST_PROXY_HEADERS === "1";
+
+/** What the daily cleanup's caller has to know, or null when it is missing or shorter than 32 characters. */
+export function cronSecret(): string | null {
+  const value = process.env.CRON_SECRET ?? "";
+  return value.length >= 32 ? value : null;
+}

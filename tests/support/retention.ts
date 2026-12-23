@@ -1,4 +1,5 @@
 // For tests about what is deleted and when (data-retention).
+import type { APIRequestContext } from "@playwright/test";
 import type { Sql } from "postgres";
 import { inDays } from "./dates";
 import { devices, type Game } from "./db-game";
@@ -65,3 +66,7 @@ export async function slowed<T>(pg: Sql, when: string, run: () => Promise<T>): P
   }
 }
 export const moment = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Calls the daily cleanup's address, by default as its host does. */
+export const callDaily = (request: APIRequestContext, authorization: string | null = `Bearer ${process.env.CRON_SECRET}`, path = "/api/daily") =>
+  request.get(path, { headers: authorization === null ? {} : { Authorization: authorization } });
