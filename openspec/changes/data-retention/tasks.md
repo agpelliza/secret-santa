@@ -1,6 +1,6 @@
 ## 1. Foundations
 
-- [ ] 1.1 Check that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
+- [x] 1.1 Check that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
 - [ ] 1.2 Move the test games with fixed delivery dates to dates relative to today; verify every existing test passes
 - [ ] 1.3 Write database tests for `keep_months`, `delete_on`, `last_used_on` and what `app` may do with them, and add them to tests/db/role.test.ts, with data-retention/delete-a-game-when-its-time-ends#a-shorter-month and #today-in-buenos-aires; see them fail; write the migration; verify they pass
 - [ ] 1.4 Write database tests for `clean_up_games`: the remaining scenarios of data-retention/delete-a-game-when-its-time-ends, data-retention/nothing-remains-of-a-deleted-game#look-for-what-is-left, data-retention/the-daily-cleanup#changed-while-the-cleanup-runs and #seen-while-the-game-is-deleted, and a game of 50 deleted within a second; see them fail; write the function, and lock the game first in `reveal`; verify they pass

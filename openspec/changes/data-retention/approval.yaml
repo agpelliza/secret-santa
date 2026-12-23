@@ -1,0 +1,40 @@
+# Written by the maintainer with: harness approve data-retention
+change: data-retention
+approver: Agustin Pelliza
+date: 2026-12-23
+content:
+  .openspec.yaml: 0ba987a9bc27b1798501030fde18335e8ce0cbda175ac3035fcc1f183bf5573e
+  design.md: 594c078b1bbd753a6805625f7e62bc906dd2737504fed0bddc93fa4992219a74
+  proposal.md: 42ce7996fd6a38294413c2d072af023c58f0d39f8611eba314d7f5a25a564c11
+  prototype.md: 34a314a3b1dbcd8e30bba3806c2e0e9eba3c014e4e0b794e336e2a5db43820de
+  prototype/index.html: 7a139a5d530038ca081712474cdbbb445091558582f8300a3c903acefbc505df
+  specs/accounts/spec.md: 0782aa762c80d533c9c4683d6e40134198911a80004d2e47ba45f64a00fb3489
+  specs/data-retention/spec.md: 7e63a61746a5197adc373374c75f7ee5e0a9977188d99f48580bc53b0d3af263
+  specs/games/spec.md: c806e7f51be18c9c9cb7a5c9700e72bc31685fb91363efde3d5baaf1942e5a43
+  specs/personal-links/spec.md: 43a8ed506227a32305f945e66f21eed512f17e7b22ec86d60f2aef5072ff4818
+tasks:
+  - 1.1 Check that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
+  - 1.2 Move the test games with fixed delivery dates to dates relative to today; verify every existing test passes
+  - "1.3 Write database tests for `keep_months`, `delete_on`, `last_used_on` and what `app` may do with them, and add them to tests/db/role.test.ts, with data-retention/delete-a-game-when-its-time-ends#a-shorter-month and #today-in-buenos-aires; see them fail; write the migration; verify they pass"
+  - "1.4 Write database tests for `clean_up_games`: the remaining scenarios of data-retention/delete-a-game-when-its-time-ends, data-retention/nothing-remains-of-a-deleted-game#look-for-what-is-left, data-retention/the-daily-cleanup#changed-while-the-cleanup-runs and #seen-while-the-game-is-deleted, and a game of 50 deleted within a second; see them fail; write the function, and lock the game first in `reveal`; verify they pass"
+  - "1.5 Write database tests for `clean_up_accounts` and `clean_up_sign_ins`: data-retention/delete-unused-accounts (all but #come-back-later and #what-my-account-says), data-retention/the-daily-cleanup#old-sign-in-data, an account that creates a game meanwhile, and a visit at the same moment; see them fail; write the functions, and move `last_used_on` on with each use, the account before its sessions; verify they pass"
+  - "2.1 Write failing unit and end-to-end tests for games/create-a-game#how-long-to-keep-it and #a-time-that-isn-t-offered; implement the field, with the budget read in a function of its own; verify they pass"
+  - "2.2 Write failing tests for games/edit-the-game-s-details#keep-it-for-less-time, #a-time-that-already-passed, #a-time-that-ends-tomorrow (a database test, with a fixed today) and #edit-on-the-last-day; implement; verify they pass"
+  - 2.3 Write failing tests for data-retention/show-when-a-game-will-be-deleted; implement on the three pages; verify they pass
+  - 3.1 Write failing tests for data-retention/delete-a-game-now (its ten scenarios); implement the page, its action and the way in from "Editar"; verify they pass, and that they fail with each access check removed
+  - 3.2 Change the test for personal-links/links-that-don-t-work#replaced-removed-or-made-up, with a link to a deleted game; see it fail; change the text; verify it passes
+  - 3.3 Write failing tests for data-retention/failures-when-deleting-a-game; implement what is missing; verify they pass
+  - "4.1 Write failing tests for data-retention/the-daily-cleanup#called-without-the-secret, #run-twice and #one-part-fails, and data-retention/nothing-remains-of-a-deleted-game#what-the-log-says; add `CRON_SECRET` to src/server/env.ts and tests/support/env.mjs; implement the address; verify they pass"
+  - 4.2 Write a unit test that vercel.json schedules once a day an address that exists; see it fail; add vercel.json; verify it passes
+  - "4.3 Write failing tests for data-retention/delete-unused-accounts#come-back-later and #what-my-account-says; implement the sentence; verify they pass"
+  - "4.4 Write end-to-end tests that call the address and then open the pages, for data-retention/delete-a-game-when-its-time-ends#the-day-comes and data-retention/delete-unused-accounts#a-year-without-use and #only-a-participant-s-page; see them fail without the cleanup; verify they pass"
+  - 4.5 Run the axe check on every new page and state, and check a 320 px wide screen and the size of every target; verify there are no violations
+  - 5.1 Update docs/product/capabilities.md (U5, data retention and deleting a game as decided), docs/product/ux.md (the phases, the settings and the link that doesn't work), docs/technical-design.md (scheduled work as built, `CRON_SECRET`, pruning, the new columns, what a restored backup must do, and the health check as a condition for real use), docs/product/story-map.html (C6's status and stories) and README.md (the status and how data is kept); verify the links resolve
+  - 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/data-retention.yaml
+  - 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
+  - 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
+  - 5.5 Record what was learned, and archive the change with `openspec archive data-retention`
+base_specs:
+  openspec/specs/accounts/spec.md: a0057ef145f81396f275f15b4ec5aaa6bf1f34887e24959121a99b89c456919f
+  openspec/specs/games/spec.md: 6b323d7b6a7d0a8e15f10364bfb3589052bfd62199b0ab1773afd6d5c35fbb12
+  openspec/specs/personal-links/spec.md: 4b974d796ee0648bee30b4b45713f8a4ee16f9d221b00480d673471ca0be188b
