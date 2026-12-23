@@ -62,6 +62,9 @@ export function checkList(text: string, taken: string[]): ListCheck {
   return { ok: true, names, skipped: all.length - names.length };
 }
 
-/** Two names joined as Spanish does: "Juan y Vale", but "Juan e Inés". */
-export const pairOf = (first: string, second: string) =>
-  `${first} ${/^(?:i|hi(?!\u0301?e))/i.test(second.normalize("NFD")) ? "e" : "y"} ${second}`;
+/** Names joined as Spanish does: "Ana, Juan y Vale", but "Juan e Inés". */
+export function listOf(names: string[]): string {
+  if (names.length < 2) return names.join();
+  const last = names[names.length - 1]!;
+  return `${names.slice(0, -1).join(", ")} ${/^(?:i|hi(?!\u0301?e))/i.test(last.normalize("NFD")) ? "e" : "y"} ${last}`;
+}

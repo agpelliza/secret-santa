@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { useFocusOnError } from "@/components/useFocusOnError";
 import { useFormAction } from "@/components/useFormAction";
 import { textIn } from "@/domain/game-form";
-import { pairOf } from "@/domain/names";
+import { listOf } from "@/domain/names";
 import type { Suggestion } from "@/server/exclusions";
 import { changeSuggestions, type SuggestionsState } from "../../actions";
 
@@ -31,7 +31,7 @@ export function Suggestions({ game, players, suggestions }: Props) {
   /** A pair's names as they are now, or null if someone left since. */
   function pair({ one, other }: { one: string; other: string }): string | null {
     const [first, second] = [one, other].map((id) => players.find((player) => player.id === id)?.name);
-    return first && second ? pairOf(first, second) : null;
+    return first && second ? listOf([first, second]) : null;
   }
 
   // Once a pair is in, the fields are ready for another one.
