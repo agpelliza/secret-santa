@@ -11,9 +11,12 @@ evidence:
     result: "The four results fit together. Six changes sent from pages open before the draw were refused. Juan's new page says that someone saw it, and his old phone stops working. With an invented person kept apart from everyone, the answer is the same whatever Juan marks. After deciding alone, both pages say so and Juan's shows no pair"
   - what: "Compared 13 screens with the approved prototype, at 390 px and 1280 px wide"
     result: "Same screens, texts and order"
+  - what: "First code review, 2026-12-23: three reviewers, each in its own clone and database"
+    result: "Security found nothing; its attempts to draw, reveal or change someone else's were all refused. Correctness found no fault in the code and two gaps in the tests. Simplicity found four functions over the limits. Two guards that correctness noted as untested, a second tap while sharing and a page the browser brings back, have a test each now, and each fails without its guard"
 learning:
   - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
   - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. The second fix held for what the answers say, but the third review used whether a draw is possible as the answer. When a secret decides if something can be done, trying it tells about the secret: say so and have it accepted, instead of guarding one answer after another."
+  - "A test of random cases proves only what it compares. Ours drew random suggestions and removals, but stopped at the games that could be drawn without looking at who got whom, so the rule that one person is enough to keep two apart had no test. Generate every kind of input, and check the result in every branch."
 findings:
   - reviewer: spec
     category: security
@@ -246,4 +249,68 @@ findings:
     summary: "Two rules disagreed on which page opens when the list is changed after the draw, from the page to draw with it"
     evidence: "Followed literally, the page that opens would redirect without the message"
     fix: "The game's page always opens, with the message. The scenario covers that way in"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "tests/db/draw.test.ts:280"
+    summary: "No test checks that a suggestion only one of the two people removed still keeps them apart in a draw"
+    evidence: "The committed code was right: 0 of 300 draws paired them. With secret.open_pairs changed so that one removal is enough, 160 of 300 did, and every test passed. The same with one person's saved \"no\" cancelling the other's mark"
+    fix: "One test draws each of the four cases many times, and another compares 300 random games, with suggestions, marks and removals, with an exhaustive search. Both fail with either change"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "tests/e2e/choice.spec.ts:29"
+    summary: "No test checks that the organizer's own choice page leaves out the sentence about what the organizer finds out"
+    evidence: "The committed code was right; shown to everyone, 142 browser tests passed"
+    fix: "#the-organizer-marks-someone checks it, and fails when it is shown to everyone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/[id]/page.tsx:16"
+    summary: "GamePage has 12 branches and a cognitive score of 16; the limits are 10 and 15"
+    evidence: "Counted with a script over the syntax tree"
+    fix: "What shows after the draw is a component of its own, AfterDraw. The page counts 9 and 10"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/(links)/play/[member]/page.tsx:15"
+    summary: "PlayPage has 12 branches; the limit is 10"
+    evidence: "Same script"
+    fix: "The box that says how the draw stands is a small component. The page counts 9"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/GameForm.tsx:34"
+    summary: "GameForm has 13 branches; the limit is 10"
+    evidence: "Same script"
+    fix: "The notices and the box about who plays are small components. The form counts 9"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "supabase/migrations/20261223000000_draw_and_reveal.sql:169"
+    summary: "app.draw has 12 branches, and secret.match a cognitive score of about 21"
+    evidence: "Counted by hand: no tool here reads PL/pgSQL"
+    fix: "Whom to name and what to store is in secret.refusal, and the search for a free recipient in secret.find_free. By hand, app.draw has 9 branches and secret.match scores 5"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "supabase/migrations/20261223000000_draw_and_reveal.sql:29"
+    summary: "The index pairs_game serves no query of the app"
+    evidence: "Only tests filter by game, and deleting games takes the same time without it"
+    fix: "The index is gone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/support/draw.ts:41"
+    summary: "The new test helpers hold the same query twice, and a re-export that nobody uses"
+    evidence: "pairsIn and pairsOf were the same select"
+    fix: "pairsIn uses pairsOf, and the re-export is gone"
     status: fixed

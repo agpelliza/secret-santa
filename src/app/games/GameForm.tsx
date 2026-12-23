@@ -49,8 +49,7 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
   } as const;
   return (
     <>
-      {state.notice ? <Notice tone="stop">{t(state.notice)}</Notice> : null}
-      {errors.plays ? <Notice tone="stop">{t(errorKey.plays[errors.plays])}</Notice> : null}
+      <Notices state={state} />
       <form id="game-form" className="form" ref={form} {...sending} noValidate>
         {game ? <input type="hidden" name="game" value={game} /> : null}
         <TextField id="name" name="name" label={t("name")} autoComplete="off" maxLength={TYPED_MAX} readOnly={pending} defaultValue={state.typed.name}
@@ -67,15 +66,33 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
           </div>
           {budgetError ? <p className="err" id="budget-err" role="alert">{budgetError}</p> : null}
         </fieldset>
-        {state.typed.plays !== null ? (
-          <label className="check">
-            <input type="hidden" name="asks-plays" value="yes" />
-            <input type="checkbox" name="plays" defaultChecked={state.typed.plays} onClick={(event) => pending && event.preventDefault()} /> {t("plays")}
-          </label>
-        ) : errors.plays ? null : <p className="muted">{t("drawn")}</p>}
+        <WhoPlays state={state} pending={pending} />
       </form>
       <div className="push" />
       <SubmitButton form="game-form" pending={pending} pendingLabel={submit.pending}>{submit.label}</SubmitButton>
     </>
+  );
+}
+
+/** What went wrong that belongs to no field: with the app, or because the game was drawn. */
+function Notices({ state: { notice, errors } }: { state: GameFormState }) {
+  const t = useTranslations("gameForm");
+  return (
+    <>
+      {notice ? <Notice tone="stop">{t(notice)}</Notice> : null}
+      {errors.plays ? <Notice tone="stop">{t(errorKey.plays[errors.plays])}</Notice> : null}
+    </>
+  );
+}
+
+/** Whether the organizer plays or, once the game is drawn, that it can't change, unless a notice says it already. */
+function WhoPlays({ state: { typed, errors }, pending }: { state: GameFormState; pending: boolean }) {
+  const t = useTranslations("gameForm");
+  if (typed.plays === null) return errors.plays ? null : <p className="muted">{t("drawn")}</p>;
+  return (
+    <label className="check">
+      <input type="hidden" name="asks-plays" value="yes" />
+      <input type="checkbox" name="plays" defaultChecked={typed.plays} onClick={(event) => pending && event.preventDefault()} /> {t("plays")}
+    </label>
   );
 }

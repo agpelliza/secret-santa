@@ -62,8 +62,8 @@ export async function choose(_previous: ChoiceState, form: FormData): Promise<Ch
   const sent = { listed: ids("listed"), marked: ids("marked") };
   return changeAs<ChoiceState>("saving a choice", { sent, problem: "failed" }, form, async (asker) => {
     const saved = await saveChoice(asker, sent.listed, sent.marked);
-    if (saved === "drawn") return goTo(`${asker.home}?closed`);
-    if (saved !== "everyone") return goTo(saved ? `${asker.home}?saved=choice` : asker.home);
+    // ?closed says nothing unless the game is drawn. Whoever lost their access gets their own page, which says why.
+    if (saved !== "everyone") return goTo(`${asker.home}?${saved === "saved" ? "saved=choice" : "closed"}`);
     // Someone may have left since the page opened, and its list must agree with this.
     revalidatePath("/", "layout");
     return { sent, problem: "everyone" };

@@ -89,6 +89,22 @@ describe("a draw", () => {
     expect(together(results, 2, 4)).toBeGreaterThan(0);
   });
 
+  it("keeps two people apart while a mark or a suggestion counts for either of them", async () => {
+    const cases: [string, Pair[], Pair[], Pair[]][] = [
+      ["suggested, and the first removed it", [[2, 3]], [], [[2, 3]]],
+      ["suggested, and the second removed it", [[2, 3]], [], [[3, 2]]],
+      ["the first marked, and the second saved that they didn't", [], [[2, 3]], [[3, 2]]],
+      ["the second marked, and the first saved that they didn't", [], [[3, 2]], [[2, 3]]],
+    ];
+    for (const [what, suggested, marked, unmarked] of cases) {
+      const four = await group(4);
+      await suggest(pg, four, suggested);
+      await choose(pg, four, marked);
+      await choose(pg, four, unmarked, false);
+      expect(together(await manyDraws(pg, four.id, 200), 2, 3), what).toBe(0);
+    }
+  });
+
   it("[draw/run-the-draw#a-choice-made-with-an-earlier-link-counts]", async () => {
     const game = await newGame(pg, ana);
     await pg`select app.save_choice(${game.juan}::uuid, ${devices.juan}::bytea, null, ${[game.vale]}::uuid[], ${[game.vale]}::uuid[])`;
@@ -160,6 +176,27 @@ describe("a draw", () => {
 });
 
 describe("a draw that can't be made", () => {
+  it("is refused, or made, by what suggestions, marks and removals leave for each person", { timeout: LONG }, async () => {
+    const seen = { drawn: 0, refused: 0 };
+    for (let round = 0; round < 300; round++) {
+      const count = 3 + (round % 3);
+      const game = await group(count);
+      const suggested = some(each(upTo(count)), 0.4);
+      // Each saves about some of the others: marked, or not.
+      const saved = some(bothWays(count), 0.6).map((pair) => ({ pair, marked: randomInt(3) === 0 }));
+      await suggest(pg, game, suggested);
+      for (const marked of [true, false]) await choose(pg, game, saved.filter((one) => one.marked === marked).map(({ pair }) => pair), marked);
+      const counts = ([one, other]: Pair) => saved.find(({ pair }) => pair[0] === one && pair[1] === other)?.marked
+        ?? suggested.some((pair) => pair.includes(one) && pair.includes(other));
+      const apart = new Set(bothWays(count).filter(([one, other]) => counts([one, other]) || counts([other, one])).map((pair) => pair.join("-")));
+      const { answer } = (await drawGroup(app, game))!;
+      expect(answer).toBe(exhaustive(count, apart).length ? "short" : "drawn");
+      seen[answer === "drawn" ? "drawn" : "refused"]++;
+      for (const pair of Object.entries(await pairsOf(pg, game.id))) expect(apart).not.toContain(pair.join("-").replaceAll("P", ""));
+    }
+    expect(Math.min(seen.drawn, seen.refused)).toBeGreaterThan(30);
+  });
+
   it("names whom an exhaustive search does, or draws when it finds a result", { timeout: LONG }, async () => {
     let impossible = 0;
     for (let round = 0; round < 300; round++) {

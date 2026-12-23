@@ -327,3 +327,34 @@ test("[draw/tell-everyone#someone-who-hasn-t-joined]", async ({ page, context, b
   await expect(row(page, "Vale")).toContainText("Todavía no entró");
   expect(await pairsIn(id)).toEqual(RING);
 });
+
+test("a page that the browser brings back as it was left hides the name", async ({ page }) => {
+  const { id, juan } = await anasGame(await account(), FOUR);
+  await drawn(id, RING);
+  await join(page, juan.path);
+  await see(page);
+  await expect(recipient(page)).toHaveText("Vale");
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expectHidden(page);
+});
+
+test("a second tap while the share menu is open does nothing", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId, FOUR);
+  await drawn(id, RING);
+  await shareMenu(page, "hold");
+  await openGame(page, id);
+  const button = page.getByRole("button", { name: "Avisarles a todos" });
+  await button.click();
+  await button.click();
+  await page.waitForTimeout(300);
+  expect(await given(page)).toEqual([NEWS]);
+  // It would have been copied, or shown to be copied.
+  await expect(page.locator("main")).not.toContainText(/Copiamos|Copiá este mensaje/);
+  await page.evaluate(() => (window as unknown as { pickApp: () => void }).pickApp());
+  // Once an app was picked, the button works again. This menu then fails, so the message is copied.
+  await expect(async () => {
+    await button.click();
+    await expect(page.locator("main")).toContainText(/Copiamos|Copiá este mensaje/, { timeout: 500 });
+  }).toPass({ timeout: 5000 });
+});

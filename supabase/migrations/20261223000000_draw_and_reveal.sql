@@ -26,7 +26,6 @@ create table secret.pairs (
   foreign key (game_id, giver_id) references app.members (game_id, id) on delete cascade,
   foreign key (game_id, recipient_id) references app.members (game_id, id) on delete cascade
 );
-create index pairs_game on secret.pairs (game_id);
 
 -- That who a person gives to was seen with a link. No foreign key to the link, since a
 -- replaced one is deleted, and this must outlive it. The organizer has no link, so nothing
@@ -64,53 +63,63 @@ language sql stable set search_path = '' as $$
     where least(x.one_id, x.other_id) = least(g.id, r.id) and greatest(x.one_id, x.other_id) = greatest(g.id, r.id))) as s (yes);
 $$;
 
--- Gives a recipient to as many people as possible, moving earlier ones when needed
--- (augmenting paths). giver_of says who gives to each recipient, 0 for nobody. When someone
--- can't be placed, they and everyone reached while trying are those whom some best attempt
--- leaves out: short holds them, some more than once. That group doesn't depend on the order;
--- which recipient each one gets does.
+-- Looks for a recipient whom nobody has yet for a giver, directly or by moving earlier givers
+-- (an augmenting path). free is that recipient, or 0; reached_from says from which giver each
+-- recipient was reached, and tried holds the giver and everyone who would have to move.
+create function secret.find_free(p_open boolean[], p_recipients int[], p_giver_of int[], p_giver int,
+                                 out free int, out reached_from int[], out tried int[])
+language plpgsql immutable set search_path = '' as $$
+declare
+  n constant int := cardinality(p_recipients);
+  v_at int := 1;
+  r int;
+begin
+  free := 0;
+  reached_from := array_fill(0, array[n]);
+  tried := array[p_giver];
+  while v_at <= cardinality(tried) loop
+    foreach r in array p_recipients loop
+      continue when reached_from[r] <> 0 or not p_open[(tried[v_at] - 1) * n + r];
+      reached_from[r] := tried[v_at];
+      if p_giver_of[r] = 0 then
+        free := r;
+        return;
+      end if;
+      tried := tried || p_giver_of[r];
+    end loop;
+    v_at := v_at + 1;
+  end loop;
+end;
+$$;
+
+-- Gives a recipient to as many people as possible. giver_of says who gives to each
+-- recipient, 0 for nobody. When someone can't be placed, everyone tried for them is one of
+-- those whom some best attempt leaves out: short holds them, some more than once. That
+-- group doesn't depend on the order; which recipient each one gets does.
 create function secret.match(p_open boolean[], p_givers int[], p_recipients int[], out giver_of int[], out short int[])
 language plpgsql immutable set search_path = '' as $$
 declare
   n constant int := cardinality(p_givers);
   v_gives_to int[] := array_fill(0, array[n]);
-  v_reached_from int[];
-  v_queue int[];
-  v_at int;
-  v_free int;
+  v_found record;
+  v_next int;
   v_before int;
   g int;
-  r int;
 begin
   giver_of := array_fill(0, array[n]);
   short := '{}';
   foreach g in array p_givers loop
-    v_queue := array[g];
-    v_at := 1;
-    v_reached_from := array_fill(0, array[n]);
-    v_free := 0;
-    while v_free = 0 and v_at <= cardinality(v_queue) loop
-      foreach r in array p_recipients loop
-        if v_reached_from[r] = 0 and p_open[(v_queue[v_at] - 1) * n + r] then
-          v_reached_from[r] := v_queue[v_at];
-          if giver_of[r] = 0 then
-            v_free := r;
-            exit;
-          end if;
-          v_queue := v_queue || giver_of[r];
-        end if;
-      end loop;
-      v_at := v_at + 1;
-    end loop;
-    if v_free = 0 then
-      short := short || v_queue;
+    v_found := secret.find_free(p_open, p_recipients, giver_of, g);
+    if v_found.free = 0 then
+      short := short || v_found.tried;
     end if;
     -- Back along the path, each giver takes the recipient that was reached from them.
-    while v_free <> 0 loop
-      giver_of[v_free] := v_reached_from[v_free];
-      v_before := v_gives_to[giver_of[v_free]];
-      v_gives_to[giver_of[v_free]] := v_free;
-      v_free := v_before;
+    v_next := v_found.free;
+    while v_next <> 0 loop
+      giver_of[v_next] := v_found.reached_from[v_next];
+      v_before := v_gives_to[giver_of[v_next]];
+      v_gives_to[giver_of[v_next]] := v_next;
+      v_next := v_before;
     end loop;
   end loop;
 end;
@@ -161,6 +170,35 @@ language sql stable set search_path = '' as $$
   from app.members m where m.id = any (p_people);
 $$;
 
+-- What to answer when everyone's choices leave no result, with those they leave out. Notes
+-- that a draw was tried, and whom it named the only time that it does.
+create function secret.refusal(p_game app.games, p_people uuid[], p_short uuid[]) returns jsonb
+language plpgsql volatile set search_path = '' as $$
+declare
+  v_part secret.basis;
+  v_short_by_part uuid[];
+begin
+  update app.games set stuck = true where id = p_game.id;
+  -- If what the organizer put there is enough to make it impossible, it goes by that alone,
+  -- and so tells nothing about the others' choices.
+  foreach v_part in array '{suggestions, organizer}'::secret.basis[] loop
+    v_short_by_part := secret.left_out(p_people, v_part);
+    if v_short_by_part <> '{}' then
+      return secret.naming(jsonb_build_object('answer', 'short', 'by', v_part), v_short_by_part);
+    end if;
+  end loop;
+  if p_game.named is not null then
+    return secret.naming(jsonb_build_object('answer', 'still', 'named', p_game.named),
+      array(select m.id from app.members m where m.game_id = p_game.id and m.left_out and m.plays));
+  end if;
+  -- Named once in a game, and kept: names given each time would tell, try by try, who is
+  -- kept apart from whom.
+  update app.members set left_out = true where id = any (p_short);
+  update app.games set named = cardinality(p_short) where id = p_game.id;
+  return secret.naming('{"answer": "short", "by": "everyone"}', p_short);
+end;
+$$;
+
 -- Draws a game for the account that organizes it, with everyone's choices or with the
 -- organizer's own list. Answers `drawn`; `already`; `few`, with fewer than 3 who play;
 -- `untried`, when the own list isn't open yet; or, when no result exists, `short` with whom
@@ -173,8 +211,6 @@ declare
   v_people uuid[];
   v_by secret.basis := case when p_own then 'suggestions' else 'everyone' end;
   v_short uuid[];
-  v_part secret.basis;
-  v_short_by_part uuid[];
 begin
   -- Every change to a game locks it first, so what this reads can't change under it.
   select * into v_game from app.games g where g.id = p_game and g.organizer_id = p_account for update;
@@ -201,26 +237,10 @@ begin
     return '{"answer": "drawn"}';
   end if;
 
-  if not p_own then
-    update app.games set stuck = true where id = p_game;
-    -- If what the organizer put there is enough to make it impossible, it goes by that alone,
-    -- and so tells nothing about the others' choices.
-    foreach v_part in array '{suggestions, organizer}'::secret.basis[] loop
-      v_short_by_part := secret.left_out(v_people, v_part);
-      if v_short_by_part <> '{}' then
-        return secret.naming(jsonb_build_object('answer', 'short', 'by', v_part), v_short_by_part);
-      end if;
-    end loop;
-    if v_game.named is not null then
-      return secret.naming(jsonb_build_object('answer', 'still', 'named', v_game.named),
-        array(select m.id from app.members m where m.game_id = p_game and m.left_out and m.plays));
-    end if;
-    -- Named once in a game, and kept: names given each time would tell, try by try, who is
-    -- kept apart from whom.
-    update app.members set left_out = true where id = any (v_short);
-    update app.games set named = cardinality(v_short) where id = p_game;
+  if p_own then
+    return secret.naming('{"answer": "short", "by": "suggestions"}', v_short);
   end if;
-  return secret.naming(jsonb_build_object('answer', 'short', 'by', v_by), v_short);
+  return secret.refusal(v_game, v_people, v_short);
 end;
 $$;
 

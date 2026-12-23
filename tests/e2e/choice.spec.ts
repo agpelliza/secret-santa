@@ -32,6 +32,8 @@ test("[exclusions/choose-who-not-to-be-drawn-with#the-organizer-marks-someone]",
   await open(page, `/games/${id}`, "Navidad en familia");
   await follow(page, CHOICE);
   await expect(page.getByText("No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís.", { exact: true })).toBeVisible();
+  // That the organizer finds out is for the others to know.
+  await expect(page.locator("main")).not.toContainText("se entera");
   await box(page, "Pedro").check();
   await save(page);
   await expect(heading(page)).toHaveText("Navidad en familia");

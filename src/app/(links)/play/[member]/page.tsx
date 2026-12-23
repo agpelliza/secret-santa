@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
@@ -29,11 +30,7 @@ export default async function PlayPage({ params, searchParams }: Props) {
         {"joined" in query ? <Notice tone="ok">{t("joined")}</Notice> : null}
         {query.saved === "choice" ? <Notice tone="ok">{tWays("choice.saved")}</Notice> : null}
         {"closed" in query && game.drawn ? <Notice tone="stop">{tGame("closed")}</Notice> : null}
-        <div className="next">
-          <p><b>{game.drawn ? tGame("drawn") : t("waiting")}</b></p>
-          {!game.drawn ? <p className="wrap">{t("waitingFor", { organizer: organizer.name })}</p>
-            : game.ownList ? <p className="wrap">{t("drawnOwn", { organizer: organizer.name })}</p> : null}
-        </div>
+        <WhereItStands game={game} organizer={organizer.name} />
         {game.drawn ? <Reveal home={home} seen={game.seen} /> : null}
         <GameFacts game={game} />
         <div>
@@ -52,6 +49,19 @@ export default async function PlayPage({ params, searchParams }: Props) {
           ))}
         </ul>
       </main>
+    </div>
+  );
+}
+
+/** Whether the draw is done, and if the organizer made it with their own list. */
+function WhereItStands({ game, organizer }: { game: { drawn: boolean; ownList: boolean }; organizer: string }) {
+  const t = useTranslations("play");
+  const tGame = useTranslations("game");
+  const more = game.drawn ? game.ownList && t("drawnOwn", { organizer }) : t("waitingFor", { organizer });
+  return (
+    <div className="next">
+      <p><b>{game.drawn ? tGame("drawn") : t("waiting")}</b></p>
+      {more ? <p className="wrap">{more}</p> : null}
     </div>
   );
 }

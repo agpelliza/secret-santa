@@ -3,7 +3,8 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { db } from "./e2e";
 import { heading, open } from "./games";
-import { linkOf, pathOf } from "./links";
+import { pairsOf } from "./db-draw";
+import { pathOf } from "./links";
 
 export const GAME = "Navidad en familia";
 export const ASK = "¿Sorteamos?";
@@ -39,10 +40,7 @@ export const see = tap("Ver a quién le regalás");
 export const hide = tap("Ocultar");
 
 /** Who gives to whom in a game, by name. */
-export const pairsIn = async (game: string): Promise<Record<string, string>> =>
-  Object.fromEntries((await db()`select g.name as giver, r.name as recipient from secret.pairs x
-    join app.members g on g.id = x.giver_id join app.members r on r.id = x.recipient_id
-    where x.game_id = ${game}::uuid order by g.position`).map((row) => [row.giver, row.recipient]));
+export const pairsIn = (game: string) => pairsOf(db(), game);
 
 /** Draws a game straight in the database, with these pairs. */
 export async function drawn(game: string, pairs: Record<string, string>, ownList = false) {
@@ -124,5 +122,3 @@ export async function expectSignIn(page: Page) {
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(heading(page)).toHaveText("¿Cuál es tu email?");
 }
-
-export { linkOf };

@@ -1,12 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/Button";
-import { HandOver } from "@/components/HandOver";
 import { GameFacts } from "@/components/GameFacts";
 import { Header } from "@/components/Header";
 import { Ways } from "@/components/Ways";
 import { PEOPLE_MAX, PLAYERS_MIN } from "@/domain/names";
-import { Reveal } from "@/app/_person/Reveal";
 import { linkToken } from "@/server/link-token";
+import { AfterDraw } from "./AfterDraw";
 import { People, type Person } from "./People";
 import { requireGame } from "./requireGame";
 
@@ -30,16 +29,7 @@ export default async function GamePage({ params, searchParams }: Props) {
       <Header title={game.name} main back={{ label: t("back"), href: "/games" }} action={{ label: t("edit"), href: `${home}/edit` }} />
       <main>
         <People game={{ id: game.id, name: game.name, drawn: game.drawn }} people={people} notice={await justDone(await searchParams, game.drawn)}>
-          {game.drawn ? (
-            <>
-              <div className="next">
-                <p><b>{t("drawn")}</b></p>
-                <p>{game.ownList ? t("drawnOwn") : t("drawnHelp")}</p>
-              </div>
-              {plays ? <Reveal home={home} /> : null}
-              <HandOver label={t("tell")} message={t(game.ownList ? "newsOwn" : "news", { game: game.name })} />
-            </>
-          ) : null}
+          {game.drawn ? <AfterDraw game={game} plays={plays} /> : null}
           <GameFacts game={game} />
         </People>
         <Ways ways={[
