@@ -4,7 +4,7 @@ import { expect, test } from "../support/test";
 import { account, db, signedInDevice } from "../support/e2e";
 import { gameOf, heading, inDays, inWords, open, options, storedNames } from "../support/games";
 import { anasGame, join } from "../support/links";
-import { mark, openChoice, openSuggestions, pick, SEPARATE, storedChoice, storedPairs, suggest, suggested, takeBack } from "../support/exclusions";
+import { mark, openChoice, openSuggestions, pick, SEPARATE, setPlays, storedChoice, storedPairs, suggest, suggested, takeBack } from "../support/exclusions";
 import { homeOf, organizerOf, save } from "../support/profiles";
 import { alert, chose, CLOSED, drawn, GAME, neverSays, openGame, pairsIn, says, triedBefore } from "../support/draw";
 
@@ -146,4 +146,15 @@ test("[games/edit-the-game-s-details#stop-playing-from-an-open-form]", async ({ 
   await save(page);
   await expect(heading(page)).toHaveText("Reyes");
   expect(await pairsIn(id)).toEqual(RING);
+});
+
+test("a choice saved after its organizer stopped playing and the game was drawn says that it closed", async ({ page, context }) => {
+  const { accountId } = await signedInDevice(context);
+  const id = await gameOf(accountId, FOUR);
+  await openChoice(page, `/games/${id}`);
+  await mark(page, ["Pedro"]);
+  await setPlays(id, false);
+  await drawn(id, { Juan: "Vale", Vale: "Pedro", Pedro: "Juan" });
+  await save(page);
+  await closed(page);
 });
