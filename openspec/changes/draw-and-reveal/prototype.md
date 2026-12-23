@@ -16,6 +16,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/run-the-draw#draw-a-game | ¿Sorteamos?: Falta que entren 2, "Sortear", then Recién sorteado |
 | draw/run-the-draw#what-the-page-says-first | Falta que entren 2 |
 | draw/run-the-draw#everyone-has-joined | ¿Sorteamos?: Ya entraron todas |
+| draw/run-the-draw#one-person-hasn-t-joined | ¿Sorteamos?: Falta que entre 1 |
 | draw/run-the-draw#not-enough-people-yet | Falta gente |
 | draw/run-the-draw#someone-left-before-drawing | Falta gente |
 | draw/run-the-draw#an-organizer-who-doesn-t-play | El juego, ya sorteado: Ana no juega |
@@ -28,10 +29,13 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/run-the-draw#after-the-delivery-date | Not a screen: Recién sorteado |
 | draw/say-when-the-draw-can-t-be-done#one-person-is-left-with-nobody | Una persona queda sin nadie |
 | draw/say-when-the-draw-can-t-be-done#several-people-could-be-left-with-nobody | Varias personas |
+| draw/say-when-the-draw-can-t-be-done#it-still-can-t-be-done | Todavía no se puede |
+| draw/say-when-the-draw-can-t-be-done#someone-named-was-removed | Not a screen: Todavía no se puede, without the names |
 | draw/say-when-the-draw-can-t-be-done#a-large-group-kept-apart | Not a screen: Varias personas, with 6 names |
 | draw/say-when-the-draw-can-t-be-done#the-organizer-is-one-of-them | Quien organiza es una |
 | draw/say-when-the-draw-can-t-be-done#the-organizer-made-it-impossible | Alcanza con lo de Ana |
 | draw/say-when-the-draw-can-t-be-done#made-impossible-on-purpose | Not a screen: Una persona queda sin nadie, with the cause of Alcanza con lo de Ana |
+| draw/say-when-the-draw-can-t-be-done#trying-again-to-find-out | Not a screen: Todavía no se puede |
 | draw/say-when-the-draw-can-t-be-done#nothing-says-who-chose | Not a screen: Varias personas |
 | draw/say-when-the-draw-can-t-be-done#ask-them-to-review-it | Varias personas, "Mandar mensaje"; Mensaje copiado; Mensaje para copiar a mano |
 | draw/say-when-the-draw-can-t-be-done#draw-once-it-was-reviewed | Not a screen: Varias personas, "Probar de nuevo", then Recién sorteado |
@@ -47,6 +51,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/reveal-who-you-give-to#the-organizer-reveals-theirs | El juego, ya sorteado: Ve a quién le regala |
 | draw/reveal-who-you-give-to#open-their-profile | Ve a quién le regala, "Ver su perfil"; then C4's page |
 | draw/reveal-who-you-give-to#hide-it | Ve a quién le regala, "Ocultar" |
+| draw/reveal-who-you-give-to#reveal-before-the-scripts-load | Not a screen: Ve a quién le regala; Sorteado, sin ver |
 | draw/reveal-who-you-give-to#nothing-is-sent-before-the-tap | Sorteado, sin ver |
 | draw/reveal-who-you-give-to#join-after-the-draw | C3's question, then Sorteado, sin ver |
 | draw/reveal-who-you-give-to#the-organizer-s-new-name | Not a screen: Ve a quién le regala |
@@ -147,7 +152,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 
 - **States:** empty (too few people, an empty list), loading (drawing, revealing), error (it can't be done, with each
   person's choices or with the list; a failure on each page) and success.
-- **Sizes:** all 46 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
+- **Sizes:** all 47 states were checked at 375 and 320 px wide: nothing overflows, with names of 40 characters, and every
   button and field is at least 44 × 44 px.
 - **Keyboard:** everything is a link, a button or a native field.
 - **Focus:** a new page puts it on its heading. Revealing moves it to the name, and hiding back to the button.

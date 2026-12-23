@@ -68,7 +68,7 @@ Everyone who plays, the organizer included, SHALL be able to mark, from "Con qui
 te toque", the people they don't want to be drawn with. It works both ways: neither is to give to
 the other. Two people are to be kept apart while the mark counts for either of them, unless the organizer
 draws with their own list (see the draw spec). To everyone but the organizer, the page SHALL say that, if the draw
-can't be done, the organizer sees who is left with nobody and may draw with a list of their own.
+can't be done, the organizer sees once who is left with nobody, and may draw without counting what each person chose.
 
 The page SHALL list everyone else who plays, in the order of the game's list, and SHALL say
 beside each person the organizer suggested, "Lo sugirió" and the organizer's name, or "Lo
@@ -118,7 +118,7 @@ the last one saved SHALL stay.
 
 #### Scenario: What the page explains
 - **WHEN** Juan opens it in Ana's game
-- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana va a ver quiénes se quedan sin nadie, y puede decidir a quiénes separar."
+- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana va a ver una vez quiénes se quedan sin nadie, y puede sortear sin tener en cuenta lo que eligió cada persona."
 
 #### Scenario: Everyone marked
 - **WHEN** Juan marks everyone and taps "Guardar"
@@ -148,7 +148,7 @@ the last one saved SHALL stay.
 What a person saved SHALL be shown and sent only to the device that saved it with their link or,
 for the organizer's own, to the account that organizes the game. The app SHALL give no sign to
 anybody else of what they saved, nor of whether they saved, the people concerned included, with one
-exception: when the organizer tries to draw and it can't be done, they are told who is left with nobody, and never who chose (see
+exception: the first time the organizer tries to draw and it can't be done, they are told who is left with nobody, and never who chose (see
 the draw spec). A
 suggestion SHALL be shown and sent only to the organizer and to the two people it names.
 

@@ -33,6 +33,10 @@ pages or sending their forms SHALL open the game's page, which shows how the gam
 - **WHEN** everyone but Ana has joined and Ana opens "Sortear"
 - **THEN** the page says nothing about people who haven't joined
 
+#### Scenario: One person hasn't joined
+- **WHEN** everyone but Ana and Pedro has joined and Ana opens "Sortear"
+- **THEN** the page says "Todavía no entró 1 persona. Participa igual, y va a ver a quién le regala cuando entre con su link."
+
 #### Scenario: Not enough people yet
 - **WHEN** 2 people play and Ana opens the game, and also opens the draw's address directly
 - **THEN** the game's page offers no "Sortear", and the address opens the game's page
@@ -75,28 +79,41 @@ pages or sending their forms SHALL open the game's page, which shows how the gam
 
 ### Requirement: Say when the draw can't be done
 When no valid result exists, the app SHALL draw nothing and SHALL say that it can't be done with what
-each person chose. It SHALL name everyone who can be left with nobody to give to when as many people as
-possible are given someone, in the order of the game's list. That is always at least one person, and is the same
-each time while nothing changes. It SHALL NOT say who anyone chose or suggested, nor who chose. It SHALL say
-that the cause may be what they chose, what someone else chose or the organizer's suggestions.
+each person chose. The first time in a game, it SHALL name everyone who can be left with nobody to give to when as many people as
+possible are given someone, in the order of the game's list. That is always at least one person. It SHALL say that the cause may
+be what they chose, what someone else chose or the organizer's suggestions, and that the app won't give other names in this game. It SHALL NOT say who anyone
+chose or suggested, nor who chose.
+
+From then on, a draw that can't be done SHALL say only that it still can't, and show again the names said the first time, without
+those of people who were removed since. Neither those names nor anything else in the answer SHALL depend on what the others chose since. So trying again SHALL
+tell the organizer nothing about the others' choices, whatever they change in the game, except when it draws. The page that asks SHALL show the
+names said the first time too, each time it is opened.
 
 If the organizer's suggestions, with what the organizer chose if they play, are already enough to make it impossible,
-the app SHALL go by those alone: it SHALL say that they are enough, and name people as if nobody else had chosen
-anything. So the organizer SHALL NOT learn about the others' choices from a draw that they made impossible themselves.
+the app SHALL go by those alone: it SHALL say so, and name people as if nobody else had chosen
+anything. This SHALL NOT count as the first time, and SHALL happen each time.
 
-The page SHALL then offer a message that asks to review the choice, which names nobody, and SHALL hand it
-over like a link's: by the device's share menu; or else copied, saying so; or else shown to
-copy by hand. It SHALL lead to "A quiénes separar", to "Con quién no querés que te toque" if the
+Except in that last case, the page SHALL offer a message that asks to review the choice, for the people named or for the whole group. It names nobody, and the
+app SHALL hand it over like a link's: by the device's share menu; or else copied, saying so; or else shown to
+copy by hand. In every case the page SHALL lead to "A quiénes separar", to "Con quién no querés que te toque" if the
 organizer plays, and to drawing with the organizer's own list (see below). "Probar de nuevo", in place of "Sortear", SHALL try again. The app SHALL say whether
 the draw can be done only when the organizer tries to draw, never before.
 
 #### Scenario: One person is left with nobody
 - **WHEN** Ana, Juan, Vale, Pedro and Luz play, the other four each marked Pedro, and Ana taps "Sortear"
-- **THEN** the page says "No se puede sortear con lo que eligió cada persona.", "Pedro se queda sin nadie a quien regalarle." and "Puede ser por lo que eligió, por lo que eligió otra persona o por tus sugerencias.", and nothing is drawn
+- **THEN** the page says "No se puede sortear con lo que eligió cada persona.", "Pedro se queda sin nadie a quien regalarle." and "Puede ser por lo que eligió, por lo que eligió otra persona o por tus sugerencias. En este juego no te vamos a decir otros nombres, para cuidar lo que eligió cada persona.", and nothing is drawn
 
 #### Scenario: Several people could be left with nobody
 - **WHEN** Ana, Juan and Vale play, Juan marked Vale, and Ana taps "Sortear"
-- **THEN** the page says "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale." and "Puede ser por lo que eligieron, por lo que eligió otra persona o por tus sugerencias."
+- **THEN** the page says "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale." and "Puede ser por lo que eligieron, por lo que eligió otra persona o por tus sugerencias. En este juego no te vamos a decir otros nombres, para cuidar lo que eligió cada persona."
+
+#### Scenario: It still can't be done
+- **WHEN** Ana, Juan, Vale and Pedro play, the other three each marked Pedro, Ana tried to draw, everyone unmarks him, Juan, Vale and Pedro all mark each other, and she taps "Probar de nuevo"
+- **THEN** the page says "Todavía no se puede sortear con lo que eligió cada persona." and "La primera vez, Pedro se quedaba sin nadie a quien regalarle.", and names nobody else
+
+#### Scenario: Someone named was removed
+- **WHEN** the draw couldn't be done and the page named Pedro, Ana removes him, and the draw still can't be done
+- **THEN** the page says "Todavía no se puede sortear con lo que eligió cada persona." and names nobody
 
 #### Scenario: A large group kept apart
 - **WHEN** 10 people play, 6 of them are all kept apart from each other, and Ana taps "Sortear"
@@ -108,11 +125,15 @@ the draw can be done only when the organizer tries to draw, never before.
 
 #### Scenario: The organizer made it impossible
 - **WHEN** Ana, Juan and Vale play, Ana marked Juan, and she taps "Sortear"; and in another game Ana doesn't play, Juan, Vale and Pedro do, she suggested Juan and Vale, and she taps it
-- **THEN** the first page names "Ana (vos) y Juan" and says "Ya pasa solo con tus sugerencias y lo que elegiste vos.", and the second names "Juan y Vale" and says "Ya pasa solo con tus sugerencias."
+- **THEN** the first page says "No se puede sortear con tus sugerencias y lo que elegiste vos." and names "Ana (vos) y Juan", and the second says "No se puede sortear con tus sugerencias." and names "Juan y Vale"; both lead to what she can change, and neither offers a message for the others
 
 #### Scenario: Made impossible on purpose
 - **WHEN** Ana, Juan, Vale and Pedro play, Ana adds Luz and suggests separating her from everyone, and taps "Sortear", first when nobody chose anything, and then after Juan marked Vale
 - **THEN** both times the page names only Luz, and what Ana is sent is the same
+
+#### Scenario: Trying again to find out
+- **WHEN** Ana added Luz, Leo and Paz, opened their links herself and, as Luz and as Leo, marked everyone but Paz; she tries to draw, and then again after each of many changes to her suggestions
+- **THEN** no try draws and, after the first, what she is sent never depends on whom Juan, Vale and Pedro marked
 
 #### Scenario: Nothing says who chose
 - **WHEN** Ana, Juan and Vale play, and in one game Juan marked Vale, in another Vale marked Juan, and in another both did
@@ -166,7 +187,7 @@ any draw.
 
 #### Scenario: Come back another day
 - **WHEN** the draw couldn't be done, and Ana leaves and opens "Sortear" from the game's page again, whether or not Juan has unmarked Vale since
-- **THEN** the page that asks is the same both times, and leads to "Sortear con mi lista"
+- **THEN** the page that asks is the same both times, says "La última vez no se pudo sortear.", shows the names said the first time, and leads to "Sortear con mi lista"
 
 #### Scenario: The list can't be done either
 - **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista"
@@ -182,7 +203,8 @@ own page and the organizer on the game's page. It SHALL be hidden until they tap
 regalás", with a warning to mind who else is looking at the screen. Until then, nothing on the page nor
 in what the server sent SHALL say who it is. After the tap the page SHALL show the name, lead to that person's
 profile, and offer "Ocultar". It SHALL be hidden again when the page is opened or loaded again,
-and when the person goes to another page and comes back. It SHALL be read to a screen reader only after the tap.
+and when the person goes to another page and comes back. If they tapped before the page's scripts loaded, loading it again MAY send
+the tap again, as browsers do with any form; opening the page from its address or from the link SHALL hide it. It SHALL be read to a screen reader only after the tap.
 They SHALL be able to see it as often as they like.
 
 #### Scenario: Reveal it
@@ -200,6 +222,10 @@ They SHALL be able to see it as often as they like.
 #### Scenario: Hide it
 - **WHEN** Juan sees that he gives to Vale and taps "Ocultar", and later opens his page again
 - **THEN** each time it is hidden, with "Ver a quién le regalás" to see it again, and it is still Vale
+
+#### Scenario: Reveal before the scripts load
+- **WHEN** Juan taps "Ver a quién le regalás" with the browser's scripts turned off, then "Ocultar", then the first again, and then opens his link
+- **THEN** the name shows, is hidden, shows again, and is hidden
 
 #### Scenario: Nothing is sent before the tap
 - **WHEN** Juan gives to Vale in one game, and to Pedro in another with the same people, and he opens his page in each without tapping

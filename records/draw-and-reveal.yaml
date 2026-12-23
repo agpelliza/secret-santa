@@ -2,9 +2,10 @@ evidence:
   - what: "Before approval, tried the draw on local Postgres, in transactions that were rolled back (2026-12-23)"
     result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
   - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
-    result: "46 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+    result: "47 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
 learning:
   - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
+  - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. Limiting how much an answer can tell over all the tries was the fix; guarding each try wasn't."
 findings:
   - reviewer: spec
     category: security
@@ -12,7 +13,7 @@ findings:
     location: openspec/changes/draw-and-reveal/design.md:176
     summary: "The organizer could find out which pairs chose to be kept apart, as often as they liked and without drawing, though the accepted risk said the opposite"
     evidence: "Simulated by the reviewer: with an invented person kept apart from everyone, or an own list that can't be drawn, the answers told \"nobody marked\", \"Juan marked Vale\" and \"Vale marked Pedro\" apart, and no try drew"
-    fix: "When the organizer's own part is enough to make the draw impossible, the app names people from that alone. The own list needs an ordinary draw that couldn't be done, and never says whether one can be done by then. New scenarios. What is left is written in the accepted risks. Tried on local Postgres: 3,600 tries, and none of those answers changed with what the others chose"
+    fix: "When the organizer's own part is enough to make the draw impossible, the app names people from that alone. The own list needs an ordinary draw that couldn't be done, and never says whether one can be done by then. New scenarios. The second review got around it with invented people's links; see its finding. Tried on local Postgres: 3,600 tries, and none of those answers changed with what the others chose"
     status: fixed
   - reviewer: spec
     category: spec
@@ -61,4 +62,52 @@ findings:
     summary: "It could be read as offering \"Avisarles a todos\" only to an organizer who plays"
     evidence: "\"SHALL let an organizer who plays see who they give to and tell everyone\""
     fix: "The sentence is split, and #an-organizer-who-doesn-t-play names the button"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:83
+    summary: "The organizer could still read other people's choices pair by pair without drawing, by blocking the draw with invented people whose links they open themselves"
+    evidence: "Simulated by the reviewer with 6 people and 3 invented ones: each try, with other suggestions, told from the names whether one pair was kept apart"
+    fix: "The maintainer decided that people are named only the first time in a game (2026-12-23). The names are stored, and later tries repeat them. What one answer can still tell is in the accepted risks. Tried on local Postgres with the reviewer's setup and in 2,000 random tries: after the first, no answer depended on the others' choices. New scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:121
+    summary: "The page where players choose never said that their marks may not count"
+    evidence: "The own list ignores what each person saved, and only the organizer was told"
+    fix: "The added sentence says that the organizer can draw without counting what each person chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:87
+    summary: "When the organizer's own part makes the draw impossible, the page blamed everyone and offered a message for the others"
+    evidence: "If Ana marked Juan herself, nobody else can fix it"
+    fix: "The page says that it is the organizer's part, leads to what they can change and offers no message"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:93
+    summary: "It wasn't clear who the message asking to review is for"
+    evidence: "When the other four marked Pedro, asking only Pedro can't help"
+    fix: "The page and the requirement say that it is for the people named or the whole group, since it can depend on anyone"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/design.md:141
+    summary: "Loading the page again doesn't hide the name if it was revealed before the scripts loaded"
+    evidence: "The page is then the answer to a form, which browsers send again"
+    fix: "The requirement allows that case, and a new scenario has the scripts turned off"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:28
+    summary: "The words for exactly one person who hasn't joined were only in the prototype"
+    evidence: "The spec had scenarios for 2 people and for none"
+    fix: "New scenario, one-person-hasn-t-joined"
     status: fixed

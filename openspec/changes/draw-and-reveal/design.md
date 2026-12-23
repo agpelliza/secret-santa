@@ -42,7 +42,8 @@ choices and write the pairs, which C4 closed to it, and a mistake or a log could
 
 | Where | What | `app` may |
 |---|---|---|
-| `app.games` gains `drawn_at`, `own_list` and `stuck` | When it was drawn, whether with the organizer's own list, and whether an ordinary draw was tried and couldn't be done | read |
+| `app.games` gains `drawn_at`, `own_list`, `stuck` and `named` | When it was drawn, whether with the organizer's own list, whether an ordinary draw was tried and couldn't be done, and whether names were already given | read |
+| `app.members` gains `left_out` | Whether the person was among those named, that one time | read |
 | `secret.pairs` | `game_id`, `giver_id` (key), `recipient_id` (unique) | nothing, nor use the schema |
 | `secret.seen` | `member_id` and `link_id` (key): that who the person gives to was seen with that link | nothing |
 
@@ -62,7 +63,7 @@ People are numbered in the list's order, and a square of yes and no says who may
    people as possible. The same method finds them: when a giver can't be placed, they are that giver and
    everyone reached while trying. This group doesn't depend on the order. Before naming them, it does the same with
    the organizer's part alone: every suggestion, and what the organizer marked. If that is already impossible, it
-   names that group instead.
+   names that group instead. Otherwise the names are stored the first time, and later answers give the stored ones.
 3. **If it can,** it shuffles everyone up to 300 times and takes the first shuffle that breaks nothing. That makes every valid
    result equally likely.
 4. **If no shuffle works,** which happens with large games and many people kept apart, it uses the exact method with
@@ -80,7 +81,12 @@ Tried on local Postgres on 2026-12-23, in transactions that were rolled back:
 - a second draw changes nothing, and another account gets nothing;
 - in 3,600 tries over random games, an answer given by the organizer's part alone never changed with what the others
   chose. 1,600 of them had an invented person kept apart from everyone, with which, before that step, the spec review had
-  read other people's choices without drawing.
+  read other people's choices without drawing;
+- with three invented people whose links the organizer opened, the way the second review read them, only the first answer depended on the others'
+  choices. In 2,000 more tries with random suggestions and choices, made after the first, none did.
+
+*Alternative:* name people each time, or limit how often. Both let an organizer with invented people ask about one pair after another. Names
+that are given once and kept leave one answer in a game, and an honest organizer can still see them on another day.
 
 *Alternative:* with the own list, check first whether the ordinary draw can be done and refuse if so. That
 answer would come without a draw, so the organizer could ask it as often as they liked.
@@ -95,7 +101,7 @@ game of 3, there is no such person, and the organizer would have nobody to ask.
 
 | Function | Answers |
 |---|---|
-| `app.draw(game, account, own)` | `drawn`, `already`, `few`, `untried` (only with the own list), or `short` with the ids to name and whether the organizer's part is enough; null if the account doesn't organize the game |
+| `app.draw(game, account, own)` | `drawn`, `already`, `few`, `untried` (only with the own list), `short` with the ids to name and whether the organizer's part is enough, or `still` with the ids named the first time; null if the account doesn't organize the game |
 | `app.reveal(member, device, account)` | The recipient's id and name, and records that this link saw it; or null |
 
 - `draw` with the own list needs `stuck`, and otherwise answers `untried`. It never looks at what each person chose, so its
@@ -104,7 +110,7 @@ game of 3, there is no such person, and the organizer would have nobody to ask.
   while a page loads.
 - `participant_game` also returns whether the game is drawn and with how many earlier links it was seen: the rows in
   `seen` with another link. It doesn't return whether it was drawn with the own list, so that can't reach a participant's page.
-- `findGame` reads the three new columns of `games`.
+- `findGame` reads the new columns. Names stored are of no use to anyone else, and `participant_game` doesn't return them.
 - Internal functions live in `secret`, which `app` can't use. Execute is revoked from `public` on all.
 
 ### What closes
@@ -129,11 +135,12 @@ the suggestions does the same. The draw's own two pages open the game's page wit
 | `/games/[id]/suggestions?from=draw` | "A quiénes separar", whose way back leads to the page above |
 
 - The answer that it can't be done is a form's state, never in the address, and is gone when the page is
-  loaded again. Neither page says anything on opening about whether a draw is possible; the page that asks only leads to the
-  other when `stuck`.
+  loaded again. Neither page says anything on opening about whether a draw is possible; when `stuck`, the page that asks says that the last try couldn't be done, shows the
+  stored names and leads to the other.
 - After drawing, the action opens `/games/[id]?drawn`. `already` and `few` open `/games/[id]`, and `untried` opens `/games/[id]/draw`.
 - **The reveal is a form,** with the same component on both pages. Its state holds the name, so it works before the scripts load,
-  no address holds it, and loading the page again hides it. The component is keyed so that coming back from
+  no address holds it, and loading the page again hides it. Before the scripts load, the page shown is the answer to the form, so the
+  browser may send it again on loading it again; the spec allows it. The component is keyed so that coming back from
   another page starts hidden too. Hiding clears the state. "Ver su perfil" leads to the person's page, whose address everyone can open for everyone.
 - The proof follows the address, as in C4: `/play/…` passes the device, `/games/…` the account.
 - `/play/…` and `/games/…` already get `no-store`.
@@ -185,9 +192,10 @@ its own piece of work, after this.
 - **Names hint at choices,** above all in small games: → decided by the maintainer. Players are told where they
   choose, and the page says that the cause may be someone else's choice.
 - **The organizer could try draws to learn about choices:** → a try that nobody's choice blocks draws, for good; a draw
-  the organizer blocked says nothing about the others; and the pages never say beforehand whether it can be done. What is left: while
-  the others' choices do make it impossible, changing the suggestions and trying again can tell more. Limiting the tries would
-  also stop an organizer who is waiting for people to review.
+  the organizer blocked says nothing about the others; names are given once; and the pages never say beforehand whether it can be done.
+  What is left is that one answer, which an organizer with invented people can aim at two others.
+- **An honest organizer isn't told who is left out after people review:** → they can send the message to the whole group again, or decide
+  alone. Trying again is free, and draws as soon as it can.
 - **An organizer can force their own list,** by making the ordinary draw impossible first: → the message for the group says that they
   decided, but they can choose not to send it. It is their game, and they can already invent people in it.
 - **A draw by mistake can't be undone:** → the page says so before, in bold, and the tap is on a second page.

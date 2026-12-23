@@ -2,8 +2,8 @@
 
 - [ ] 1.1 Check that profiles-and-exclusions was merged and that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
 - [ ] 1.2 Write unit tests for joining any number of names with "y" or "e"; see them fail; extend src/domain/names.ts; verify they pass
-- [ ] 1.3 Write database tests for `drawn_at`, `own_list`, `stuck`, `secret.pairs` and `secret.seen` (what `app` may do, pairs across games, giving or receiving twice, giving to oneself, deleted with the person and the game) and add them to tests/db/role.test.ts; see them fail; write the migration; verify they pass
-- [ ] 1.4 Write database tests for `draw`: draw/run-the-draw#kept-apart, #a-choice-made-with-an-earlier-link-counts, #chance-decides, #drawn-at-the-same-time and #after-the-delivery-date, draw/say-when-the-draw-can-t-be-done#a-large-group-kept-apart and #made-impossible-on-purpose, draw/draw-with-the-organizer-s-own-list#only-the-list-counts, random games against an exhaustive search, random games whose organizer's part is enough against what the others chose, the exact method when no shuffle works, and each kind of account; see them fail; write the functions; verify they pass
+- [ ] 1.3 Write database tests for `drawn_at`, `own_list`, `stuck`, `named`, `left_out`, `secret.pairs` and `secret.seen` (what `app` may do, pairs across games, giving or receiving twice, giving to oneself, deleted with the person and the game) and add them to tests/db/role.test.ts; see them fail; write the migration; verify they pass
+- [ ] 1.4 Write database tests for `draw`: draw/run-the-draw#kept-apart, #a-choice-made-with-an-earlier-link-counts, #chance-decides, #drawn-at-the-same-time and #after-the-delivery-date, draw/say-when-the-draw-can-t-be-done#a-large-group-kept-apart, #made-impossible-on-purpose and #trying-again-to-find-out, draw/draw-with-the-organizer-s-own-list#only-the-list-counts, random games against an exhaustive search, random games whose organizer's part is enough against what the others chose, the exact method when no shuffle works, and each kind of account; see them fail; write the functions; verify they pass
 - [ ] 1.5 Write database tests for `reveal` with each kind of device and account, before and after the draw, for an organizer who doesn't play, and for what `participant_game` says after each kind of new link; see them fail; write the functions; verify they pass, and that they fail with the check of who asks removed
 - [ ] 1.6 Write database tests for a closed game, with the app's own checks and without them, including participants/the-list-closes-with-the-draw#removing-and-drawing-at-the-same-time and exclusions/exclusions-close-with-the-draw#choosing-while-the-draw-runs; see them fail; write the policies, the trigger and the new answers; verify they pass
 
@@ -16,7 +16,7 @@
 
 ## 3. The reveal
 
-- [ ] 3.1 Write failing tests for draw/reveal-who-you-give-to (its seven scenarios), games/the-game-s-page#after-the-draw and personal-links/the-participant-s-page#the-game-was-drawn; implement; verify they pass
+- [ ] 3.1 Write failing tests for draw/reveal-who-you-give-to (its eight scenarios), games/the-game-s-page#after-the-draw and personal-links/the-participant-s-page#the-game-was-drawn; implement; verify they pass
 - [ ] 3.2 Write failing tests for draw/a-new-link-after-the-draw (its five scenarios) and personal-links/a-new-link-replaces-the-old-one#a-new-link-once-the-game-is-drawn; implement; verify they pass
 - [ ] 3.3 Write failing tests for draw/tell-everyone (its four scenarios); implement; verify they pass
 - [ ] 3.4 Write failing tests for draw/nobody-sees-anyone-else-s (its five scenarios); implement what is missing; verify they pass, and that they fail when a page is made to send the pair and with each access check removed

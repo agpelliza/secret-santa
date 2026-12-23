@@ -14,14 +14,15 @@ can be drawn yet. The draw is what the app is for, and the last of the five chan
   organizer can't start or stop playing, and exclusions can't change. The app says so before drawing.
   Someone who leaves, or was forgotten, is C11; until then it takes a new game.
 - **When what people chose makes the draw impossible, the app names who could be left with nobody**
-  (decided 2026-12-23), so the organizer can ask them to review it, with a message ready to send. It
-  doesn't say who chose what.
+  (decided 2026-12-23), so the organizer can ask for it to be reviewed, with a message ready to send. It
+  doesn't say who chose what. It names people only the first time in a game: later tries say only that it still can't be
+  done (decided 2026-12-23, after the spec review showed that names given each time could be used to find out who chose whom).
 - **Or the organizer decides alone** (decided 2026-12-23): they draw with their own list, "A
   quiénes separar", and what each person chose doesn't count. It is offered only once the ordinary draw was tried and
   couldn't be done. Telling the others is up to the organizer, and the ready message says it.
 - **BREAKING: C4's promise to players changes.** Its page said that nobody sees what they choose.
-  That stays true, but now it also says that the organizer may be told who is left with nobody, and may draw
-  with a list of their own.
+  That stays true, but now it also says that the organizer is told once who is left with nobody, and may draw
+  without counting what each person chose.
 - **A new link made after the draw shows who the person gives to** (decided 2026-12-23), so a lost
   phone isn't a dead end. If it was already seen with earlier links, the page says so.
 - **The organizer tells everyone,** with a message ready for the group's chat. No emails (C15).
@@ -58,10 +59,9 @@ Not in this change:
   tap. The organizer isn't told who has looked.
 - **Accepted risk:** naming who could be left with nobody hints at what people chose. In a game of 3 or 4
   it can give it away: with 3 people, any two who are kept apart are the two named. Players are told, on the page
-  where they choose, that the organizer may see those names. While what the others chose makes the draw impossible,
-  the organizer can also change their suggestions and try again, and work out more from who is named. When the organizer's own
-  part is enough to make it impossible, the names say nothing about the others. And a try that isn't impossible draws,
-  for good.
+  where they choose, that the organizer may see those names. An organizer who adds invented people and opens
+  their links can choose what that one answer is about, such as whether two people are kept apart. There is one such answer in a
+  game. Any other try says nothing about the others' choices, or draws for good.
 - **Accepted risk:** when the organizer decides alone, someone can be drawn with a person they
   didn't want. An organizer who means to can make the ordinary draw impossible first. The app reminds the organizer to tell everyone, but doesn't tell them itself.
 - **Accepted risk:** the organizer has everyone's links, so they can open one in a private window and
