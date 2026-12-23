@@ -1,0 +1,191 @@
+evidence:
+  - what: "Before approval, tried the deletion on local Postgres, in a transaction that was rolled back and in a throwaway database (2026-12-23)"
+    result: "A drawn game of 50 people, with 2,450 choices and 1,000 wishes, was deleted as the app's role in about 6 ms and left nothing. Another account deleted nothing. A game whose date was being moved stayed. Deleting an account also deleted its user in Auth"
+  - what: "Reproduced the two deadlocks that the spec review found, and tried the new lock order"
+    result: "Both ended in a deadlock as the code is today, and neither in the new order"
+  - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check"
+    result: "19 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+  - what: "Ran the new tests before their code (2026-12-23): the database's, the forms' and pages', and the daily address's"
+    result: "All failed first but three. games/edit-the-game-s-details#edit-on-the-last-day already worked once the database had the new columns. data-retention/delete-unused-accounts#what-my-account-says and the test of what counts as using an account were written after their code"
+  - what: "Broke 15 things on purpose, one at a time: 7 in the database (lock order, skipping accounts in use, codes on their way, the user in Auth, the date in Buenos Aires, the day itself) and 8 in the app (both rules for a shorter time, the secret, a failure stopping the rest, deleting someone else's game, deleting without signing in)"
+    result: "All 15 were caught by a test, both deadlocks among them, and each was put back"
+  - what: "The complete suites on 02a27dc, before the reviews: npx playwright test and npx vitest run"
+    result: "448 browser tests and 450 unit and database tests passed"
+  - what: "Walked the design's Verification list with a browser for each person, on the built app and with npm run dev, at phone size (2026-12-23), by script, reading what each page said"
+    result: "The date moved on both people's pages. A time that had passed was refused. After deleting a drawn game no table had its ids, and Juan's open page, his link, Vale's page, Ana's other tab and the address all stopped working. The daily address refused calls without the secret, and with it deleted a game due yesterday and an unused account, in Auth too. Signing in again gave a new account. The app's log had only the two lines with counts"
+  - what: "Compared 11 screens with the approved prototype, at 375 px and 1100 px wide"
+    result: "Same texts and order in what this change adds. The rest of the game's page, the buttons in My account and the page not found are as they were before it"
+  - what: "First code review, 2026-12-23, on 90ecb4b: three reviewers, each in its own clone and database"
+    result: "Security found nothing: deleting someone else's game, by address or in the database, and calling the daily address without the secret were all refused. Correctness found no fault in the code, tried 150 rounds of deletions at the same time as everything else with no error, and found one gap in the tests. It also noted, without raising it, that no test held signing in to the lock order: with the other order, a direct try ended in a deadlock. Simplicity had five suggestions. All fixed, and signing in has its test"
+  - what: "Broke what the review's fixes protect: the order of the cleanup's steps, the order in which signing in touches the account, and the 24 hours of a code on its way"
+    result: "Each was caught by a test, the second as a real deadlock, and each was put back"
+  - what: "Second and last code review, 2026-12-23, on 50d3526, with the same three reviewers"
+    result: "Security found nothing, and after an account was deleted found its email only in Auth's audit log, which the cleanup empties after 24 hours. Correctness ran all 451 and 448 tests and 120 rounds of everything at once with no fault in the code, and raised one question about the spec. Simplicity found that the first round's fix had made asking for a code slow with many accounts. No reviewer has seen the fixes: an index, a shorter test helper and a test of the exact end of the unused year"
+  - what: "Measured app.prune_unverified with 1,000 accounts and 5,000 refused requests in a day, in a transaction that was undone"
+    result: "196 ms without the new index and 3.7 ms with it"
+  - what: "Broke the rule of the unused year in three ways: 366 days, the date in UTC, and one day early"
+    result: "The new test caught the three, and the rule was put back"
+  - what: "harness test on c050920, after both reviews and their fixes (2026-12-23)"
+    result: "Tests ready. It lists one lost test in tests/db/games-tables.test.ts, \"can't delete their own row, nor a game\": organizers can delete their games now, so it became a test that they delete only their own game, and still not their own row. The commits after it change only documents and this record, and archive the change"
+learning:
+  - "A spec for something that happens by date needs its examples relative to today. With fixed dates, one would have stopped being possible two days after it was written."
+  - "A test that calls the parts of a job itself, in the right order, doesn't prove that the job does. Test an order through whatever runs it for real."
+  - "Moving a condition from a query into a function can turn one search into one for each row. After sharing a rule in SQL, look at the plan of every query that uses it, with many rows."
+findings:
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: "openspec/changes/data-retention/specs/games/spec.md"
+    summary: "Three scenarios with fixed calendar dates stop being possible as time passes, the first from 25 December 2026"
+    evidence: "The form accepts delivery dates from today on, and the design moves the stored dates, not the clock"
+    fix: "Scenarios that a form or the cleanup compares with today are now relative to it. A fixed date stays only in the rule for a shorter month"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: "openspec/changes/data-retention/specs/data-retention/spec.md"
+    summary: "The spec counted opening any page as using an account, but participants' pages never look at the account, so the account of somebody who plays every week could be deleted"
+    evidence: "Read in the code: askerAtPlay uses only the device"
+    fix: "The spec names the uses that count, and says that a participant's page doesn't, since it works with the link alone. New scenario: the account goes and the page still opens. C10 has to count games people play in"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: "openspec/changes/data-retention/specs/games/spec.md"
+    summary: "The rule against shortening the time let a game be deleted that same night, against what it promised"
+    evidence: "A change made at 22:00 that leaves the date on the next day was accepted, and the cleanup runs between 4 and 5 in the morning"
+    fix: "A date of tomorrow is refused too, with a message that is true in every case and a new scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: "openspec/specs/personal-links/spec.md:53"
+    summary: "\"One device per link\" still promised access until the link is replaced or the person removed"
+    evidence: "Not among the modified requirements"
+    fix: "Modified: also until the game is deleted"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/design.md"
+    summary: "The cleanup could delete an unused account after its owner asked for a code, and then tell them that the right code is wrong"
+    evidence: "Asking for a code did not count as a use, and Auth refuses a code whose user is gone, which counts as a wrong try"
+    fix: "Accounts with a code sent or pending in the last 24 hours are kept, with a new scenario. The risk says what is left"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/design.md"
+    summary: "Two deletions could deadlock with what people do: a first look at who they give to, and a visit to the account"
+    evidence: "Reproduced by the reviewer and again here, with pauses that widen the moment"
+    fix: "The design gives one lock order: reveal locks the game first, and a visit updates the account before its sessions. Neither ended in a deadlock in that order. New scenario, and both in the tests"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/design.md"
+    summary: "No test could run the cleanup at the moment that \"Today in Buenos Aires\" asks for"
+    evidence: "The functions took no parameters"
+    fix: "The work moved to functions in the schema secret that take the moment, closed to the app's role"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/tasks.md"
+    summary: "Scenarios whose outcome is a page were given to database tests only"
+    evidence: "Tasks 1.4 and 1.5"
+    fix: "Task 4.4 adds end-to-end tests for them"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/specs/games/spec.md:134"
+    summary: "\"A time that ends tomorrow\" could not be tested on about 12 days a year, the first on 29 December 2026"
+    evidence: "No delivery date plus a month gives, for example, 31 December; the reviewer listed the days"
+    fix: "The design tests it with a fixed today, which editGame already takes"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: "openspec/changes/data-retention/specs/data-retention/spec.md:114"
+    summary: "The spec didn't say whether opening a participant's page through its link counts as using the account. With today's code it does"
+    evidence: "The page of a link looks at the account before it opens the participant's page"
+    fix: "Opening any personal link counts; opening the participant's page by its own address doesn't. The scenario says which"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: tests/db/clean-up-accounts.test.ts:103
+    summary: "No test covered the order of the cleanup's steps, so \"Its last game goes the same day\" could break with every test passing"
+    evidence: "The scenario's only test called the two functions itself, in order. With the steps swapped in cleanUp(), nothing failed"
+    fix: "The scenario's test now makes one call to the daily address, and fails with the steps swapped"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: supabase/migrations/20261223000100_data_retention.sql:50
+    summary: "The rule for a code on its way was written in two functions that have to agree"
+    evidence: "clean_up_accounts repeated the condition of prune_unverified"
+    fix: "secret.code_on_its_way, used by both. The tests of the windows' edges cover it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/clean-up.ts:12
+    summary: "The step that runs a deletion and reads its count was written twice"
+    evidence: "Two expressions that differed only in the name and the function"
+    fix: "A local helper, count"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/retention.ts:9
+    summary: "A comment in dueOn described something the code doesn't do"
+    evidence: "It spoke of the 28th of a month, which nothing uses"
+    fix: "The comment says what happens"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/db/daily.test.ts:74
+    summary: "The trigger that makes a deletion fail was written out three times in this change"
+    evidence: "Twice in daily.test.ts and once in delete-failures.spec.ts"
+    fix: "One helper, failing, used by the three. The four older copies stay until they are next touched"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/db/clean-up-accounts.test.ts:24
+    summary: "The helper that adds a user to Auth already existed in another test"
+    evidence: "The same insert in prune.test.ts, and also in time-windows.test.ts and tests/support/db.ts"
+    fix: "One authUser in tests/support/db.ts, used by all four"
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: openspec/changes/data-retention/specs/data-retention/spec.md
+    summary: "The spec doesn't say what happens when the page that asks was opened before the draw and is confirmed after it: the drawn game is deleted, and the page never said that nobody will be able to see who they give to"
+    evidence: "Tried by the reviewer with two tabs. The page does say that everything in the game is deleted and can't be undone"
+    fix: "None: kept as it is"
+    status: rejected
+    reason: "Accepted by the maintainer (2026-12-23): it needs two tabs or devices, and the page does say that everything is deleted and can't be undone. Written down as T15 in docs/technical-design.md"
+  - reviewer: simplicity-performance
+    category: performance
+    severity: suggestion
+    location: supabase/migrations/20261223000100_data_retention.sql:38
+    summary: "With the rule for a code on its way in a function, each request for a code read every event once for each user of Auth"
+    evidence: "About 200 ms with 1,000 accounts and 5,000 refused requests, against 1.5 ms before, while other requests wait"
+    fix: "An index on the events' user"
+    measurement:
+      command: "explain (analyze) select app.prune_unverified(null), with 1,000 accounts and 5,000 refused requests, in a transaction that was undone"
+      before: "196 ms without the index"
+      after: "3.7 ms with it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/retention.ts:8
+    summary: "dueOn wrote the same update and the same read twice"
+    evidence: "They differed only in the number of months"
+    fix: "One loop, with one statement"
+    status: fixed

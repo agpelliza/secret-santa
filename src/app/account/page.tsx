@@ -15,6 +15,7 @@ export default async function Account() {
           <span>{t("email")}</span>
           <span className="muted">{email}</span>
         </div>
+        <p className="muted">{t("unused")}</p>
         <SignOut />
       </main>
     </div>

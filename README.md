@@ -10,7 +10,7 @@ It's made for phones and written in Spanish from Argentina, where the game is ca
 **Status:** in development, and not online yet. An organizer can create a game, add people and
 send them their links. People can join, write a profile and wishes, and choose who they don't
 want to be drawn with. The organizer runs the draw, and each person sees who they give to: a game works
-from start to finish. The
+from start to finish, and is then deleted on its own. The
 [story map](docs/product/story-map.html) shows what is done and what is left (open it in a browser).
 
 ## How the game works
@@ -29,6 +29,8 @@ from start to finish. The
    separate, and then everyone's page says so. A draw can't be undone.
 6. **Reveal.** Each person opens their link and taps to see who they are giving to. The organizer gets a
    ready message to tell everyone.
+7. **Forget.** The game is deleted with everything in it a year after the delivery, or after the time the organizer
+   chose, from 1 month to 2 years. Its pages say when. The organizer can also delete it at any moment.
 
 ### Who does what
 
@@ -48,7 +50,9 @@ Co-organizers, guardians who play for a child, and admins come later.
 - **Nothing is required** beyond joining.
 - **No ads and no third-party tracking.**
 
-Deleting each game's data on a schedule is planned, and must be in place before real people use the app.
+- **It forgets.** Each game is deleted on the date its pages show, and nothing about it is kept. An account with no games that
+  nobody used for a year goes too, with its email. A daily cleanup does it once the app is online. Something that warns when the cleanup
+  stops is still missing, and must be in place before real people use the app.
 
 ## How it gets built
 

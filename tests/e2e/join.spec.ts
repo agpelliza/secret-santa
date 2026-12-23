@@ -4,7 +4,7 @@ import { account, db, dropCookie, SESSION_COOKIE, signedInDevice } from "../supp
 import { heading, inDays, inWords } from "../support/games";
 import { anasGame, DEAD, INSTAGRAM, join, linkOf, otherDevice, replaceLink, yes } from "../support/links";
 
-const LOST = "Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.";
+const LOST = "Puede que esté incompleto, que haya uno más nuevo o que el juego se haya borrado. Fijate en tus mensajes, o preguntale a quien organiza el juego.";
 
 test("[personal-links/confirm-who-you-are#yes-it-s-me]", async ({ page }) => {
   const { juan } = await anasGame(await account());
@@ -197,7 +197,7 @@ test("[personal-links/links-that-don-t-work#replaced-removed-or-made-up] before 
   for (const path of [juan.path, vale.path, valesPage, "/join/inventado", "/join"]) {
     expect((await page.goto(path))!.status(), path).toBe(404);
     await expect(heading(page), path).toHaveText(DEAD);
-    await expect(page.getByText("Puede que esté incompleto o que haya uno más nuevo."), path).toBeVisible();
+    await expect(page.getByText(LOST), path).toBeVisible();
   }
   await context.close();
 });

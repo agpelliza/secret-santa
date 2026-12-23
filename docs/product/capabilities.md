@@ -125,16 +125,16 @@ Creating and running one game, and its phases.
 - **The game moves through phases** setup, open, drawn, delivered, and is deleted
   when its retention period ends. No phase is stored: where a game stands follows from its
   links, its draw and its delivery date. Scenarios: each transition and what starts it.
-- **Change the game's settings.** Name, budget, retention period. Scenarios:
-  change each one; participants see the change.
+- **Change the game's settings.** Name, budget, retention period (C6). A period that would delete the
+  game at once is refused. Scenarios: change each one; participants see the change.
 - **Move the delivery date.** Everyone is told. Moving it later reopens a
   delivered game. Scenarios: before the draw; after; after delivery.
 - **Co-organizers** (D9). The organizer adds or removes them from people who have
   an account. Scenarios: add; remove; a co-organizer can't delete the game or
   manage co-organizers.
-- **Delete a game.** Only the organizer (or an admin), with confirmation. Removes
-  everything now. Scenarios: before the draw; after; participants then see the
-  game is gone.
+- **Delete a game** (C6). Only the organizer (later an admin too), with confirmation. Removes
+  everything at once, with no way back (2026-12-23). Nobody is told: old links show the usual page of a link that
+  doesn't work. Scenarios: before the draw; after; participants then see their link doesn't work.
 - **Home shows the next step** for each person in each phase. Scenarios: one per
   role and phase, as in the prototype.
 
@@ -277,11 +277,13 @@ Spanish (Argentina) first, English as the alternative (D6).
 
 Keeping as little as possible, for as short as possible (D7, D12).
 
-- **Delete a game when its retention period ends.** The period counts from the
-  delivery date; the default is one year, and organizers choose between one month
-  and two years. Nothing about the game remains afterwards. Scenarios: deletion
-  runs; moving the delivery date moves the deletion.
-- **Show when data will be deleted,** on the game and in My games.
+- **Delete a game when its retention period ends** (C6). The period counts from the
+  delivery date: 1, 3 or 6 months, one year (the default) or two. A daily cleanup deletes the game, drawn or not.
+  Nothing about it remains afterwards, not even that it existed. Scenarios: deletion
+  runs; moving the delivery date moves the deletion; a missed day.
+- **Show when data will be deleted,** on the game, in My games and on each participant's page (C6).
+- **Delete unused accounts** (C6, 2026-12-23). An account with no games that nobody used for a year is deleted
+  with its email. My account says so. Scenarios: a year without use; coming back later.
 - **Collect only** names, optional emails, and what participants write.
 
 ### `install`
@@ -313,7 +315,7 @@ when it merges. Where the two differ, this document wins.
 | C3 | `join-by-link` | personal-links (all but moving to an account), participants (send each person their link), games (who has joined) | The organizer sends each person their link, for example by WhatsApp, and people join from it, one device each |
 | C4 | `profiles-and-exclusions` | profiles, exclusions | People say what they like and who to avoid |
 | C5 | `draw-and-reveal` | draw | The draw runs and people see their recipient. The organizer tells everyone |
-| C6 | `data-retention` | data-retention, games (delete) | Data is deleted on schedule, or on request |
+| C6 | `data-retention` | data-retention, games (how long to keep one, delete) | Data is deleted on schedule, or on request |
 | C7 | `guardians` | participants (dependents and guardians) | Someone plays for a child |
 | C8 | `clues` | clues | Givers send anonymous clues |
 | C9 | `co-organizers-and-settings` | games (co-organizers, settings, delivery date) | Running a game together, and changing it |
@@ -343,6 +345,7 @@ real without deletion in place.
 | # | Question | Decided in | Decision |
 |---|---|---|---|
 | U2 | Organizer who doesn't play | C2 | Allowed, chosen when creating the game (2026-12-22). Same screens, without a recipient |
+| U5 | Archived as its own phase? | C6 | No (2026-12-23): delivered is enough, and deletion follows the retention period |
 | U1 | Product name | C1 | **Amigo invisible**, the working name (2026-12-14). It lives in the messages file, the code email's template and the email sender name, so a later name is a text change in those three places |
 
 ## Open items
@@ -351,7 +354,6 @@ Decide before or while writing the change that needs them.
 
 | # | Question | Needed by | Recommendation |
 |---|---|---|---|
-| U5 | Archived as its own phase? | C6 | No: delivered is enough; deletion follows retention |
 | U6 | What a wish holds | C4 | Decided (2026-12-22): a title and one optional detail line |
 | S6 | Link with no email moving to an account | C10 | Allow any email the person proves they own |
 | S9 | A guardian drops out | C11 | Their dependents go with them, or get a new guardian first |

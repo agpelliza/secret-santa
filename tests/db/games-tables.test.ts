@@ -12,7 +12,7 @@ let mine: string;
 let theirs: string;
 
 async function gameOf(account: string, organizer: string): Promise<string> {
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', '2026-12-24') returning id`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', current_date + 30) returning id`;
   await pg`insert into app.members (game_id, name, organizer) values (${game!.id}::uuid, ${organizer}, true)`;
   await pg`insert into app.members (game_id, name) values (${game!.id}::uuid, 'Juan')`;
   return game!.id as string;
@@ -38,7 +38,7 @@ afterAll(async () => {
 describe("checks", () => {
   const game = (values: { name?: string; min?: number | null; max?: number | null }) =>
     pg`insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max)
-       values (${ana}::uuid, ${values.name ?? "Juego"}, '2026-12-24', ${values.min ?? null}::int, ${values.max ?? null}::int)`;
+       values (${ana}::uuid, ${values.name ?? "Juego"}, current_date + 30, ${values.min ?? null}::int, ${values.max ?? null}::int)`;
   const member = (name: string, organizer = false, plays = true) =>
     pg`insert into app.members (game_id, name, organizer, plays) values (${mine}::uuid, ${name}, ${organizer}, ${plays})`;
 
@@ -87,10 +87,10 @@ describe("checks", () => {
 describe("the organizer, as `app`", () => {
   it("creates, reads and changes their own game and its people", async () => {
     const seen = await asAccount(app, ana, async (tx) => {
-      const [created] = await tx`insert into app.games (organizer_id, name, delivery_date, budget_min) values (${ana}::uuid, 'Otro', '2026-12-25', 100) returning id`;
+      const [created] = await tx`insert into app.games (organizer_id, name, delivery_date, budget_min) values (${ana}::uuid, 'Otro', current_date + 31, 100) returning id`;
       await tx`insert into app.members (game_id, name, organizer, plays) values (${created!.id}::uuid, 'Ana', true, false)`;
       await tx`insert into app.members (game_id, name) values (${created!.id}::uuid, 'Vale')`;
-      await tx`update app.games set name = 'Nuevo', delivery_date = '2026-12-26', budget_min = null, budget_max = 9 where id = ${created!.id}::uuid`;
+      await tx`update app.games set name = 'Nuevo', delivery_date = current_date + 32, budget_min = null, budget_max = 9 where id = ${created!.id}::uuid`;
       await tx`update app.members set name = 'Anita', plays = true where game_id = ${created!.id}::uuid and organizer`;
       await tx`delete from app.members where game_id = ${created!.id}::uuid and name = 'Vale'`;
       return tx`select g.name as game, m.name, m.plays from app.games g join app.members m on m.game_id = g.id where g.id = ${created!.id}::uuid`;
@@ -98,11 +98,12 @@ describe("the organizer, as `app`", () => {
     expect(seen).toEqual([{ game: "Nuevo", name: "Anita", plays: true }]);
   });
 
-  it("can't delete their own row, nor a game", async () => {
+  it("deletes their own game, and nothing but Juan from it", async () => {
     const deleted = await asAccount(app, ana, (tx) => tx`delete from app.members where game_id = ${mine}::uuid returning name`);
     expect(deleted.map((r) => r.name)).toEqual(["Juan"]);
     expect(await names(mine)).toEqual(["Ana"]);
-    await expect(asAccount(app, ana, (tx) => tx`delete from app.games where id = ${mine}::uuid`)).rejects.toThrow(/permission denied/);
+    expect(await asAccount(app, ana, (tx) => tx`delete from app.games returning id`)).toEqual([{ id: mine }]);
+    expect(await names(theirs)).toEqual(["Otra", "Juan"]);
   });
 
   it("can't give a game away, move a person or change who organizes", async () => {
@@ -131,6 +132,7 @@ describe.each([["another account", other], ["nobody signed in", null]])("%s", (_
       ...(await tx`update app.games set name = 'Robado' where id = ${mine}::uuid returning id`),
       ...(await tx`update app.members set name = name || 'x' where game_id = ${mine}::uuid returning id`),
       ...(await tx`delete from app.members where game_id = ${mine}::uuid returning id`),
+      ...(await tx`delete from app.games where id = ${mine}::uuid returning id`),
     ]);
     expect(changed).toEqual([]);
     expect(await names(mine)).toEqual(["Ana", "Juan"]);
@@ -139,7 +141,7 @@ describe.each([["another account", other], ["nobody signed in", null]])("%s", (_
   it("can't add people to it, nor create a game for its organizer", async () => {
     await expect(asAccount(app, asker, (tx) => tx`insert into app.members (game_id, name) values (${mine}::uuid, 'Intruso')`)).rejects.toThrow(/row-level security/);
     await expect(
-      asAccount(app, asker, (tx) => tx`insert into app.games (organizer_id, name, delivery_date) values (${ana}::uuid, 'Ajeno', '2026-12-24')`),
+      asAccount(app, asker, (tx) => tx`insert into app.games (organizer_id, name, delivery_date) values (${ana}::uuid, 'Ajeno', current_date + 30)`),
     ).rejects.toThrow(/row-level security/);
   });
 });

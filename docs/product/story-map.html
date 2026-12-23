@@ -199,11 +199,15 @@ const MAP = [
   ] },
   { id: "v0.2", t: "Ready for real people", d: "What has to be true before anyone outside the project uses the app.", steps: [
     { t: "Protect people and close gaps", epics: [
-      { id: "C6", t: "Data retention", status: "planned", size: "M", d: "Games and their data are deleted on schedule or on request. Required before real use.", stories: [
-        { t: "Delete a game when its period ends", parts: ["The daily deletion runs","Moving the delivery date moves the deletion"] },
-        { t: "Choose how long to keep a game", parts: ["One month to two years, one year by default"] },
-        { t: "Show when data will be deleted" },
-        { t: "Delete a game now", parts: ["Before the draw","After the draw","Participants see the game is gone"] },
+      { id: "C6", t: "Data retention", status: "review", tasks: 21, d: "Games are deleted when the time to keep them ends, or by hand. Unused accounts go too.", stories: [
+        { t: "Choose how long to keep a game", parts: ["How long to keep it","A time that isn't offered","Keep it for less time","A time that already passed","A time that ends tomorrow","Edit on the last day"] },
+        { t: "Delete a game when its time ends", parts: ["The day comes","A game that was never drawn","A shorter month","Today in Buenos Aires","Moving the delivery date","The cleanup missed some days","Only the games whose time came"] },
+        { t: "Show when a game will be deleted", parts: ["Where the date is shown","The date moves"] },
+        { t: "Delete a game now", parts: ["Before the draw","Confirm","After the draw","Change your mind","Someone is using the game","Already deleted in another tab","Someone else's game","A participant or a signed-out device","Room for another game","Confirm before the scripts load"] },
+        { t: "Nothing remains of a deleted game", parts: ["Look for what is left","What the log says"] },
+        { t: "Delete unused accounts", parts: ["A year without use","Used within the year","Only a participant's page","A code on its way","An account with a game","Its last game goes the same day","Come back later","What My account says"] },
+        { t: "The daily cleanup", parts: ["Called without the secret","Run twice","Old sign-in data","One part fails","Seen while the game is deleted","Changed while the cleanup runs"] },
+        { t: "Failures when deleting a game", parts: ["Deleting fails","The answer is lost","Pressing twice"] },
       ] },
       { id: "gaps", t: "Known gaps", status: "planned", size: "M", d: "Items recorded as open in the technical design.", stories: [
         { t: "T14: empty not-found page" },

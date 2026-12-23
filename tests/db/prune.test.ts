@@ -2,21 +2,14 @@
 // Pruning runs when a request passes the limits (begin_code).
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admin, asApp, freshLimits, unique } from "../support/db";
+import { admin, asApp, authUser as newAuthUser, freshLimits, unique } from "../support/db";
 
 const pg = admin();
 const app = asApp();
 afterAll(() => Promise.all([freshLimits(pg), pg.end(), app.end()]));
 beforeEach(() => freshLimits(pg));
 
-/** An Auth user, as Auth itself would store it, created some hours ago. */
-async function authUser(label: string, hoursAgo: number) {
-  const id = randomUUID();
-  await pg`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
-    values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated',
-            ${`${label}-${unique()}@example.com`}, now() - make_interval(hours => ${hoursAgo}::int), now())`;
-  return id;
-}
+const authUser = (label: string, hoursAgo: number) => newAuthUser(pg, { email: `${label}-${unique()}@example.com`, secondsAgo: hoursAgo * 3600 });
 const request = (authUserId: string, kind: "pending" | "sent", minutesAgo: number) =>
   pg`insert into app.code_events (kind, network_key, email_key, auth_user_id, had_account, created_at)
      values (${kind}, ${randomBytes(32)}::bytea, ${randomBytes(32)}::bytea, ${authUserId}::uuid, false,

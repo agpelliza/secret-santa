@@ -19,7 +19,7 @@ let people: string[];
 
 beforeAll(async () => {
   account = await newAccount(pg);
-  const [row] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', '2026-12-24') returning id`;
+  const [row] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', current_date + 30) returning id`;
   game = row!.id as string;
   people = (await pg`insert into app.members (game_id, name, organizer) values (${game}::uuid, 'Ana Secreta', true), (${game}::uuid, 'Juan Secreto', false), (${game}::uuid, 'Vale Secreta', false) returning id`).map((one) => one.id as string);
   const hash = (value: string) => createHash("sha256").update(value).digest();

@@ -11,7 +11,7 @@ let game: string;
 
 beforeAll(async () => {
   await pg`insert into app.accounts (id, auth_user_id, email) values (${account}::uuid, ${randomUUID()}::uuid, ${`log-${unique()}@example.com`})`;
-  const [row] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', '2026-12-24') returning id`;
+  const [row] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', current_date + 30) returning id`;
   game = row!.id as string;
 });
 afterAll(async () => {

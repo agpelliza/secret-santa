@@ -1,4 +1,5 @@
-// Writes .env.local for tests from the running local Supabase, with fresh LIMITS_KEY and LINKS_KEY.
+// Writes .env.local for tests from the running local Supabase, with fresh LIMITS_KEY, LINKS_KEY
+// and CRON_SECRET.
 // Run after `supabase start` and `supabase db reset`. Lives under tests/, so the gate's
 // red run carries it into main's code too.
 import { execFileSync } from "node:child_process";
@@ -57,6 +58,7 @@ const env = {
   MAILPIT_URL: status.MAILPIT_URL,
   LIMITS_KEY: randomBytes(32).toString("base64url"),
   LINKS_KEY: randomBytes(32).toString("base64url"),
+  CRON_SECRET: randomBytes(32).toString("base64url"),
   TRUST_PROXY_HEADERS: "1",
 };
 writeFileSync(

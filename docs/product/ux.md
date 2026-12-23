@@ -90,8 +90,7 @@ the main action change.
 | Open | The first link is sent | Chase people who haven't joined, then run the draw | Join. Optionally write a profile, add wishes, set exclusions |
 | Drawn | The draw runs | Handle dropouts, extend the date if needed | Reveal your recipient, read their profile and wishes, send clues |
 | Delivered | The delivery date passes | Nothing; the game can be reopened by extending the date | Nothing; optionally say "thanks" (*Proposed*) |
-| Archived | Shortly after delivery (*Proposed*) | Read only | Read only |
-| Deleted | The retention period ends | Gone from everyone's history | Gone |
+| Deleted | The time to keep it ends, or the organizer deletes it (C6) | Gone from My games | Their link says it doesn't work |
 
 ## Key flows
 
@@ -170,7 +169,7 @@ Meet WCAG 2.2 AA:
 | U2 | Does an organizer who isn't taking part see the same game screens, minus the recipient? | Decided (2026-12-22, C2): yes, chosen when creating the game. The tabs stay the same, and Home shows their organizer tasks. |
 | U3 | Phone push notifications? On iPhone they only work once the app is installed. | Not in v1; email covers it. Revisit after real use. |
 | U4 | A "thanks" message after delivery, from a recipient to their anonymous giver? | Later, not v1. |
-| U5 | When is a game archived, and is Archived a separate phase from Delivered? | A week after the delivery date. |
+| U5 | When is a game archived, and is Archived a separate phase from Delivered? | Decided (2026-12-23, C6): there is no Archived phase. A delivered game stays as it is until the time to keep it ends. |
 | U6 | What goes in a wishlist item? | Decided (2026-12-22, C4): a title and one optional detail, for a price, a link or a note. Web addresses in it are links. |
 
 ## Questions for the specs

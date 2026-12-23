@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { TextField } from "@/components/TextField";
 import { useFocusOnError } from "@/components/useFocusOnError";
 import { useFormAction } from "@/components/useFormAction";
-import { TYPED_MAX, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
+import { KEEP_MONTHS, TYPED_MAX, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { GameFormState } from "./actions";
 
 /** The gameForm message for each problem a field can have. */
@@ -15,6 +15,7 @@ const errorKey = {
   you: { missing: "youMissing", long: "youLong", repeated: "repeated" },
   date: { range: "dateRange" },
   budget: { amount: "budgetAmount", order: "budgetOrder" },
+  keep: { unknown: "keepUnknown", soon: "keepSoon" },
   plays: { drawn: "drawn" },
 } as const satisfies { [Field in keyof FieldErrors]-?: Record<NonNullable<FieldErrors[Field]>, string> };
 
@@ -66,11 +67,30 @@ export function GameForm({ game, action, typed, dates, submit }: Props) {
           </div>
           {budgetError ? <p className="err" id="budget-err" role="alert">{budgetError}</p> : null}
         </fieldset>
+        <Keep state={state} pending={pending} />
         <WhoPlays state={state} pending={pending} />
       </form>
       <div className="push" />
       <SubmitButton form="game-form" pending={pending} pendingLabel={submit.pending}>{submit.label}</SubmitButton>
     </>
+  );
+}
+
+/** How long to keep the game. What isn't in the list shows as nothing chosen, not as the first of it. */
+function Keep({ state: { typed, errors }, pending }: { state: GameFormState; pending: boolean }) {
+  const t = useTranslations("gameForm");
+  const chosen = KEEP_MONTHS.some((months) => String(months) === typed.keep);
+  return (
+    <div className="field">
+      <label htmlFor="keep">{t("keep")}</label>
+      <select key={String(chosen)} id="keep" name="keep" defaultValue={chosen ? typed.keep : ""} disabled={pending}
+        aria-invalid={errors.keep ? true : undefined} aria-describedby={errors.keep ? "keep-err keep-help" : "keep-help"}>
+        {chosen ? null : <option value="" />}
+        {KEEP_MONTHS.map((months) => <option key={months} value={months}>{t("keepTime", { months: String(months) })}</option>)}
+      </select>
+      {errors.keep ? <p className="err" id="keep-err" role="alert">{t(errorKey.keep[errors.keep])}</p> : null}
+      <p className="muted" id="keep-help">{t("keepHelp")}</p>
+    </div>
   );
 }
 

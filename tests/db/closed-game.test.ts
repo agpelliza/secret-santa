@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { saveChoice, suggest, takeBack } from "@/server/exclusions";
 import { addPeople, editGame, removePerson } from "@/server/games";
+import { inDays } from "../support/dates";
 import { admin, asAccount, asApp } from "../support/db";
 import { devices, newAccount, newGame, overtaken, type Game } from "../support/db-game";
 import { draw, fits, pairsOf } from "../support/db-draw";
@@ -39,8 +40,8 @@ const stored = async () => JSON.stringify([
 ]);
 const suggestion = async (one: string, other: string) =>
   (await pg`insert into app.suggestions (game_id, one_id, other_id) values (${mine.id}::uuid, ${one}::uuid, ${other}::uuid) returning id`)[0]!.id as string;
-const typed = (plays: boolean | null) => ({ name: "Navidad 2026", you: "Anita", date: "2026-12-24", from: "", to: "", plays });
-const edit = (plays: boolean | null) => editGame(ana, mine.id, typed(plays), "2026-12-01");
+const typed = (plays: boolean | null) => ({ name: "Navidad 2026", you: "Anita", date: inDays(30), from: "", to: "", plays, keep: "12" });
+const edit = (plays: boolean | null) => editGame(ana, mine.id, typed(plays), inDays(0));
 
 describe("once a game is drawn", () => {
   it("the server answers so to each change it closes, and changes nothing", async () => {

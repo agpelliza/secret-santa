@@ -288,7 +288,7 @@ count the code as sent.
 ### Requirement: Remember the device
 A signed-in device SHALL stay signed in, with no new code, until the person signs
 out on it or on every device, or until it goes more than 400 days without being
-used. Each visit SHALL restart those 400 days. Signing in on one device SHALL NOT
+used, or until its account is deleted for not being used (see the data-retention spec). Each visit SHALL restart those 400 days. Signing in on one device SHALL NOT
 sign out any other. Pages for signed-in people SHALL send a device that isn't
 signed in to the sign-in page, and the sign-in page SHALL send a signed-in device
 to My games.

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { signedInDevice } from "../support/e2e";
-import { fillNewGame, gameOf, heading, inDays, open, options, people, removeSomeone, slowly, storedGames, storedNames, submitTwice } from "../support/games";
+import { cutOff, fillNewGame, gameOf, heading, inDays, open, options, people, removeSomeone, slowly, storedGames, storedNames, submitTwice } from "../support/games";
 import { OOPS, without } from "../support/links";
 
 /** Rights to take away from `app`, as if the database failed at that point, and how to give each back. */
@@ -152,14 +152,6 @@ test("the other buttons show they are working, and send once", async ({ page, co
   await expect(heading(page)).toHaveText("Navidad en familia");
   expect(sent).toBe(4);
 });
-
-/** Cuts the connection for the page's own requests that change something, before or after the server has them. */
-const cutOff = (page: Page, when: "before" | "after" = "before") =>
-  page.route("**/*", async (route) => {
-    if (route.request().method() !== "POST") return route.continue();
-    if (when === "after") await route.fetch({ maxRedirects: 0 });
-    return route.abort();
-  });
 
 test("[games/failures-with-a-game#the-connection-drops-while-saving]", async ({ page, context }) => {
   const { accountId } = await signedInDevice(context);
