@@ -161,7 +161,7 @@
   <div class="stage"><div class="device" id="device"></div></div>
 </div>
 <script>
-const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.", TODAY = "2026-12-23";
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.", TOMORROW = "2026-12-24";
 const KEEP = [[1, "1 mes"], [3, "3 meses"], [6, "6 meses"], [12, "1 año"], [24, "2 años"]];
 const base = (o = {}) => ({ name: "Navidad en familia", date: "2026-12-24", keep: 12, drawn: false, games: true, ...o });
 const S = { size: "phone" };
@@ -213,7 +213,7 @@ const facts = () => `<div class="facts"><p>Entrega: ${inWords(S.d.date)}</p><p>P
 const person = (n, sub) => `<li><span class="av" aria-hidden="true">${n[0]}</span><span class="grow"><b>${n}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></li>`;
 const art = `<div class="art" aria-hidden="true" style="height:120px">Ilustración: un moño desatado</div>`;
 const field = (id, label, value, type = "text") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"></div>`;
-const ERR = { late: "Con ese tiempo ya tendría que estar borrado. Elegí más tiempo, o borralo ahora.", unknown: "Elegí cuánto guardarlo." };
+const ERR = { late: "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora.", unknown: "Elegí cuánto guardarlo." };
 
 const V = {
   games: () => `${header("Mis juegos", { right: `<button class="ib" aria-label="Mi cuenta" ${go("account")}><span class="av" aria-hidden="true">A</span></button>` })}<main>${notes()}
@@ -222,7 +222,7 @@ const V = {
     <div class="push"></div><button class="btn" ${go("create")}>Crear un juego</button></main>`,
 
   account: () => `${header("Mi cuenta", { back: "games" })}<main><div class="li"><span>Email</span><span class="muted">ana@example.com</span></div>
-    <p class="muted">Si no tenés juegos y no entrás durante un año, borramos tu cuenta y tu email.</p>
+    <p class="muted">Si no organizás ningún juego y no entrás a tu cuenta durante un año, la borramos con tu email.</p>
     <button class="btn ghost">Cerrar sesión</button><button class="btn ghost">Cerrar sesión en todos los dispositivos</button></main>`,
 
   form: () => `${header(S.creating ? "Nuevo juego" : "Editar el juego", { back: S.creating ? "games" : "game" })}<main>
@@ -279,7 +279,7 @@ const ACTS = {
     const { creating } = S, was = S.d;
     S.d = { ...was, name: value("n") || "Navidad en familia", date: value("f") || "2026-12-24", keep: Number(value("k")), games: true };
     if (!S.d.keep) { show("form", { creating, err: "unknown" }); S.d.keep = 12; return "#k"; }
-    if (!creating && ends(S.d.date, S.d.keep) <= TODAY) { show("form", { err: "late" }); return "#k"; }
+    if (!creating && ends(S.d.date, S.d.keep) <= TOMORROW) { show("form", { err: "late" }); return "#k"; }
     show("game");
   },
   confirm: () => { S.d.games = false; show("games", { ok: "Borramos el juego." }); },

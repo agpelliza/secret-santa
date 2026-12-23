@@ -11,7 +11,7 @@ spec), on the same day of the month or, if that month doesn't have it, on its la
 was drawn. Until then the game SHALL work as always.
 
 #### Scenario: The day comes
-- **WHEN** a drawn game was delivered on 24 December 2026, is kept for 1 year, and the cleanup runs on 23 December 2027 and again on 24 December 2027
+- **WHEN** a drawn game is kept for 1 year, and the cleanup runs the day before its deletion date and again on that date
 - **THEN** after the first run Ana and Juan still open their pages, and after the second the game is in nobody's pages: Ana's My games doesn't list it, its address shows "No encontramos esta página", and Juan's link shows "Este link no funciona"
 
 #### Scenario: A game that was never drawn
@@ -43,12 +43,12 @@ The game's page, its card in My games and each participant's page SHALL show the
 show the date that follows from the game as it is when they are opened.
 
 #### Scenario: Where the date is shown
-- **WHEN** a game is delivered on 24 December 2026 and kept for 1 year, and Ana opens My games and the game, and Juan opens his page
-- **THEN** all three show "Se borra: viernes, 24 de diciembre de 2027"
+- **WHEN** a game is delivered a month from today and kept for 1 year, and Ana opens My games and the game, and Juan opens his page
+- **THEN** all three show "Se borra:" and the date 1 year after the delivery in words, such as "Se borra: viernes, 24 de diciembre de 2027"
 
 #### Scenario: The date moves
-- **WHEN** Ana changes the game to be kept for 1 month, and she and Juan open their pages again
-- **THEN** both show "Se borra: domingo, 24 de enero de 2027"
+- **WHEN** Ana changes that game to be kept for 1 month, and she and Juan open their pages again
+- **THEN** both show the date 1 month after the delivery
 
 ### Requirement: Delete a game now
 The organizer SHALL be able to delete their game at any time, from the page that edits it. A page SHALL first
@@ -111,8 +111,9 @@ choices, the suggestions, nor who gives to whom and who had looked. It SHALL kee
 
 ### Requirement: Delete unused accounts
 The daily cleanup SHALL delete every account that has no games and has gone more than a year without being used, with
-its email, its signed-in devices and its user in the sign-in service. An account is used when somebody signs in to it or
-opens a page of the app with a device signed in to it. An account with a game SHALL be kept. "Mi cuenta" SHALL say so. Whoever signs in
+its email, its signed-in devices and its user in the sign-in service. An account is used when somebody signs in to it or, on
+a device signed in to it, opens My games, My account, the pages of a game it organizes or the page where a link asks who they are. A participant's page SHALL NOT count: it
+works with the link alone, and losing the account takes nothing from it. An account with a game, or with a sign-in code sent in the last 24 hours, SHALL be kept. "Mi cuenta" SHALL say when an account is deleted. Whoever signs in
 later with the same email SHALL get a new account, as the first time.
 
 #### Scenario: A year without use
@@ -122,6 +123,14 @@ later with the same email SHALL get a new account, as the first time.
 #### Scenario: Used within the year
 - **WHEN** an account has no games, was last used 364 days ago and then signed out of every device, and the cleanup runs
 - **THEN** the account is still there
+
+#### Scenario: Only a participant's page
+- **WHEN** an account has no games, was last used 367 days ago on a device that also holds Juan's link, that device opened Juan's page yesterday, and the cleanup runs
+- **THEN** the account is deleted, and Juan's page still opens there
+
+#### Scenario: A code on its way
+- **WHEN** an account has no games, was last used 2 years ago, its email just got a sign-in code, and the cleanup runs before the code is typed
+- **THEN** the code signs the person in to the same account
 
 #### Scenario: An account with a game
 - **WHEN** an account was last used 2 years ago and has a game whose deletion date hasn't come, and the cleanup runs
@@ -137,7 +146,7 @@ later with the same email SHALL get a new account, as the first time.
 
 #### Scenario: What My account says
 - **WHEN** a signed-in person opens My account
-- **THEN** it says "Si no tenés juegos y no entrás durante un año, borramos tu cuenta y tu email."
+- **THEN** it says "Si no organizás ningún juego y no entrás a tu cuenta durante un año, la borramos con tu email."
 
 ### Requirement: The daily cleanup
 The app SHALL have an address that runs the cleanup, for its host to call once a day, early in the morning in Buenos Aires. It SHALL run only when called with
@@ -161,6 +170,10 @@ do what was left.
 #### Scenario: One part fails
 - **WHEN** deleting games fails, while an unused account is due, and the cleanup runs, and runs again once the failure is over
 - **THEN** the first run deletes the account, answers that it failed and leaves the game whole, and the second deletes the game
+
+#### Scenario: Seen while the game is deleted
+- **WHEN** Juan taps "Ver a quién le regalás" for the first time at the same moment that the game is deleted, by hand or by the cleanup
+- **THEN** the game is deleted, and Juan sees either the name or "Este link no funciona", never "Algo salió mal. Probá de nuevo en unos minutos."
 
 #### Scenario: Changed while the cleanup runs
 - **WHEN** Ana moves a game's delivery date to next month at the same moment that the cleanup would delete it

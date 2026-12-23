@@ -2,7 +2,7 @@
 
 See proposal.md for why. What exists already helps:
 - everything about a game hangs from its row in `app.games`, with foreign keys that delete in cascade, the pairs in `secret` included;
-- every change to a game locks that row first (`changing`, `start_writing`, `draw`);
+- every change to a game locks that row first (`changing`, `start_writing`, `draw`), except `reveal`, which notes who looked and locks only the link;
 - the organizer reads and writes as the role `app` under row-level security;
 - `useFormAction` and `orFailed` handle failures, and log only a step, an error's code and its message;
 - sign-in data older than 24 hours, sessions unused for 400 days and sign-in users that never verified are deleted, but only when somebody
@@ -53,17 +53,27 @@ Three functions in the database, each called on its own by the server:
 - They run in that order, so an account goes on the same day as its last game. Each is its own transaction: one that fails
   is logged and doesn't stop the others.
 - They take no parameters and run with the owner's rights. The app's role can call them, but can't choose what they delete.
-- `secret.today(moment)` gives the date in Buenos Aires. Only tests pass it a moment.
+- The work of the first two is in functions of the same name in the schema `secret`, which take the moment and which `app` can't reach. The ones above call them with
+  `now()`. Tests, as the owner, run them at 22:30 on a given day. Both get the date in Buenos Aires from one function, `secret.today(moment)`.
+- An account with a code sent or pending in the last 24 hours is skipped, by the rule `prune_unverified` already uses. Otherwise a person coming back would be told
+  that the right code is wrong.
 - If somebody moves the date while the cleanup waits for the game, Postgres looks at the row again and leaves it.
 - An account being used to create a game is locked, so the cleanup skips it.
 - `prune_unverified` deletes up to 20 users each time. At most 20 a day can be created, so it keeps up.
+
+**Lock order.** Deleting a game locks the game, then its people, links and the rest. Deleting an account locks the account, then its sessions. Whatever else touches two of these
+has to go in the same order, or the two can wait for each other until Postgres ends one:
+- `reveal` changes to lock the game first, with `for key share`, so people who look at the same time don't wait for each other;
+- `session_account` and `start_session` update the account before they delete or change any session.
 
 Tried on local Postgres on 2026-12-23, in a transaction that was rolled back and in a throwaway database:
 - deleting a drawn game of 50 people with 2,450 choices and 1,000 wishes, as `app`, took about 6 ms and left nothing. Another account's request
   deleted nothing;
 - with two cleanups waiting for a game whose date was being moved, the game stayed, another that was due was deleted once, and both ended well;
 - an account that was creating a game at that moment was kept;
-- deleting an account also deleted its user in Auth, where the email is stored too.
+- deleting an account also deleted its user in Auth, where the email is stored too;
+- with a pause added to widen the moment, `reveal` as it is today and a deletion ended in a deadlock, as the spec review found, and so did a session updated before its account. In
+  the order above, neither did.
 
 *Alternative:* `pg_cron` inside the database. It needs no address and no secret, but the plan's later steps (emails, checking GitHub)
 need the app, and the call from outside is what keeps the free database awake.
@@ -95,14 +105,15 @@ gain some hours. The pages say a date, and the spec says that the first cleanup 
 ### The form
 
 - `keep` is a native list with 5 options. The server accepts only those 5 numbers.
-- When `keep` changes, `editGame` asks the database for the new date under the game's lock and refuses it if it is today or earlier. Changing the
-  delivery date can't cause it, since a new one is today or later and the shortest time is a month.
+- When `keep` changes, `editGame` asks the database for the new date under the game's lock and refuses it if it is tomorrow or earlier: the cleanup runs before
+  dawn, so a game due tomorrow would go that same night. Changing the delivery date can't cause it, since a new one is today or later and the shortest time is a month.
 - `readGameForm` was already over the complexity limit. Reading the budget moves to a function of its own, so that the new field doesn't make it worse.
 
 ### When an account was last used
 
 `accounts.last_used_on` is a date, with no time. `start_session` and `session_account` move it on, at most once a day. Sessions can't tell it: signing out
-deletes them. Existing accounts start on the day of the migration.
+deletes them. Existing accounts start on the day of the migration. Participants' pages don't look at the account, so they don't move it; making them do so would
+tie a person's account to the game they play in, which the app doesn't record.
 
 ### Text
 
@@ -116,7 +127,8 @@ that a game existed. The facts of a game are one component, so the organizer's a
 - **"Nothing remains"** looks for the ids in every column of every table in `app` and `secret`, listed from the database's own catalogue, so a table added later is
   covered too. It first finds them there before the deletion.
 - **The address** is tested by calling it on the running app, and its handler with no secret and with a short one.
-- **Days pass by moving the stored dates,** not the clock. Test games with fixed delivery dates move to dates relative to today, so a cleanup in a test never finds
+- **Two things at once** are tested with a pause that widens the moment, in both orders: a reveal and a deletion, and a visit and the deletion of its account.
+- **Days pass by moving the stored dates,** not the clock, and dates in scenarios are relative to today where a form or the cleanup compares them with it. Test games with fixed delivery dates move to dates relative to today, so a cleanup in a test never finds
   them due.
 - **Failures** use a trigger that raises an error in one table, as earlier changes do. These files run alone.
 - **Access checks** are broken on purpose once, to see their tests fail.
@@ -144,7 +156,10 @@ The main screens are compared with the prototype at phone and desktop sizes.
 - **An organizer deletes a game by mistake:** → decided by the maintainer: gone at once. The page says so in bold, and it takes three taps from the game.
 - **People lose access without warning:** → every page shows the date, and the page that asks tells the organizer to tell them. Emails come with C15.
 - **Someone else on the organizer's device deletes a game:** → accepted. A signed-in device can already do everything the organizer can.
-- **Someone signs in at the very moment their unused account is deleted:** → the sign-in fails with the message it already has, and the next try makes a new account.
+- **Someone asks for a code at the very moment their unused account is deleted:** → the code may be refused, and the next one makes a new account. Once a code is out, the
+  account is kept.
+- **A participant who is signed in, and only opens their link, loses the account after a year:** → they lose only that they were signed in. When accounts keep games people
+  play in (C10), those games have to count.
 - **Backups, once there are any, keep a deleted game for up to 7 days,** and restoring one brings it back: → the backups' own change has to delete again after a restore. Noted in the
   technical design.
 - **Vercel ends Cron Jobs:** → the address doesn't depend on them. Moving to Schedules changes `vercel.json`.

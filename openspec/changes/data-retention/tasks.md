@@ -3,13 +3,13 @@
 - [ ] 1.1 Check that this branch holds the latest main, before the approval; verify `harness check` replays this change's specs on main
 - [ ] 1.2 Move the test games with fixed delivery dates to dates relative to today; verify every existing test passes
 - [ ] 1.3 Write database tests for `keep_months`, `delete_on`, `last_used_on` and what `app` may do with them, and add them to tests/db/role.test.ts, with data-retention/delete-a-game-when-its-time-ends#a-shorter-month and #today-in-buenos-aires; see them fail; write the migration; verify they pass
-- [ ] 1.4 Write database tests for `clean_up_games`: the remaining scenarios of data-retention/delete-a-game-when-its-time-ends, data-retention/nothing-remains-of-a-deleted-game#look-for-what-is-left, data-retention/the-daily-cleanup#changed-while-the-cleanup-runs, and a game of 50 deleted within a second; see them fail; write the function; verify they pass
-- [ ] 1.5 Write database tests for `clean_up_accounts` and `clean_up_sign_ins`: data-retention/delete-unused-accounts (all but #come-back-later and #what-my-account-says), data-retention/the-daily-cleanup#old-sign-in-data, and an account that creates a game meanwhile; see them fail; write the functions, and move `last_used_on` on with each use; verify they pass
+- [ ] 1.4 Write database tests for `clean_up_games`: the remaining scenarios of data-retention/delete-a-game-when-its-time-ends, data-retention/nothing-remains-of-a-deleted-game#look-for-what-is-left, data-retention/the-daily-cleanup#changed-while-the-cleanup-runs and #seen-while-the-game-is-deleted, and a game of 50 deleted within a second; see them fail; write the function, and lock the game first in `reveal`; verify they pass
+- [ ] 1.5 Write database tests for `clean_up_accounts` and `clean_up_sign_ins`: data-retention/delete-unused-accounts (all but #come-back-later and #what-my-account-says), data-retention/the-daily-cleanup#old-sign-in-data, an account that creates a game meanwhile, and a visit at the same moment; see them fail; write the functions, and move `last_used_on` on with each use, the account before its sessions; verify they pass
 
 ## 2. How long to keep a game
 
 - [ ] 2.1 Write failing unit and end-to-end tests for games/create-a-game#how-long-to-keep-it and #a-time-that-isn-t-offered; implement the field, with the budget read in a function of its own; verify they pass
-- [ ] 2.2 Write failing tests for games/edit-the-game-s-details#keep-it-for-less-time, #a-time-that-already-passed and #edit-on-the-last-day; implement; verify they pass
+- [ ] 2.2 Write failing tests for games/edit-the-game-s-details#keep-it-for-less-time, #a-time-that-already-passed, #a-time-that-ends-tomorrow and #edit-on-the-last-day; implement; verify they pass
 - [ ] 2.3 Write failing tests for data-retention/show-when-a-game-will-be-deleted; implement on the three pages; verify they pass
 
 ## 3. Deleting by hand
@@ -23,7 +23,8 @@
 - [ ] 4.1 Write failing tests for data-retention/the-daily-cleanup#called-without-the-secret, #run-twice and #one-part-fails, and data-retention/nothing-remains-of-a-deleted-game#what-the-log-says; add `CRON_SECRET` to src/server/env.ts and tests/support/env.mjs; implement the address; verify they pass
 - [ ] 4.2 Write a unit test that vercel.json schedules once a day an address that exists; see it fail; add vercel.json; verify it passes
 - [ ] 4.3 Write failing tests for data-retention/delete-unused-accounts#come-back-later and #what-my-account-says; implement the sentence; verify they pass
-- [ ] 4.4 Run the axe check on every new page and state, and check a 320 px wide screen and the size of every target; verify there are no violations
+- [ ] 4.4 Write end-to-end tests that call the address and then open the pages, for data-retention/delete-a-game-when-its-time-ends#the-day-comes and data-retention/delete-unused-accounts#a-year-without-use and #only-a-participant-s-page; see them fail without the cleanup; verify they pass
+- [ ] 4.5 Run the axe check on every new page and state, and check a 320 px wide screen and the size of every target; verify there are no violations
 
 ## 5. Finish
 

@@ -35,6 +35,8 @@ also works on its own: start at "Mis juegos", open the game, "Editar", change ho
 | data-retention/nothing-remains-of-a-deleted-game#what-the-log-says | Not a screen |
 | data-retention/delete-unused-accounts#a-year-without-use | Not a screen: C1's sign-in page |
 | data-retention/delete-unused-accounts#used-within-the-year | Not a screen |
+| data-retention/delete-unused-accounts#only-a-participant-s-page | Not a screen |
+| data-retention/delete-unused-accounts#a-code-on-its-way | Not a screen: C1's screens |
 | data-retention/delete-unused-accounts#an-account-with-a-game | Not a screen |
 | data-retention/delete-unused-accounts#its-last-game-goes-the-same-day | Not a screen |
 | data-retention/delete-unused-accounts#come-back-later | Recién borrado, without the notice |
@@ -43,6 +45,7 @@ also works on its own: start at "Mis juegos", open the game, "Editar", change ho
 | data-retention/the-daily-cleanup#run-twice | Not a screen |
 | data-retention/the-daily-cleanup#old-sign-in-data | Not a screen |
 | data-retention/the-daily-cleanup#one-part-fails | Not a screen |
+| data-retention/the-daily-cleanup#seen-while-the-game-is-deleted | Not a screen: El link de Juan |
 | data-retention/the-daily-cleanup#changed-while-the-cleanup-runs | Not a screen |
 | data-retention/failures-when-deleting-a-game#deleting-fails | No se pudo borrar |
 | data-retention/failures-when-deleting-a-game#the-answer-is-lost | No se pudo borrar, then Ya estaba borrado |
@@ -71,6 +74,7 @@ also works on its own: start at "Mis juegos", open the game, "Editar", change ho
 | games/edit-the-game-s-details#stop-playing-from-an-open-form | Not changed: earlier screens, with the new field |
 | games/edit-the-game-s-details#keep-it-for-less-time | Editar, choose "6 meses" and "Guardar"; then El juego |
 | games/edit-the-game-s-details#a-time-that-already-passed | Un tiempo que ya pasó |
+| games/edit-the-game-s-details#a-time-that-ends-tomorrow | Un tiempo que ya pasó |
 | games/edit-the-game-s-details#edit-on-the-last-day | Not a screen: El juego |
 | accounts/remember-the-device#reopen-the-app | Not changed: C1 screens |
 | accounts/remember-the-device#back-after-months | Not changed: C1 screens |
@@ -78,6 +82,12 @@ also works on its own: start at "Mis juegos", open the game, "Editar", change ho
 | accounts/remember-the-device#two-devices | Not changed: C1 screens |
 | accounts/remember-the-device#signed-out-device-opens-my-games | Not changed: C1 screens |
 | accounts/remember-the-device#signed-in-device-opens-sign-in | Not changed: C1 screens |
+| personal-links/one-device-per-link#reopen-on-the-same-device | Not changed: C3 screens |
+| personal-links/one-device-per-link#back-after-months | Not changed: C3 screens |
+| personal-links/one-device-per-link#open-on-a-second-device | Not changed: C3 screens |
+| personal-links/one-device-per-link#two-devices-confirm-at-the-same-time | Not changed: C3 screens |
+| personal-links/one-device-per-link#two-people-share-a-device | Not changed: C3 screens |
+| personal-links/one-device-per-link#signing-out-of-an-account | Not changed: C3 screens |
 | personal-links/links-that-don-t-work#replaced-removed-or-made-up | El link de Juan |
 | personal-links/links-that-don-t-work#a-device-that-lost-its-access | El link de Juan |
 | personal-links/links-that-don-t-work#another-person-s-page | El link de Juan |

@@ -74,8 +74,8 @@ time.
 - **THEN** one game is created, and the account has 20
 
 #### Scenario: How long to keep it
-- **WHEN** a person opens the form, sees "1 año" chosen under "Cuánto guardarlo después de la entrega" with "Después se borra solo, con todo lo que tiene.", chooses "3 meses" and creates the game with a delivery date of 24 December 2026
-- **THEN** the game's page shows "Se borra: miércoles, 24 de marzo de 2027"
+- **WHEN** a person opens the form, sees "1 año" chosen under "Cuánto guardarlo después de la entrega" with "Después se borra solo, con todo lo que tiene.", chooses "3 meses" and creates the game with a delivery date one month from today
+- **THEN** the game's page shows "Se borra:" and the date 3 months after the delivery
 
 #### Scenario: A time that isn't offered
 - **WHEN** a request to create a game asks to keep it for 5 years, or doesn't say how long
@@ -88,7 +88,7 @@ that isn't changed SHALL be accepted even if it has passed. "Tu nombre" SHALL al
 the rule against repeated names in a game (see the participants spec). The page SHALL also offer "Borrar el juego" (see the
 data-retention spec).
 
-When the organizer changes how long to keep the game, and with that its deletion date would be today or earlier, the app SHALL
+When the organizer changes how long to keep the game, and with that its deletion date would be tomorrow or earlier, the app SHALL
 save nothing and say why, so that a change never deletes a game that same night. A time that isn't changed SHALL be accepted.
 
 Once the game is drawn, the form SHALL NOT offer "Yo también participo", and SHALL say that who plays can't
@@ -124,12 +124,16 @@ typed SHALL stay, and the form SHALL say why.
 - **THEN** the form says "El sorteo ya se hizo, así que no se puede cambiar quién juega.", with the new name still in it, nothing is saved, and Ana still plays
 
 #### Scenario: Keep it for less time
-- **WHEN** a game is delivered on 24 December 2026 and kept for 1 year, and Ana changes it to "6 meses" and taps "Guardar"
-- **THEN** the game's page shows "Se borra: jueves, 24 de junio de 2027"
+- **WHEN** a game is delivered a month from today and kept for 1 year, and Ana changes it to "6 meses" and taps "Guardar"
+- **THEN** the game's page shows "Se borra:" and the date 6 months after the delivery
 
 #### Scenario: A time that already passed
 - **WHEN** a game was delivered 2 months ago and is kept for 1 year, and Ana changes it to "1 mes" and taps "Guardar"
-- **THEN** the form says "Con ese tiempo ya tendría que estar borrado. Elegí más tiempo, o borralo ahora." next to the field, with "1 mes" still chosen, and the game keeps its deletion date
+- **THEN** the form says "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora." next to the field, with "1 mes" still chosen, and the game keeps its deletion date
+
+#### Scenario: A time that ends tomorrow
+- **WHEN** Ana has two delivered games kept for 1 year, and changes both to "1 mes": with that, one would be deleted tomorrow and the other the day after
+- **THEN** the first change is refused with "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora.", and the second is saved
 
 #### Scenario: Edit on the last day
 - **WHEN** a game's deletion date is today, the cleanup hasn't run, and Ana changes only its name
