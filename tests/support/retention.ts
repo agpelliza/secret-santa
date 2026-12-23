@@ -6,14 +6,13 @@ import { devices, type Game } from "./db-game";
 
 /** Moves a game so that it is due on a date, by the shortest time to keep it. */
 export async function dueOn(pg: Sql, game: string, date: string) {
-  // A month before, unless adding the month back gives another day.
-  await pg`update app.games set keep_months = 1, delivery_date = (${date}::date - interval '1 month')::date where id = ${game}::uuid`;
-  const [row] = await pg`select to_char(delete_on, 'YYYY-MM-DD') as due from app.games where id = ${game}::uuid`;
-  if (row!.due === date) return;
   // No date plus a month gives, for example, 31 December; a year does.
-  await pg`update app.games set keep_months = 12, delivery_date = (${date}::date - interval '1 year')::date where id = ${game}::uuid`;
-  const [again] = await pg`select to_char(delete_on, 'YYYY-MM-DD') as due from app.games where id = ${game}::uuid`;
-  if (again!.due !== date) throw new Error(`no delivery date is due on ${date}`);
+  for (const months of [1, 12]) {
+    const [row] = await pg`update app.games set keep_months = ${months}, delivery_date = (${date}::date - make_interval(months => ${months}::int))::date
+      where id = ${game}::uuid returning to_char(delete_on, 'YYYY-MM-DD') as due`;
+    if (row!.due === date) return;
+  }
+  throw new Error(`no delivery date is due on ${date}`);
 }
 
 /** Moves an account's last use some days back. */

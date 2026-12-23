@@ -43,6 +43,9 @@ language sql stable set search_path = '' as $$
      or (e.kind = 'pending' and e.created_at > p_moment - interval '2 minutes')));
 $$;
 
+-- It is asked once for each user, so it can't read every event each time.
+create index code_events_user on app.code_events (auth_user_id);
+
 -- The same as before, with that rule in one place.
 create or replace function app.prune_unverified(p_except_user uuid) returns void
 language sql volatile security definer set search_path = '' as $$

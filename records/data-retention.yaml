@@ -19,9 +19,16 @@ evidence:
     result: "Security found nothing: deleting someone else's game, by address or in the database, and calling the daily address without the secret were all refused. Correctness found no fault in the code, tried 150 rounds of deletions at the same time as everything else with no error, and found one gap in the tests. It also noted, without raising it, that no test held signing in to the lock order: with the other order, a direct try ended in a deadlock. Simplicity had five suggestions. All fixed, and signing in has its test"
   - what: "Broke what the review's fixes protect: the order of the cleanup's steps, the order in which signing in touches the account, and the 24 hours of a code on its way"
     result: "Each was caught by a test, the second as a real deadlock, and each was put back"
+  - what: "Second and last code review, 2026-12-23, on 50d3526, with the same three reviewers"
+    result: "Security found nothing, and after an account was deleted found its email only in Auth's audit log, which the cleanup empties after 24 hours. Correctness ran all 451 and 448 tests and 120 rounds of everything at once with no fault in the code, and raised one question about the spec. Simplicity found that the first round's fix had made asking for a code slow with many accounts. No reviewer has seen the fixes: an index, a shorter test helper and a test of the exact end of the unused year"
+  - what: "Measured app.prune_unverified with 1,000 accounts and 5,000 refused requests in a day, in a transaction that was undone"
+    result: "196 ms without the new index and 3.7 ms with it"
+  - what: "Broke the rule of the unused year in three ways: 366 days, the date in UTC, and one day early"
+    result: "The new test caught the three, and the rule was put back"
 learning:
   - "A spec for something that happens by date needs its examples relative to today. With fixed dates, one would have stopped being possible two days after it was written."
   - "A test that calls the parts of a job itself, in the right order, doesn't prove that the job does. Test an order through whatever runs it for real."
+  - "Moving a condition from a query into a function can turn one search into one for each row. After sharing a rule in SQL, look at the plan of every query that uses it, with many rows."
 findings:
   - reviewer: spec
     category: spec
@@ -150,4 +157,32 @@ findings:
     summary: "The helper that adds a user to Auth already existed in another test"
     evidence: "The same insert in prune.test.ts, and also in time-windows.test.ts and tests/support/db.ts"
     fix: "One authUser in tests/support/db.ts, used by all four"
+    status: fixed
+  - reviewer: correctness-tests
+    category: spec
+    severity: suggestion
+    location: openspec/changes/data-retention/specs/data-retention/spec.md
+    summary: "The spec doesn't say what happens when the page that asks was opened before the draw and is confirmed after it: the drawn game is deleted, and the page never said that nobody will be able to see who they give to"
+    evidence: "Tried by the reviewer with two tabs. The page does say that everything in the game is deleted and can't be undone"
+    fix: "For the maintainer to decide, since changing the spec needs a new approval: T15 in docs/technical-design.md"
+    status: open
+  - reviewer: simplicity-performance
+    category: performance
+    severity: suggestion
+    location: supabase/migrations/20261223000100_data_retention.sql:38
+    summary: "With the rule for a code on its way in a function, each request for a code read every event once for each user of Auth"
+    evidence: "About 200 ms with 1,000 accounts and 5,000 refused requests, against 1.5 ms before, while other requests wait"
+    fix: "An index on the events' user"
+    measurement:
+      command: "explain (analyze) select app.prune_unverified(null), with 1,000 accounts and 5,000 refused requests, in a transaction that was undone"
+      before: "196 ms without the index"
+      after: "3.7 ms with it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/retention.ts:8
+    summary: "dueOn wrote the same update and the same read twice"
+    evidence: "They differed only in the number of months"
+    fix: "One loop, with one statement"
     status: fixed

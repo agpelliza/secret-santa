@@ -61,6 +61,24 @@ describe("the cleanup of accounts", () => {
     expect([await there(ana), await inAuth(ana.user)]).toEqual([true, true]);
   });
 
+  it("goes once more than a year passed, by the date in Buenos Aires", async () => {
+    // The years of 365 and 366 days, each at 22:00 in Buenos Aires, when it is already the next day in UTC.
+    for (const [used, year, after] of [["2025-06-10", "2026-06-11", "2026-06-12"], ["2027-06-10", "2028-06-11", "2028-06-12"]] as const) {
+      const gone = async (day: string) => {
+        await pg`update app.accounts set last_used_on = ${used} where id = ${ana.id}::uuid`;
+        let there = true;
+        // The other accounts of this database stay: this is undone.
+        await pg.begin(async (tx) => {
+          await tx`select secret.clean_up_accounts(${`${day}T01:00:00Z`}::timestamptz)`;
+          there = (await tx`select 1 from app.accounts where id = ${ana.id}::uuid`).length === 1;
+          throw new Error("undo");
+        }).catch((error: Error) => { if (error.message !== "undo") throw error; });
+        return !there;
+      };
+      expect([await gone(year), await gone(after)], used).toEqual([false, true]);
+    }
+  });
+
   it("[data-retention/delete-unused-accounts#only-a-participant-s-page]", async () => {
     const vale = await newAccount();
     const game = await newGame(pg, vale.id);
