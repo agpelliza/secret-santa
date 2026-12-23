@@ -1,0 +1,155 @@
+## MODIFIED Requirements
+
+### Requirement: Choose who not to be drawn with
+Everyone who plays, the organizer included, SHALL be able to mark, from "Con quién no querés que
+te toque", the people they don't want to be drawn with. It works both ways: neither is to give to
+the other. Two people are to be kept apart while the mark counts for either of them, unless the organizer
+draws with their own list (see the draw spec). To everyone but the organizer, the page SHALL say that, if the draw
+can't be done, the organizer sees who is left with nobody and may draw with a list of their own.
+
+The page SHALL list everyone else who plays, in the order of the game's list, and SHALL say
+beside each person the organizer suggested, "Lo sugirió" and the organizer's name, or "Lo
+sugeriste vos" to the organizer. A person decides about each of the others apart. Whether one of them counts as marked, and is
+shown marked, SHALL be:
+
+1. until the person saves with that other one on the page, whether the organizer suggests the
+   two of them, as it is at each moment;
+2. from then on, what the person saved about them. Suggestions made or taken back later don't
+   change it.
+
+So saving SHALL decide about everyone the page listed, and only them. That includes an organizer
+who stopped playing meanwhile; someone who was removed is ignored. When saving, at least one of the
+others who play at that moment SHALL be left unmarked, listed or not; if none is, nothing is
+saved and the page shows the list up to date. If nobody else plays any more, nothing is saved
+and the page says so, with no error. Someone leaving
+later may leave everyone marked, and that SHALL change nothing. If a choice is saved in two tabs,
+the last one saved SHALL stay.
+
+#### Scenario: Mark someone
+- **WHEN** Juan opens "Con quién no querés que te toque" from his page, marks Pedro and taps "Guardar"
+- **THEN** his page opens with "Guardamos tu elección.", and Pedro is marked when he opens it again
+
+#### Scenario: The organizer marks someone
+- **WHEN** Ana, who plays, opens "Con quién no querés que te toque" from the game's page, marks Pedro and saves
+- **THEN** the page says "Nadie ve lo que elegís.", the game's page opens with "Guardamos tu elección.", Pedro is marked when she opens it again, and "A quiénes separar" lists no pair
+
+#### Scenario: See a suggestion
+- **WHEN** Ana suggested Juan and Vale, and each of them opens the page for the first time
+- **THEN** Juan has Vale marked and Vale has Juan marked, each with "Lo sugirió Ana", and nobody else is marked
+
+#### Scenario: Remove a suggestion
+- **WHEN** Ana suggested Juan and Vale, and Juan unmarks Vale and saves
+- **THEN** Vale is unmarked, still with "Lo sugirió Ana", when Juan opens it again, and Vale still has Juan marked
+
+#### Scenario: Suggested after choosing
+- **WHEN** Juan saved with only Pedro marked, and Ana then suggests Juan and Vale
+- **THEN** Juan has only Pedro marked, with "Lo sugirió Ana" beside Vale, and Vale, who hasn't saved, has Juan marked
+
+#### Scenario: Suggested while choosing
+- **WHEN** Juan has it open, Ana adds Luz and suggests Juan and Luz, and he then marks Pedro and saves
+- **THEN** when he opens it again, Pedro is marked and so is Luz, with "Lo sugirió Ana"
+
+#### Scenario: Taken back after choosing
+- **WHEN** Ana suggested Juan and Vale, Juan saved with Vale marked, and Ana takes the suggestion back
+- **THEN** Juan still has Vale marked, without "Lo sugirió Ana", and Vale, who hasn't saved, has nobody marked
+
+#### Scenario: What the page explains
+- **WHEN** Juan opens it in Ana's game
+- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana va a ver quiénes se quedan sin nadie, y puede decidir a quiénes separar."
+
+#### Scenario: Everyone marked
+- **WHEN** Juan marks everyone and taps "Guardar"
+- **THEN** the page shows "Dejá al menos a una persona sin marcar.", with his marks still there, and what counted for him before stays
+
+#### Scenario: Nobody else yet
+- **WHEN** Ana doesn't play and Juan is the only other person in the game, and he opens it
+- **THEN** it says "Todavía no hay nadie más en el juego.", with nothing to mark and no "Guardar"
+
+#### Scenario: The list changed meanwhile
+- **WHEN** Juan has it open, Ana removes Vale and adds Luz, and he then marks Vale and Pedro and saves
+- **THEN** Pedro is marked and Luz isn't when he opens it again, and no error is shown
+
+#### Scenario: The only one unmarked left meanwhile
+- **WHEN** Juan has it open with Ana, Vale, Pedro and Luz, marks all but Luz, Ana removes Luz, and he then saves
+- **THEN** the page shows "Dejá al menos a una persona sin marcar.", lists Ana, Vale and Pedro, all marked, and nothing is saved
+
+#### Scenario: Everybody left meanwhile
+- **WHEN** Ana doesn't play, Juan has it open with only Vale, Ana removes Vale, and he then saves
+- **THEN** the page says "Todavía no hay nadie más en el juego.", with no error, and nothing is saved
+
+#### Scenario: Everyone left is marked
+- **WHEN** Juan saved with Vale marked, and then everyone else who plays leaves
+- **THEN** Vale is still marked when he opens it again, with no error
+
+### Requirement: Choices are private
+What a person saved SHALL be shown and sent only to the device that saved it with their link or,
+for the organizer's own, to the account that organizes the game. The app SHALL give no sign to
+anybody else of what they saved, nor of whether they saved, the people concerned included, with one
+exception: when the organizer tries to draw and it can't be done, they are told who is left with nobody, and never who chose (see
+the draw spec). A
+suggestion SHALL be shown and sent only to the organizer and to the two people it names.
+
+After a new link (see the personal-links spec), what the person saved SHALL keep counting, and
+SHALL NOT be shown or sent to the device that uses the new link. There the page SHALL show the
+organizer's suggestions, as to someone who hasn't saved, and SHALL say, whether or not anything
+was saved, that an earlier choice still counts until they save again. Saving there SHALL replace the earlier
+choice about everyone the page listed. What was saved about an organizer who wasn't playing, and
+so wasn't listed, SHALL keep counting, hidden. The page SHALL say so again while it lists anyone the person
+hasn't decided about with their present link. When the app refuses to save there, its answer SHALL NOT depend on the
+earlier choice, which SHALL stay.
+
+#### Scenario: Nobody else sees a choice
+- **WHEN** Ana suggested Juan and Vale, Juan unmarks Vale, marks Pedro and saves, and then Vale and Pedro open each of their pages, and Ana each of the game's
+- **THEN** each looks and is sent the same as before Juan saved
+
+#### Scenario: A suggestion stays with those it names
+- **WHEN** Ana suggested Juan and Vale, and Pedro opens each of his pages
+- **THEN** each looks and is sent the same as if she had suggested nothing
+
+#### Scenario: A new link doesn't show the choice
+- **WHEN** Juan saved with Pedro marked, Ana makes a new link for him, and whoever confirms it opens "Con quién no querés que te toque"
+- **THEN** nobody is marked, the page says "Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.", nothing on the page nor in what the server sent says that Juan had saved, and the app still stores that Pedro is marked
+
+#### Scenario: A new link when nothing was saved
+- **WHEN** Juan never saved, Ana makes a new link for him, and he opens the page with it
+- **THEN** it looks the same as in the previous scenario
+
+#### Scenario: Choose again with a new link
+- **WHEN** Juan saved with Pedro marked, uses a new link, marks Vale and saves
+- **THEN** only Vale is marked when he opens it again, the page no longer mentions an earlier link, and the app no longer stores that Pedro was marked
+
+#### Scenario: A refused choice with a new link
+- **WHEN** Juan saved with Pedro marked, uses a new link, marks everyone and saves
+- **THEN** the page shows "Dejá al menos a una persona sin marcar.", the same as if he had never saved, and the app still stores that Pedro is marked
+
+#### Scenario: Opening someone else's choice
+- **WHEN** Vale's device opens the address of Juan's "Con quién no querés que te toque", and the account of someone who organizes another game opens that page and "A quiénes separar" of Ana's game, and sends requests to suggest a pair in it and to take one back
+- **THEN** Vale's gets "Este link no funciona" and the account "No encontramos esta página", with no name in what the server sent, and nothing changes
+
+#### Scenario: Choosing for someone else
+- **WHEN** Vale's device sends a request to change what Juan marked, or to suggest or take back a pair, and Ana sends one to change what Juan marked
+- **THEN** nothing changes
+
+#### Scenario: Another game's people
+- **WHEN** Juan's device, and Ana from her own game, send requests that name a person of another game
+- **THEN** nothing is saved about that person, and the answer says nothing about them
+
+## ADDED Requirements
+
+### Requirement: Exclusions close with the draw
+Once a game is drawn (see the draw spec), nobody SHALL be able to change what they chose, nor the organizer
+to suggest or take back a pair. Opening "Con quién no querés que te toque" or "A quiénes separar", or
+saving from a page that was already open, SHALL change nothing and SHALL open the page it came from, which SHALL say
+that the draw was already done. What was saved and suggested SHALL stay stored with the game, shown to nobody.
+
+#### Scenario: Choosing after the draw
+- **WHEN** Juan has "Con quién no querés que te toque" open, Ana draws, and he then marks Pedro and saves; and he opens that page's address again
+- **THEN** each time his page opens with "El sorteo ya se hizo, así que eso ya no se puede cambiar.", and what he had saved is unchanged
+
+#### Scenario: The organizer chooses or suggests after the draw
+- **WHEN** Ana has her own choice and "A quiénes separar" open, draws in another tab, and then saves the first, suggests a pair in the second and takes one back
+- **THEN** each time the game's page opens with "El sorteo ya se hizo, así que eso ya no se puede cambiar.", and nothing changed
+
+#### Scenario: Choosing while the draw runs
+- **WHEN** a request to save that Juan marked Vale and one to draw arrive at the same moment
+- **THEN** either it was saved and they aren't drawn for each other, or it wasn't saved
