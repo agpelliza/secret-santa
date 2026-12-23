@@ -185,12 +185,12 @@ Who must not be drawn for whom.
 - **Choose exclusions** (C4). Before the draw, each participant has the last word: they
   keep or remove what was suggested and mark others, in either direction. Nobody sees
   what they chose, the organizer included, and a new link doesn't show it. Scenarios:
-  mark; remove a suggestion; a new link; locked after the draw (C5).
+  mark; remove a suggestion; a new link; locked after the draw (C5, built).
 - **Guardians and dependents are always excluded** from each other. Scenario:
   shown as fixed.
-- **Ask for exclusions to be reviewed** when the draw is impossible (S2). The
-  people concerned are asked; organizers never see who excluded whom. Scenarios:
-  one person can't be matched; no single cause.
+- **Ask for exclusions to be reviewed** when the draw is impossible (S2; C5). The
+  organizer sends a ready message to whoever they choose; they never see who excluded
+  whom. Scenarios: one person can't be matched; no single cause.
 
 ### `draw`
 
@@ -198,19 +198,27 @@ Pairing everyone, and showing each person only their own pair.
 
 - **Run the draw.** Organizers run it once at least 3 participants are in. Not
   everyone has to have joined (S1). Every participant gives to exactly one other
-  and receives from exactly one, and all exclusions hold. Scenarios: valid draw;
+  and receives from exactly one, and all exclusions hold. A draw is final until C11,
+  and closes the list of people and the exclusions. Scenarios: valid draw;
   people who haven't joined; fewer than 3.
-- **Refuse an impossible draw**, and say what blocks it without revealing others'
-  exclusions (S2). Scenarios: one person can't be matched; no combination.
+- **Refuse an impossible draw**, and say who could be left with nobody, never who
+  excluded whom (S2). Names that depend on what players chose are given only the first
+  time in a game; if the organizer's own part is enough to make it impossible, it says that instead.
+  A failed try can still tell something about others' choices, which players are told where
+  they choose. Scenarios: one person can't be matched; no combination; try again.
+- **Draw with the organizer's own list**, once an ordinary draw couldn't be made: only
+  "A quiénes separar" counts, and every player's page says so. Scenarios: decide alone; the list
+  can't be done either; everyone is told.
 - **Nobody sees a pair that isn't theirs** (D2). Organizers and co-organizers
   see that the draw ran, never who has whom; the same holds in any data an
   organizer can reach. No email names a recipient. Admins can look, only to solve
   a problem, and each look is recorded. Scenarios: an organizer looks at every
   screen; an organizer who plays sees only their own pair.
 - **Reveal on purpose.** A recipient stays hidden until the person taps to reveal
-  it, and can be hidden again. Scenarios: reveal; hide; reopen the app.
-- **Tell everyone the draw ran.** By email to those who have one; organizers are
-  asked to message the rest (S3). Scenarios: with and without email.
+  it, and can be hidden again. After a new link, the page also says with how many earlier
+  links it was seen. Scenarios: reveal; hide; reopen the app; a lost phone.
+- **Tell everyone the draw ran.** The organizer gets a ready message for the group (C5);
+  later, those with an email get one (C15), and organizers message the rest (S3). Scenarios: with and without email.
 
 ### `dropouts`
 

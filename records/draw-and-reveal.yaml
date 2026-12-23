@@ -1,0 +1,361 @@
+evidence:
+  - what: "Before approval, tried the draw on local Postgres, in transactions that were rolled back (2026-12-23)"
+    result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
+  - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
+    result: "51 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+  - what: "Ran the 78 new browser tests on the code from before the pages, and the new database and unit tests before their code (2026-12-23)"
+    result: "All failed first but one: draw/tell-everyone#someone-who-hasn-t-joined, which checks that sending a link after the draw still works, as it already did"
+  - what: "Broke each safeguard on purpose: 18 in the database (access checks, locks, names given once, each closed change) and 7 seen from the pages (a page that sends the pairs, who looked or the organizer's list, an answer that depends on who chose, and both access checks)"
+    result: "All 25 were caught by a test, and each was put back"
+  - what: "Walked the design's Verification list with a browser for each person, on the built app and with npm run dev, at phone size (2026-12-23), by script, reading what each page said"
+    result: "The four results fit together. Six changes sent from pages open before the draw were refused. Juan's new page says that someone saw it, and his old phone stops working. With an invented person kept apart from everyone, the answer is the same whatever Juan marks. After deciding alone, both pages say so and Juan's shows no pair"
+  - what: "Compared 13 screens with the approved prototype, at 390 px and 1280 px wide"
+    result: "Same screens, texts and order"
+  - what: "First code review, 2026-12-23: three reviewers, each in its own clone and database"
+    result: "Security found nothing; its attempts to draw, reveal or change someone else's were all refused. Correctness found no fault in the code and two gaps in the tests. Simplicity found four functions over the limits. Two guards that correctness noted as untested, a second tap while sharing and a page the browser brings back, have a test each now, and each fails without its guard"
+  - what: "Second and last code review, 2026-12-23, with the same three reviewers"
+    result: "Security found that a request the browser makes by itself said who gives to whom; fixed, with a test that failed first. Correctness found no fault in the code and two gaps in the tests, closed, and its own matching algorithm agreed with 400 random draws. No reviewer has seen these last fixes. Suggestions (15 branches) and readGameForm (13) are over the limit of 10, as they already were on main; this change doesn't raise them"
+  - what: "harness test on 768b622, after both reviews (2026-12-23)"
+    result: "Tests ready. It lists 12 lost tests in tests/unit/names.test.ts: pairOf became listOf, and the same 12 cases are there under its name. The only commit after it archives the change and sets its status in the story map"
+learning:
+  - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
+  - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. The second fix held for what the answers say, but the third review used whether a draw is possible as the answer. When a secret decides if something can be done, trying it tells about the secret: say so and have it accepted, instead of guarding one answer after another."
+  - "A test of random cases proves only what it compares. Ours drew random suggestions and removals, but stopped at the games that could be drawn without looking at who got whom, so the rule that one person is enough to keep two apart had no test. Generate every kind of input, and check the result in every branch."
+  - "The framework asks for pages on its own. A link that appears only once a secret is shown sends an address that depends on the secret, without anybody tapping it. When a secret is revealed, check every request that follows, not only the answer, and with enough people that the list is longer than the screen."
+findings:
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/design.md:176
+    summary: "The organizer could find out which pairs chose to be kept apart, as often as they liked and without drawing, though the accepted risk said the opposite"
+    evidence: "Simulated by the reviewer: with an invented person kept apart from everyone, or an own list that can't be drawn, the answers told \"nobody marked\", \"Juan marked Vale\" and \"Vale marked Pedro\" apart, and no try drew"
+    fix: "When the organizer's own part is enough to make the draw impossible, the app names people from that alone. The own list needs an ordinary draw that couldn't be done, and never says whether one can be done by then. New scenarios. The second review got around it with invented people's links; see its finding. Tried on local Postgres: 3,600 tries, and none of those answers changed with what the others chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/proposal.md:65
+    summary: "The accepted risk said that the person always finds out when the organizer opens their link, and someone who lost a phone after looking doesn't"
+    evidence: "The organizer opens a second link, looks, and sends a third: the page says the same as with no peeking"
+    fix: "The page says with how many earlier links it was seen, with a new scenario, and both texts say when a person won't find out"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/tasks.md:3
+    summary: "The change this one modifies isn't on main yet, so an approval given now can't be checked and would lapse"
+    evidence: "harness check: \"exclusions: target spec does not exist; only ADDED requirements are allowed for new specs.\""
+    fix: "profiles-and-exclusions was merged (7c08b02) and main was brought into this branch. harness check now replays the specs on main"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:20
+    summary: "Nothing said what the draw's two pages do after the draw, or the own list's page with fewer than 3 people or before any try"
+    evidence: "Going back in the browser after drawing leads there, and design.md could be read in three ways"
+    fix: "Both open the game's page with no message once drawn or with fewer than 3; the own list's opens the page that asks before a try. New scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/design.md:105
+    summary: "Comparing \"plays\" would refuse every edit made after the draw by an organizer who plays"
+    evidence: "Browsers send nothing for an unticked box, so a form without the box looks like one that turned it off"
+    fix: "A form that offers the box also sends a field that says so; without it, \"plays\" stays"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:120
+    summary: "When the organizer changes the list to decide alone, the page still said that both people can remove the pair"
+    evidence: "In that draw the pair holds although both removed it"
+    fix: "The page has its own words when it is opened from there, in the exclusions spec, with a scenario and in the prototype"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/games/spec.md:16
+    summary: "It could be read as offering \"Avisarles a todos\" only to an organizer who plays"
+    evidence: "\"SHALL let an organizer who plays see who they give to and tell everyone\""
+    fix: "The sentence is split, and #an-organizer-who-doesn-t-play names the button"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:83
+    summary: "The organizer could still read other people's choices pair by pair without drawing, by blocking the draw with invented people whose links they open themselves"
+    evidence: "Simulated by the reviewer with 6 people and 3 invented ones: each try, with other suggestions, told from the names whether one pair was kept apart"
+    fix: "The maintainer decided that people are named only the first time in a game (2026-12-23). The names are stored, and later tries repeat them. The third review showed that a failed try still tells something; see its finding. Tried on local Postgres with the reviewer's setup and in 2,000 random tries: after the first, no answer depended on the others' choices. New scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:121
+    summary: "The page where players choose never said that their marks may not count"
+    evidence: "The own list ignores what each person saved, and only the organizer was told"
+    fix: "The added sentence says that the organizer can draw without counting what each person chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:87
+    summary: "When the organizer's own part makes the draw impossible, the page blamed everyone and offered a message for the others"
+    evidence: "If Ana marked Juan herself, nobody else can fix it"
+    fix: "The page says that it is the organizer's part, leads to what they can change and offers no message"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:93
+    summary: "It wasn't clear who the message asking to review is for"
+    evidence: "When the other four marked Pedro, asking only Pedro can't help"
+    fix: "The page and the requirement say that it is for the people named or the whole group, since it can depend on anyone"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/design.md:141
+    summary: "Loading the page again doesn't hide the name if it was revealed before the scripts loaded"
+    evidence: "The page is then the answer to a form, which browsers send again"
+    fix: "The requirement allows that case, and a new scenario has the scripts turned off"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:28
+    summary: "The words for exactly one person who hasn't joined were only in the prototype"
+    evidence: "The spec had scenarios for 2 people and for none"
+    fix: "New scenario, one-person-hasn-t-joined"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:88
+    summary: "A failed try still tells the organizer whether two people are kept apart, one pair after another, in a game arranged with two invented people, though the spec and the accepted risk said it told nothing"
+    evidence: "Simulated by the reviewer, and again here: in 24 of 24 cases the draw failed exactly when the pair was kept apart, and otherwise drew"
+    fix: "The maintainer accepted it (2026-12-23) and kept naming people once. The proposal, the design and both requirements now say it, the page where players choose says that the organizer may work something out, and a scenario shows it"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/proposal.md:65
+    summary: "With their own list, the organizer can leave a single possible result and so know who gives to whom, which no accepted risk said"
+    evidence: "Enumerated: with 4 people, 2 pairs kept apart are enough; with 6 people, 6 pairs"
+    fix: "The maintainer decided that the players are told (2026-12-23). Each player's page says that the organizer drew with their own list, without the list. That a list can leave one result is in the accepted risks. New scenarios"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:92
+    summary: "The spec didn't say whether a suggestion that both people removed counts as the organizer's part"
+    evidence: "Read literally, it refused a draw that is valid"
+    fix: "It applies only when no valid result exists, and every suggestion counts there. New scenario for both cases"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:87
+    summary: "The words for several stored names were only in the prototype, and nothing said what happens when the named organizer stops playing"
+    evidence: "The only scenario had one person"
+    fix: "New scenario with both, and the organizer is left out once they no longer play"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/proposal.md:77
+    summary: "Nothing in the tasks checked that 50 people are drawn within a second"
+    evidence: "The time in design.md came from a trial"
+    fix: "Task 1.4 has a database test for it, drawn and refused"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/proposal.md:58
+    summary: "In a game of 3, everyone who sees who they give to knows the rest, and nothing said it"
+    evidence: "3 people have only two valid results"
+    fix: "It is in the accepted risks, and the page that asks says it when 3 people play, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:149
+    summary: "The new line on every player's page tells them that an ordinary draw couldn't be done before, and the privacy requirement, the risks and the players' text didn't say so"
+    evidence: "Enumerated: with Juan, Vale and Pedro, a Juan who marked nobody learns from the line that Vale or Pedro did, or that Ana separated them"
+    fix: "It follows from telling the players, as the maintainer decided. It is now a third exception in the requirement, an accepted risk in the proposal and the design, and part of the text where players choose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:176
+    summary: "Nothing said what the page that asks shows on another day when no names were stored"
+    evidence: "A try blocked by the organizer's own part stores none, but opens the way to their list"
+    fix: "New scenario and prototype state: it says that the last try couldn't be done, and names nobody"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/tasks.md:36
+    summary: "The product brief would contradict the draw with the organizer's own list"
+    evidence: "It says that draws respect exclusions and are refused when impossible"
+    fix: "The brief is in the proposal's impact and in task 5.1"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/proposal.md:78
+    summary: "The organizer can also leave a single possible result in an ordinary draw, where the players aren't told"
+    evidence: "Enumerated by the reviewer, and again here: with 4 people, marking 2 leaves one result; with 6, marking 4 and suggesting 2 pairs does"
+    fix: "The maintainer accepted it (2026-12-23). The proposal and the design now say it as one limit for every way: pairs are never shown, but can be worked out in small or arranged games. The brief is corrected in task 5.1"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:131
+    summary: "The spec and the prototype disagreed on when the page blames the suggestions alone and when also what the organizer chose"
+    evidence: "Three rules fit the scenarios"
+    fix: "The suggestions are checked first, and the organizer's own marks only if they aren't enough. It is in the requirement, the function's answer and the prototype, with a scenario. Tried on local Postgres: none of 3,600 answers changed with what the others chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:127
+    summary: "With only one of several stored names left, the page said for certain that it was that person"
+    evidence: "Two people were named, and one of them stopped playing"
+    fix: "The page says that they were one of those who could be left with nobody, and the game keeps how many were named"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:151
+    summary: "The privacy requirement counted its exceptions and left out that seeing a pair tells that those two weren't kept apart"
+    evidence: "After an ordinary draw Juan sees Vale, so she didn't mark him"
+    fix: "The requirement forbids showing or sending choices, and lists what the draw itself lets people tell, this included"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:180
+    summary: "Nothing said which list counts if it changed after the page was opened"
+    evidence: "Two tabs"
+    fix: "The list as it is at that moment, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:190
+    summary: "It wasn't said whether names given when the organizer's own list can't be done count as the one time that names are given"
+    evidence: "Two builders could store them or not, and the next ordinary draw would then answer differently"
+    fix: "They are given each time and never stored. It is in the requirement, the design and the scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:207
+    summary: "Two rules disagreed on which page opens when the list is changed after the draw, from the page to draw with it"
+    evidence: "Followed literally, the page that opens would redirect without the message"
+    fix: "The game's page always opens, with the message. The scenario covers that way in"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "tests/db/draw.test.ts:280"
+    summary: "No test checks that a suggestion only one of the two people removed still keeps them apart in a draw"
+    evidence: "The committed code was right: 0 of 300 draws paired them. With secret.open_pairs changed so that one removal is enough, 160 of 300 did, and every test passed. The same with one person's saved \"no\" cancelling the other's mark"
+    fix: "One test draws each of the four cases many times, and another compares 300 random games, with suggestions, marks and removals, with an exhaustive search. Both fail with either change"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "tests/e2e/choice.spec.ts:29"
+    summary: "No test checks that the organizer's own choice page leaves out the sentence about what the organizer finds out"
+    evidence: "The committed code was right; shown to everyone, 142 browser tests passed"
+    fix: "#the-organizer-marks-someone checks it, and fails when it is shown to everyone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/[id]/page.tsx:16"
+    summary: "GamePage has 12 branches and a cognitive score of 16; the limits are 10 and 15"
+    evidence: "Counted with a script over the syntax tree"
+    fix: "What shows after the draw is a component of its own, AfterDraw. The page counts 9 and 10"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/(links)/play/[member]/page.tsx:15"
+    summary: "PlayPage has 12 branches; the limit is 10"
+    evidence: "Same script"
+    fix: "The box that says how the draw stands is a small component. The page counts 9"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "src/app/games/GameForm.tsx:34"
+    summary: "GameForm has 13 branches; the limit is 10"
+    evidence: "Same script"
+    fix: "The notices and the box about who plays are small components. The form counts 9"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: limit
+    severity: blocking
+    location: "supabase/migrations/20261223000000_draw_and_reveal.sql:169"
+    summary: "app.draw has 12 branches, and secret.match a cognitive score of about 21"
+    evidence: "Counted by hand: no tool here reads PL/pgSQL"
+    fix: "Whom to name and what to store is in secret.refusal, and the search for a free recipient in secret.find_free. By hand, app.draw has 9 branches and secret.match scores 5"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "supabase/migrations/20261223000000_draw_and_reveal.sql:29"
+    summary: "The index pairs_game serves no query of the app"
+    evidence: "Only tests filter by game, and deleting games takes the same time without it"
+    fix: "The index is gone"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/support/draw.ts:41"
+    summary: "The new test helpers hold the same query twice, and a re-export that nobody uses"
+    evidence: "pairsIn and pairsOf were the same select"
+    fix: "pairsIn uses pairsOf, and the re-export is gone"
+    status: fixed
+  - reviewer: security
+    category: security
+    severity: blocking
+    location: "src/app/_person/Reveal.tsx:48"
+    summary: "After revealing, the browser asked by itself for the recipient's page, whose address holds the ids of the giver and the recipient, so a request log could tell who gives to whom"
+    evidence: "Reproduced by the reviewer with 12 and 20 people, on both pages: next/link asks beforehand for any link on screen. In a short list everyone's page was already asked for, which hid it"
+    fix: "The link is asked for only when tapped (ButtonLink's quiet). A new test reveals with 16 people besides the organizer and the recipient off the screen, on both pages, and checks every request after the tap; it failed before the fix"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/games/[id]/draw/page.tsx:26"
+    summary: "No test checks the stored names on the page that asks, once one of those named no longer plays"
+    evidence: "The committed code was right; with both rules broken there, 411 browser tests passed"
+    fix: "#several-were-named opens the page again, and fails with either rule broken"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: "src/app/_person/Reveal.tsx:55"
+    summary: "No test checks that the reveal button, or the one that draws with the organizer's list, shows that it is working"
+    evidence: "The committed code was right; with either label changed, no test failed for it"
+    fix: "A new test holds each request and checks the label and aria-busy. It fails with either label changed"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "src/app/games/[id]/draw/own/page.tsx:30"
+    summary: "The own-list page works around namesOf to keep a pair's order, and the rule that shows the organizer as \"(vos)\" is written three times"
+    evidence: "namesOf answers in the order of the list, and was called once for each person"
+    fix: "nameOf says it once, for the list of people, the suggestions, the names of a refused draw and the own list"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: "tests/support/draw.ts:120"
+    summary: "The comment on expectSignIn describes something else"
+    evidence: "It checks the page that asks for an email"
+    fix: "The comment says so"
+    status: fixed

@@ -34,8 +34,8 @@ export async function useLink(token: string, device: Buffer, accountId: string |
   return row!.member as string | null;
 }
 
-/** wrote: whether the person has written something about themselves. */
-export type ParticipantGame = Omit<Game, "id" | "people"> & { wrote: boolean; people: Omit<Person, "link">[] };
+/** wrote: whether the person has written something about themselves. seen: with how many earlier links of theirs it was seen who they give to. */
+export type ParticipantGame = Omit<Game, "id" | "people"> & { wrote: boolean; seen: number; people: Omit<Person, "link">[] };
 
 /** The game as a person in it sees it, or null if this device doesn't hold that person's link. */
 export async function participantGame(memberId: string, device: Buffer | null): Promise<ParticipantGame | null> {

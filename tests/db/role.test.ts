@@ -97,8 +97,8 @@ describe("reading an account's email", () => {
 describe("who may run the app's functions", () => {
   // Functions the server calls as `app`. Everything else in the schema runs only inside them.
   const forApp = [
-    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "delete_wish", "end_auth_sessions", "give_back_try",
-    "has_account", "open_link", "participant_game", "read_choice", "read_profile", "record_auth_user", "save_about", "save_choice", "save_wish", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code", "use_link",
+    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "delete_wish", "draw", "end_auth_sessions", "give_back_try",
+    "has_account", "open_link", "participant_game", "read_choice", "read_profile", "record_auth_user", "reveal", "save_about", "save_choice", "save_wish", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code", "use_link",
   ];
 
   it("lets nobody but `app` run them, and `app` only those it calls", async () => {

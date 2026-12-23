@@ -4,6 +4,8 @@
 export const NAME_MAX = 40;
 export const LIST_MAX = 20_000;
 export const PEOPLE_MAX = 50;
+/** How many must play for a game to work: with 2, each would know who gives them. */
+export const PLAYERS_MIN = 3;
 
 /** How many characters a text has, counted as Postgres's char_length does. */
 export const length = (text: string) => [...text].length;
@@ -62,6 +64,9 @@ export function checkList(text: string, taken: string[]): ListCheck {
   return { ok: true, names, skipped: all.length - names.length };
 }
 
-/** Two names joined as Spanish does: "Juan y Vale", but "Juan e Inés". */
-export const pairOf = (first: string, second: string) =>
-  `${first} ${/^(?:i|hi(?!\u0301?e))/i.test(second.normalize("NFD")) ? "e" : "y"} ${second}`;
+/** Names joined as Spanish does: "Ana, Juan y Vale", but "Juan e Inés". */
+export function listOf(names: string[]): string {
+  if (names.length < 2) return names.join();
+  const last = names[names.length - 1]!;
+  return `${names.slice(0, -1).join(", ")} ${/^(?:i|hi(?!\u0301?e))/i.test(last.normalize("NFD")) ? "e" : "y"} ${last}`;
+}

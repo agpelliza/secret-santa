@@ -9,7 +9,8 @@ It's made for phones and written in Spanish from Argentina, where the game is ca
 
 **Status:** in development, and not online yet. An organizer can create a game, add people and
 send them their links. People can join, write a profile and wishes, and choose who they don't
-want to be drawn with. The draw comes next, and completes the first working version. The
+want to be drawn with. The organizer runs the draw, and each person sees who they give to: a game works
+from start to finish. The
 [story map](docs/product/story-map.html) shows what is done and what is left (open it in a browser).
 
 ## How the game works
@@ -21,10 +22,13 @@ want to be drawn with. The draw comes next, and completes the first working vers
 3. **Join.** Each person opens their link and confirms who they are. The link then works only on that
    device. If they lose it, the organizer can make a new one.
 4. **Take part.** People can write something about themselves and add wishes, which everyone in the game
-   can see. They can also mark who they don't want to be drawn with, which nobody else is shown. All of it is optional.
-5. **Draw** *(next to be built).* With at least 3 people, the organizer runs the draw. Everyone gives to one
-   person and receives from one.
-6. **Reveal** *(next to be built).* Each person opens their link and sees who they are giving to.
+   can see. They can also mark who they don't want to be drawn with, which nobody else is shown, though a draw that can't be done gives hints. All of it is optional.
+5. **Draw.** With at least 3 people, the organizer runs the draw. Everyone gives to one
+   person and receives from one, and nobody gets someone they are kept apart from. If that can't be done, the
+   organizer can ask people to review what they chose, or draw with only their own list of who to
+   separate, and then everyone's page says so. A draw can't be undone.
+6. **Reveal.** Each person opens their link and taps to see who they are giving to. The organizer gets a
+   ready message to tell everyone.
 
 ### Who does what
 
@@ -37,8 +41,9 @@ Co-organizers, guardians who play for a child, and admins come later.
 
 ### What the app promises
 
-- **It shows who you give to only on your own page.** The organizer's pages never show other people's. It has limits: in
-  very small games people may work some pairs out, an organizer could open someone's link, and whoever runs the app can read its database.
+- **It shows who you give to only on your own page.** The organizer's pages never show other people's. It has limits: some
+  pairs can be worked out in very small games, or in a game the organizer arranges for it. An organizer could open someone's
+  link, though after a new link that person's page says if it was already seen. And whoever runs the app can read its database.
 - **It asks for little.** A name is enough to play. Only organizers give an email address.
 - **Nothing is required** beyond joining.
 - **No ads and no third-party tracking.**

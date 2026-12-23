@@ -4,15 +4,14 @@ import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactN
 import { useTranslations } from "next-intl";
 import { answerOr } from "@/components/answerOr";
 import { CopyField } from "@/components/CopyField";
-import { copyText } from "@/components/copyText";
+import { hand } from "@/components/hand";
 import { Notice } from "@/components/Notice";
 import { PersonName } from "@/components/PersonName";
+import { PLAYERS_MIN } from "@/domain/names";
 import type { Person as StoredPerson } from "@/server/games";
 import { markSent, newLink, remove } from "../actions";
+import { nameOf } from "./nameOf";
 import { PersonOptions } from "./PersonOptions";
-
-/** How many must play for a game to work: with 2, each would know who gives them. */
-const NEEDED = 3;
 
 /** path: the address of a link nobody has used yet. */
 export type Person = Omit<StoredPerson, "link"> & { link: (NonNullable<StoredPerson["link"]> & { path: string | null }) | null };
@@ -29,10 +28,10 @@ type News = {
 };
 
 type Props = {
-  game: { id: string; name: string };
+  game: { id: string; name: string; drawn: boolean };
   people: Person[];
   /** What another page just did, until something else is the news. */
-  notice: string | null;
+  notice: { tone: "ok" | "stop"; text: string } | null;
   /** The game's details, shown between the notice and the people. */
   children: ReactNode;
 };
@@ -133,6 +132,7 @@ export function People({ game, people, notice, children }: Props) {
     change("remove", async () => {
       const answer = await answerOr({ failed: true }, remove(form));
       if ("failed" in answer) return { news: failed };
+      if ("closed" in answer) return { news: { tone: "stop", text: t("closed") }, focus: "playing" };
       return { news: answer.removed ? { tone: "ok", text: t("removed", { name: answer.removed }) } : null, focus: "playing" };
     });
   }
@@ -141,17 +141,17 @@ export function People({ game, people, notice, children }: Props) {
   return (
     <>
       {top?.text ? <Notice tone={top.tone}>{top.text}</Notice> : null}
-      {notice && !news && !chosen ? <Notice tone="ok">{notice}</Notice> : null}
+      {notice && !news && !chosen ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
       {children}
       <div className="facts">
         <h2 className="big" id="playing" tabIndex={-1}>{t("playing", { count: playing })}</h2>
-        {playing < NEEDED ? <p className="muted">{t("needed", { needed: NEEDED })}</p> : null}
+        {playing < PLAYERS_MIN ? <p className="muted">{t("needed", { needed: PLAYERS_MIN })}</p> : null}
         <Joined links={people.flatMap((person) => person.link ?? [])} />
       </div>
       <ul className="people">
         {people.map((person) => (
           <li key={person.id}>
-            <PersonName name={person.organizer ? t("you", { name: person.name }) : person.name}
+            <PersonName name={nameOf(person, t)}
               href={!person.plays ? null : person.organizer ? `/games/${game.id}/profile` : `/games/${game.id}/people/${person.id}`}>
               {standing(person)}
             </PersonName>
@@ -174,7 +174,7 @@ export function People({ game, people, notice, children }: Props) {
         ))}
       </ul>
       {chosen ? (
-        <PersonOptions person={chosen} standing={standing(chosen)} running={running} onClose={() => setChosen(null)}
+        <PersonOptions person={chosen} drawn={game.drawn} standing={standing(chosen)} running={running} onClose={() => setChosen(null)}
           fields={<PersonFields game={game.id} person={chosen} />} onNewLink={(event) => replace(event, chosen)} onRemove={takeOut} />
       ) : null}
     </>
@@ -192,19 +192,6 @@ function Joined({ links }: { links: NonNullable<Person["link"]>[] }) {
   const joined = links.filter((link) => link.used).length;
   if (!links.length) return null;
   return <p className="muted">{joined === 0 ? t("joinedNone") : joined === links.length ? t("joinedAll") : t("joinedSome", { joined, count: links.length })}</p>;
-}
-
-/** Hands a message over: to the share menu, else to the clipboard, else to the page. */
-async function hand(message: string): Promise<"shared" | "closed" | "copied" | "shown"> {
-  if (navigator.share) {
-    try {
-      await navigator.share({ text: message });
-      return "shared";
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return "closed";
-    }
-  }
-  return (await copyText(message)) ? "copied" : "shown";
 }
 
 /** What a change to a person is about: them, and their link as the organizer saw it. */

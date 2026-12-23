@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C5: el sorteo</title>
+<!--
+  Throwaway prototype for the draw-and-reveal change. Not app code: no server, nothing is sent or
+  saved. Every screen and state is listed on the left; the phone can also be used directly.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+
+  /* From create-game */
+  .hdr .title { overflow-wrap: anywhere; line-height: 1.2; }
+  .field textarea { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 140px; width: 100%; font-size: 17px; background: #fff; resize: vertical; }
+  .field textarea[aria-invalid=true] { border-color: var(--error); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two .field label { font-weight: 400; color: var(--muted); }
+  fieldset .err { margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+  .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
+  .card { display: grid; gap: 4px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card b { overflow-wrap: anywhere; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .people { list-style: none; margin: 0; padding: 0; }
+  .people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .people .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 4px; }
+  .hdr .link { padding: 0 8px; }
+
+  /* From join-by-link */
+  .people .grow { display: grid; }
+  .people .link { white-space: nowrap; flex: none; }
+  .next { background: var(--accent-soft); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+  .choice { display: grid; gap: 4px; }
+
+  /* New in this change */
+  .people button.name { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; padding: 0; text-align: left; }
+  .people button.name b { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .written { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .written a, .wish a { color: var(--accent); }
+  .wishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .wish { display: flex; gap: 12px; align-items: start; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .wish .grow { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+  .wish .link { min-width: 44px; margin: -10px 0; flex: none; }
+  .ways { display: grid; border-top: 1px solid var(--soft); }
+  .way { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border: 0; border-bottom: 1px solid var(--soft); background: none; padding: 6px 0; text-align: left; font-weight: 600; }
+  .check span { min-width: 0; overflow-wrap: anywhere; }
+  .check { padding: 6px 0; }
+  .check small { display: block; font-weight: 400; }
+  .field select { font: inherit; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; color: inherit; }
+  .field select[aria-invalid=true] { border-color: var(--error); }
+  .pairs { list-style: none; margin: 0; padding: 0; }
+  .pairs li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--soft); }
+  .pairs span { min-width: 0; overflow-wrap: anywhere; }
+  .pairs .link { min-width: 44px; flex: none; }
+
+  /* New in this change */
+  .reveal { background: var(--accent-soft); border-radius: 18px; padding: 18px; display: grid; gap: 12px; text-align: center; }
+  .reveal .btn.ghost { background: transparent; }
+  .reveal .who { font-size: 30px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .stack { display: grid; gap: 8px; }
+  a.btn { text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C5 · El sorteo</h1>
+    <p>Prototipo descartable. Elegí una pantalla, o empezá por «Listo para sortear» (Ana) o «Sorteado, sin ver» (Juan) y usá el teléfono directamente.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.", CLOSED = "El sorteo ya se hizo, así que eso ya no se puede cambiar.";
+const LONG = "Maximiliano Bartolomé Fernández Etchever", WIDE = "M".repeat(40), GAME = "Navidad en familia";
+const DATE = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.now() + 30 * 864e5));
+const base = (o = {}) => ({ who: "Ana", people: ["Juan", "Vale", "Pedro"], plays: true, joined: ["Juan"], pairs: [], drawn: false, own: false, seen: 0, tried: false, to: "Vale", short: null, ...o });
+const juan = (o = {}) => base({ who: "Juan", drawn: true, ...o });
+const S = { size: "phone" };
+const ASK = `Hola. Todavía no puedo hacer el sorteo de «${GAME}», porque con lo que eligió cada persona alguien se queda sin nadie a quien regalarle. ¿Podés abrir tu link y revisar «Con quién no querés que te toque»?`;
+const news = () => `¡Ya está el sorteo de «${GAME}»! ${S.d.own ? "Esta vez decidí yo a quiénes separar, sin tener en cuenta lo que eligió cada persona. " : ""}Abrí tu link de siempre para ver a quién le regalás.`;
+
+const STATES = [
+  ["El juego, antes del sorteo (Ana)", [
+    ["g-few", "Falta gente", { screen: "game", d: base({ people: ["Juan"] }) }],
+    ["g", "Listo para sortear", { screen: "game", d: base() }],
+  ]],
+  ["¿Sorteamos? (Ana)", [
+    ["d", "Falta que entren 2", { screen: "draw", d: base() }],
+    ["d-one", "Falta que entre 1", { screen: "draw", d: base({ joined: ["Juan", "Vale"] }) }],
+    ["d-all", "Ya entraron todas", { screen: "draw", d: base({ joined: ["Juan", "Vale", "Pedro"] }) }],
+    ["d-busy", "Sorteando (cargando)", { screen: "draw", d: base(), busy: "draw" }],
+    ["d-oops", "No se pudo sortear", { screen: "draw", d: base(), notice: OOPS }],
+  ]],
+  ["No se puede sortear (Ana)", [
+    ["n", "Una persona queda sin nadie", { screen: "draw", d: base({ people: ["Juan", "Vale", "Pedro", "Luz"], short: ["Pedro"] }), stuck: true }],
+    ["n-yours", "Alcanza con lo de Ana", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true, yours: "both" }],
+    ["n-sug", "Alcanza con sus sugerencias", { screen: "draw", d: base({ short: ["Juan"], pairs: [["Ana", "Juan"], ["Juan", "Vale"], ["Juan", "Pedro"]] }), stuck: true, yours: "suggestions" }],
+    ["n-two", "Varias personas", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Juan", "Vale"] }), stuck: true }],
+    ["n-me", "Quien organiza es una", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true }],
+    ["n-noplay", "Ana no juega", { screen: "draw", d: base({ plays: false, short: ["Juan", "Vale"] }), stuck: true }],
+    ["n-copied", "Mensaje copiado", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "copied" }],
+    ["n-shown", "Mensaje para copiar a mano", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "shown" }],
+    ["n-still", "Todavía no se puede", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, still: true }],
+    ["n-still-one", "Queda uno de los nombrados", { screen: "draw", d: base({ short: ["Juan"], named: 2 }), stuck: true, still: true }],
+    ["n-again-none", "Al volver, sin nombres", { screen: "draw", d: base({ tried: true }) }],
+    ["n-again", "Al volver otro día", { screen: "draw", d: base({ people: ["Juan", "Vale"], tried: true, short: ["Juan", "Vale"] }) }],
+    ["n-long", "Nombres largos", { screen: "draw", d: base({ people: [LONG, WIDE], short: [LONG, WIDE] }), stuck: true }],
+  ]],
+  ["Sortear con tu lista (Ana)", [
+    ["l", "Lista vacía", { screen: "own", d: base({ short: ["Juan", "Vale"] }) }],
+    ["l-pairs", "Con parejas", { screen: "own", d: base({ pairs: [["Juan", "Vale"], ["Ana", "Pedro"]] }) }],
+    ["l-change", "Cambiar la lista", { screen: "sep", d: base({ pairs: [["Juan", "Vale"]] }), from: "own" }],
+    ["l-short", "Tampoco se puede con la lista", { screen: "own", d: base({ people: ["Juan", "Vale"], pairs: [["Juan", "Vale"]], short: ["Juan", "Vale"] }), stuck: true }],
+    ["l-busy", "Sorteando (cargando)", { screen: "own", d: base(), busy: "own" }],
+    ["l-oops", "No se pudo sortear", { screen: "own", d: base(), notice: OOPS }],
+    ["l-long", "Nombres largos", { screen: "own", d: base({ people: [LONG, WIDE, "Pedro"], pairs: [[LONG, WIDE]] }) }],
+  ]],
+  ["El juego, ya sorteado (Ana)", [
+    ["a", "Recién sorteado", { screen: "game", d: base({ drawn: true }), ok: "¡Listo, ya está el sorteo!" }],
+    ["a-own", "Con su propia lista", { screen: "game", d: base({ drawn: true, own: true }), ok: "¡Listo, ya está el sorteo!" }],
+    ["a-shown", "Ve a quién le regala", { screen: "game", d: base({ drawn: true }), open: true }],
+    ["a-noplay", "Ana no juega", { screen: "game", d: base({ drawn: true, plays: false }) }],
+    ["a-copied", "Aviso copiado", { screen: "game", d: base({ drawn: true }), sent: "copied" }],
+    ["a-hand", "Aviso para copiar a mano", { screen: "game", d: base({ drawn: true }), sent: "shown" }],
+    ["a-options", "Opciones de una persona", { screen: "game", d: base({ drawn: true }), options: "Juan" }],
+    ["a-closed", "Quiso cambiar algo", { screen: "game", d: base({ drawn: true }), notice: CLOSED }],
+    ["a-edit", "Editar el juego", { screen: "edit", d: base({ drawn: true }) }],
+    ["a-edit-stop", "Editar: quiso dejar de jugar", { screen: "edit", d: base({ drawn: true }), notice: "El sorteo ya se hizo, así que no se puede cambiar quién juega." }],
+  ]],
+  ["La página de quien participa (Juan)", [
+    ["p-before", "Antes del sorteo", { screen: "play", d: juan({ drawn: false }) }],
+    ["p", "Sorteado, sin ver", { screen: "play", d: juan() }],
+    ["p-busy", "Abriendo (cargando)", { screen: "play", d: juan(), busy: "reveal" }],
+    ["p-open", "Ve a quién le regala", { screen: "play", d: juan(), open: true }],
+    ["p-own", "Con la lista de Ana", { screen: "play", d: juan({ own: true }) }],
+    ["p-seen", "Ya se vio con otro link", { screen: "play", d: juan({ seen: 1 }) }],
+    ["p-seen-two", "Ya se vio con 2 links", { screen: "play", d: juan({ seen: 2 }) }],
+    ["p-seen-open", "Ya se vio, y lo ve", { screen: "play", d: juan({ seen: 1 }), open: true }],
+    ["p-oops", "No se pudo ver", { screen: "play", d: juan(), failed: true }],
+    ["p-closed", "Quiso cambiar su elección", { screen: "play", d: juan(), notice: CLOSED }],
+    ["p-long", "Nombre largo", { screen: "play", d: juan({ to: WIDE, people: ["Juan", WIDE, LONG] }), open: true }],
+  ]],
+  ["Con quién no querés que te toque (Juan)", [
+    ["x", "Lo que ahora explica", { screen: "excl", d: juan({ drawn: false }) }],
+  ]],
+  ["Cuando algo no se puede abrir", [
+    ["e-dead", "El link dejó de funcionar (Juan)", { screen: "dead", d: juan() }],
+    ["e-oops", "Algo salió mal al abrir", { screen: "oops", d: base() }],
+  ]],
+];
+
+/* ---------- words ---------- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const players = () => [...(S.d.plays ? ["Ana"] : []), ...S.d.people];
+const you = (n) => (n === S.d.who ? `${n} (vos)` : n);
+const list = (names) => { const [last, ...rest] = [...names].reverse(); return rest.length ? `${rest.reverse().map(you).join(", ")} ${/^h?[ií](?!e)|^ie/i.test(last) ? "e" : "y"} ${you(last)}` : you(last); };
+const persons = (n) => `${n === 1 ? "Juega" : "Juegan"} ${n} ${n === 1 ? "persona" : "personas"}`;
+
+/* ---------- pieces ---------- */
+const go = (act, i) => `data-act="${act}"${i === undefined ? "" : ` data-i="${esc(i)}"`}`;
+const busy = (k, label, idle) => (S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`);
+const av = (name) => `<span class="av" aria-hidden="true">${esc([...name][0])}</span>`;
+const header = (title, { back, right = "", main = true } = {}) => `<header class="hdr">${back ? `<button class="ib" aria-label="Volver" ${go(back)}>←</button>` : ""}
+  ${main ? `<h1 class="title" tabindex="-1">${esc(title)}</h1>` : `<p class="title">${esc(title)}</p>`}${right}</header>`;
+const notes = () => `${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}${S.ok ? `<p class="note ok" role="status">${esc(S.ok)}</p>` : ""}`;
+const facts = () => `<div class="facts"><p>Entrega: ${DATE}</p><p>Presupuesto: de $ 15.000 a $ 25.000</p></div>`;
+const art = (what) => `<div class="art" aria-hidden="true" style="height:120px">Ilustración: ${what}</div>`;
+const way = (act, label) => `<button class="way" ${go(act)}><span>${label}</span><span aria-hidden="true">›</span></button>`;
+const row = (n, sub, extra = "") => `<li>${n === "Ana" && !S.d.plays ? `${av(n)}<span class="grow"><b>${esc(you(n))}</b><span class="muted">${sub}</span></span>`
+  : `<button class="name" ${go("none")}>${av(n)}<span class="grow"><b>${esc(you(n))}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`}${extra}</li>`;
+const handed = (text) => (S.sent === "copied" ? `<p class="note ok" role="status">Copiamos el mensaje. Pegalo donde quieras mandarlo.</p>`
+  : S.sent === "shown" ? `<div class="field"><label for="msg">Copiá este mensaje y mandalo:</label><textarea id="msg" readonly>${esc(text)}</textarea></div>` : "");
+const lefts = (first) => first && S.d.short.length === 1 && S.d.named > 1 ? `<p style="overflow-wrap:anywhere">La primera vez, <b>${esc(you(S.d.short[0]))}</b> era una de las personas que podían quedarse sin nadie a quien regalarle.</p>` : first ? `<p style="overflow-wrap:anywhere">La primera vez, ${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se quedaba` : `alguna de estas personas se quedaba`} sin nadie a quien regalarle${S.d.short.length === 1 ? "" : `: <b>${esc(list(S.d.short))}</b>`}.</p>` : `<p style="overflow-wrap:anywhere">${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se queda sin nadie a quien regalarle.` : `Alguna de estas personas se queda sin nadie a quien regalarle: <b>${esc(list(S.d.short))}</b>.`}</p>`;
+const LAST = `<p><b>Después no vas a poder agregar ni quitar personas, ni sortear de nuevo.</b></p>`;
+const reveal = () => `<section class="reveal" aria-label="A quién le regalás">${S.failed ? `<p class="err" role="alert">${OOPS}</p>` : ""}
+  ${S.open ? `<div><p>Le regalás a</p><h2 class="who" id="who" tabindex="-1">${esc(S.d.to)}</h2></div>` : `<p>Cuidá que nadie más mire tu pantalla.</p>`}
+  ${S.d.seen ? `<p class="note" style="background:#fff">${S.d.seen === 1 ? "Alguien ya vio a quién le regalás con un link anterior tuyo. Si no fuiste vos, otra persona lo sabe." : `Ya se vio a quién le regalás con ${S.d.seen} links anteriores tuyos. Si no los usaste todos vos, otra persona lo sabe.`}</p>` : ""}
+  ${S.open ? `<button class="btn" ${go("none")}>Ver su perfil</button><button class="btn ghost" ${go("hide")}>Ocultar</button>`
+    : `<button class="btn" id="see" ${go("reveal")} ${busy("reveal", "Abriendo…", "Ver a quién le regalás")}</button>`}</section>`;
+
+const V = {
+  game: () => { const { drawn, own, plays, joined, people } = S.d, n = players().length;
+    return `${header(GAME, { back: "none", right: `<button class="link" ${go("edit")}>Editar</button>` })}<main>${notes()}
+    ${drawn ? `<div class="next"><b>El sorteo ya está hecho.</b>${own ? `<p>Sorteaste con tu lista, sin tener en cuenta lo que eligió cada persona. Cada persona lo ve en su página.</p>` : `<p>Cada persona lo ve cuando abre su link.</p>`}</div>
+      ${plays ? reveal() : ""}<button class="btn ghost" ${go("tell")}>Avisarles a todos</button>${handed(news())}` : ""}${facts()}
+    <div class="facts"><h2 class="big">${persons(n)}</h2>${n < 3 ? `<p class="muted">Hacen falta al menos 3 para jugar.</p>` : ""}<p class="muted">${joined.length >= people.length ? "Ya entraron todas las personas." : `Ya entró 1 de ${people.length} personas.`}</p></div>
+    <ul class="people">${row("Ana", plays ? "Organizás y jugás" : "Organizás, no jugás")}${people.map((p) => row(p, joined.includes(p) ? "Ya entró" : "Todavía no entró",
+      `${joined.includes(p) ? "" : `<button class="link" aria-label="Mandar link a ${esc(p)}">Mandar link</button>`}<button class="ib" ${go("options", p)} aria-label="Opciones de ${esc(p)}">⋯</button>`)).join("")}</ul>
+    <div class="ways">${plays ? way("none", "Tu perfil") : ""}${drawn ? "" : (plays ? way("none", "Con quién no querés que te toque") : "") + way("sep", "A quiénes separar")}</div>
+    ${drawn ? "" : `<div class="push"></div>${n >= 3 ? `<button class="btn" ${go("draw")}>Sortear</button>` : ""}<button class="btn ${n >= 3 ? "ghost" : ""}">Agregar personas</button>`}</main>
+    ${S.options ? `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="opt"><h2 class="big" id="opt" tabindex="-1" style="overflow-wrap:anywhere">${esc(S.options)}</h2><p class="muted">Ya entró</p>
+      <div class="choice"><button class="btn ghost">Hacer un link nuevo</button><p class="muted">El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta.${drawn ? ` Quien abra el nuevo va a ver a quién le regala ${esc(S.options)}. Si ya se vio con un link anterior, la página lo dice.` : ""}</p></div>
+      ${drawn ? "" : `<div class="choice"><button class="btn danger">Quitar del juego</button><p class="muted">Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar.</p></div>`}
+      <button class="btn ghost" ${go("game")}>Cancelar</button></div></div>` : ""}`; },
+
+  draw: () => { const wait = S.d.people.length - S.d.joined.length;
+    return `${header("¿Sorteamos?", { back: "game" })}<main>${notes()}
+    ${S.stuck ? `<p class="note stop" role="alert">${S.yours ? `No se puede sortear con tus sugerencias${S.yours === "both" ? " y lo que elegiste vos" : ""}.` : `${S.still ? "Todavía no" : "No"} se puede sortear con lo que eligió cada persona.`}</p>${lefts(S.still)}
+      ${S.yours || S.still ? "" : `<p class="muted">Puede ser por lo que ${S.d.short.length === 1 ? "eligió" : "eligieron"}, por lo que eligió otra persona o por tus sugerencias. En este juego no te vamos a decir otros nombres, para cuidar lo que eligió cada persona.</p>`}
+      ${S.yours ? "" : `<div class="stack"><h2 class="big">Pedí que lo revisen</h2><p>Mandales un mensaje para que miren «Con quién no querés que te toque». Puede depender de cualquiera, así que también sirve para todo el grupo.</p><button class="btn ghost" ${go("ask")}>Mandar mensaje</button>${handed(ASK)}</div>`}
+      <div class="ways">${S.d.plays ? way("none", "Con quién no querés que te toque") : ""}${way("sep", "A quiénes separar")}</div>
+      <div class="stack"><h2 class="big">O decidí vos</h2><p>Podés sortear con tu lista de «A quiénes separar», sin tener en cuenta lo que eligió cada persona.</p><button class="btn ghost" ${go("own")}>Sortear con mi lista</button></div>`
+    : `<p>${persons(players().length)}. El sorteo respeta lo que eligió cada una.</p>
+      ${wait ? `<p class="note">${wait === 1 ? "Todavía no entró 1 persona. Participa igual, y va a ver a quién le regala cuando entre con su link." : `Todavía no entraron ${wait} personas. Participan igual, y van a ver a quién le regalan cuando entren con su link.`}</p>` : ""}
+      <p>Cada persona ve solo a quién le regala. Nadie ve el resto, tampoco vos.${players().length === 3 ? " Como son 3, al ver a quién le regala cada persona puede deducir el resto." : ""}</p>${S.d.tried ? `<p class="note">La última vez no se pudo sortear.</p>${S.d.short ? lefts(true) : ""}<div class="ways">${way("own", "Sortear con mi lista")}</div>` : ""}`}
+    ${LAST}<div class="push"></div><button class="btn" ${go("doDraw")} ${busy("draw", "Sorteando…", S.stuck ? "Probar de nuevo" : "Sortear")}</button></main>`; },
+
+  own: () => `${header("Sortear con tu lista", { back: "draw" })}<main>${notes()}
+    ${S.stuck ? `<p class="note stop" role="alert">Con tu lista no se puede sortear.</p>${lefts()}` : ""}
+    <p>Se tiene en cuenta solo tu lista, no lo que eligió cada persona. A alguien le puede tocar una persona que no quería.</p><p class="muted">Si alguien cambió lo que eligió, probá antes el sorteo común.</p>
+    <h2 class="big">A quiénes separar</h2>${S.d.pairs.length ? `<ul class="pairs">${S.d.pairs.map((p) => `<li><span>${esc(list(p))}</span></li>`).join("")}</ul>` : `<p>Tu lista está vacía: a cualquiera le puede tocar cualquiera.</p>`}
+    <button class="btn ghost" ${go("change")}>Cambiar la lista</button>
+    <p class="note">Cada persona va a ver en su página que sorteaste con tu lista. Contales vos por qué.</p>${LAST}
+    <div class="push"></div><button class="btn" ${go("doOwn")} ${busy("own", "Sorteando…", "Sortear con mi lista")}</button></main>`,
+
+  sep: () => { const all = players(), select = (id, label) => `<div class="field"><label for="${id}">${label}</label><select id="${id}"><option value="">Elegí a alguien</option>${all.map((n) => `<option value="${esc(n)}">${esc(you(n))}</option>`).join("")}</select></div>`;
+    return `${header("A quiénes separar", { back: S.from === "own" ? "own" : "game" })}<main>${notes()}<p>${S.from === "own" ? "En tu sorteo, estas parejas valen aunque alguien las haya quitado. Las dos personas las ven, como cualquier sugerencia tuya." : "Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos."}</p>
+    ${select("a", "Una persona")}${select("b", "La otra")}<button class="btn" ${go("separate")}>Sugerir</button>
+    ${S.d.pairs.length ? `<h2 class="big">Tus sugerencias</h2><ul class="pairs">${S.d.pairs.map((p, i) => `<li><span>${esc(list(p))}</span><button class="link" ${go("undo", i)} aria-label="Quitar ${esc(list(p))}">Quitar</button></li>`).join("")}</ul>` : ""}</main>`; },
+
+  edit: () => `${header("Editar el juego", { back: "game" })}<main>${notes()}
+    <div class="field"><label for="n">Nombre del juego</label><input id="n" value="${S.notice ? "Navidad 2027" : GAME}"></div><div class="field"><label for="y">Tu nombre</label><input id="y" value="Ana"></div>
+    <div class="field"><label for="f">Fecha de entrega de los regalos</label><input id="f" type="date" value="2027-12-24"></div>
+    <fieldset><legend>Presupuesto sugerido en pesos (opcional)</legend><div class="two"><div class="field"><label for="m1">Desde</label><input id="m1" value="15.000"></div><div class="field"><label for="m2">Hasta</label><input id="m2" value="25.000"></div></div></fieldset>
+    ${S.notice ? "" : `<p class="muted">El sorteo ya se hizo, así que no se puede cambiar quién juega.</p>`}<div class="push"></div><button class="btn" ${go("game")}>Guardar</button></main>`,
+
+  play: () => `${header(GAME)}<main>${notes()}
+    <div class="next">${S.d.drawn ? `<b>El sorteo ya está hecho.</b>${S.d.own ? `<p>Ana sorteó con su propia lista, sin tener en cuenta lo que eligió cada persona.</p>` : ""}` : `<b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p>`}</div>${S.d.drawn ? reveal() : ""}${facts()}
+    <div><p class="muted">Si querés, contá algo de vos: ayuda a quien te toque.</p><div class="ways" style="border-top:0">${way("none", "Tu perfil")}${S.d.drawn ? "" : way("excl", "Con quién no querés que te toque")}</div></div>
+    <h2 class="big">${persons(players().length)}</h2><ul class="people">${row("Ana", "Organiza")}${S.d.people.map((n) => row(n, "")).join("")}</ul></main>`,
+
+  excl: () => `${header("Con quién no querés que te toque", { back: "play" })}<main>
+    <p>No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.</p>
+    <p class="muted">Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.</p>
+    <p class="muted">Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona, y en ese caso la página de cada una lo dice.</p>
+    <fieldset><legend>Marcá a quienes no</legend>${players().filter((n) => n !== "Juan").map((n) => `<label class="check"><input type="checkbox"><span>${esc(n)}</span></label>`).join("")}</fieldset>
+    <div class="push"></div><button class="btn" ${go("play")}>Guardar</button></main>`,
+
+  dead: () => `<main><span class="brand">Amigo invisible</span>${art("un moño desatado")}<h1 class="big" tabindex="-1">Este link no funciona</h1>
+    <p>Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.</p></main>`,
+  oops: () => `${header("Amigo invisible", { main: false })}<main><div class="empty">${art("un moño desatado")}<h1 class="big" tabindex="-1">Algo salió mal</h1><p class="muted">Probá de nuevo en unos minutos.</p></div>
+    <div class="push"></div><button class="btn" ${go("draw")}>Reintentar</button></main>`,
+};
+
+function render(focus) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (focus !== false) (dev.querySelector(focus || "[role=dialog] [tabindex='-1']") || dev.querySelector("h1"))?.focus();
+}
+const clear = () => { const { size, d } = S; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, { size, d }); };
+document.getElementById("states").innerHTML = STATES.map(([group, items]) => `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+const show = (screen, o = {}) => { clear(); Object.assign(S, { screen }, o); };
+const done = (own) => { S.d.drawn = true; S.d.own = own; show("game", { ok: "¡Listo, ya está el sorteo!" }); };
+const ACTS = {
+  none: () => {}, game: () => show("game"), play: () => show("play"), excl: () => show("excl"), draw: () => show("draw"), own: () => show("own"), edit: () => show("edit"),
+  sep: () => show("sep"), change: () => show("sep", { from: "own" }), options: (n) => show("game", { options: n }),
+  doDraw: () => { if (!S.d.short) return done(false); const still = S.d.tried; S.d.tried = true; show("draw", { stuck: true, yours: S.yours, still }); },
+  doOwn: () => (S.d.short && S.d.pairs.some((p) => S.d.short.every((n) => p.includes(n))) && players().length === 3 ? show("own", { stuck: true }) : done(true)),
+  ask: () => { S.sent = "copied"; }, tell: () => { S.sent = "copied"; },
+  reveal: () => { S.open = true; S.failed = false; return "#who"; }, hide: () => { S.open = false; return "#see"; },
+  separate: () => { const a = document.getElementById("a").value, b = document.getElementById("b").value; if (a && b && a !== b) { S.d.pairs.push([a, b]); S.ok = `Listo, sugeriste separar a ${list([a, b])}.`; } },
+  undo: (i) => { S.d.pairs.splice(+i, 1); S.ok = "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia."; },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    clear(); Object.assign(S, structuredClone(st), { current: b.dataset.state }); return render();
+  }
+  if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
+  render(ACTS[b.dataset.act](b.dataset.i) || undefined);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.options) { show("game"); render(); } });
+
+Object.assign(S, structuredClone(STATES[0][1][1][2]), { current: "g" }); render(false);
+</script>
+</body>
+</html>

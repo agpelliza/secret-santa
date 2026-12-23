@@ -7,6 +7,8 @@ import type { Person } from "./People";
 
 type Props = {
   person: Person;
+  /** Whether the game is drawn: then nobody can be removed, and a new link shows who they give to. */
+  drawn: boolean;
   /** Where their link stands, in words. */
   standing: string;
   /** Hidden fields that say who and what the changes are about. */
@@ -21,7 +23,7 @@ type Props = {
  * What the organizer can do about a person, in the native modal dialog: it traps focus,
  * closes on Escape and gives focus back to the button that opened it.
  */
-export function PersonOptions({ person, standing, fields, running, onNewLink, onRemove, onClose }: Props) {
+export function PersonOptions({ person, drawn, standing, fields, running, onNewLink, onRemove, onClose }: Props) {
   const t = useTranslations("game");
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -42,13 +44,15 @@ export function PersonOptions({ person, standing, fields, running, onNewLink, on
       <form className="choice" onSubmit={onNewLink}>
         {fields}
         <SubmitButton variant="ghost" pending={pending} pendingLabel={running === "newLink" ? t("makingLink") : undefined} aria-describedby="new-link-help">{t("newLink")}</SubmitButton>
-        <p className="muted" id="new-link-help">{person.link!.used ? t("newLinkHelpUsed") : t("newLinkHelp")}</p>
+        <p className="muted wrap" id="new-link-help">{person.link!.used ? t("newLinkHelpUsed") : t("newLinkHelp")}{drawn ? ` ${t("newLinkHelpDrawn", { name: person.name })}` : ""}</p>
       </form>
-      <form className="choice" onSubmit={onRemove}>
-        {fields}
-        <SubmitButton variant="danger" pending={pending} pendingLabel={running === "remove" ? t("removing") : undefined} aria-describedby="remove-help">{t("remove")}</SubmitButton>
-        <p className="muted" id="remove-help">{t("removeHelp")}</p>
-      </form>
+      {drawn ? null : (
+        <form className="choice" onSubmit={onRemove}>
+          {fields}
+          <SubmitButton variant="danger" pending={pending} pendingLabel={running === "remove" ? t("removing") : undefined} aria-describedby="remove-help">{t("remove")}</SubmitButton>
+          <p className="muted" id="remove-help">{t("removeHelp")}</p>
+        </form>
+      )}
       <button type="button" className="btn ghost" onClick={() => dialog.current!.close()}>{t("cancel")}</button>
     </dialog>
   );

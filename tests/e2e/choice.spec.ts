@@ -32,6 +32,8 @@ test("[exclusions/choose-who-not-to-be-drawn-with#the-organizer-marks-someone]",
   await open(page, `/games/${id}`, "Navidad en familia");
   await follow(page, CHOICE);
   await expect(page.getByText("No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís.", { exact: true })).toBeVisible();
+  // That the organizer finds out is for the others to know.
+  await expect(page.locator("main")).not.toContainText("se entera");
   await box(page, "Pedro").check();
   await save(page);
   await expect(heading(page)).toHaveText("Navidad en familia");
@@ -124,6 +126,7 @@ test("[exclusions/choose-who-not-to-be-drawn-with#what-the-page-explains]", asyn
   await openChoice(page, homeOf(juan));
   await expect(page.getByText("No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", { exact: true })).toBeVisible();
   await expect(page.getByText("Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.")).toBeVisible();
+  await expect(page.getByText("Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona, y en ese caso la página de cada una lo dice.", { exact: true })).toBeVisible();
 });
 
 test("[exclusions/choose-who-not-to-be-drawn-with#everyone-marked]", async ({ page }) => {
