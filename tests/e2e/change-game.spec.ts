@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test";
 import { db, signedInDevice } from "../support/e2e";
 import { aim, expectError, gameOf, heading, inDays, inWords, lastDay, open, options, people, removeSomeone as remove, signOutElsewhere, storedGames, storedNames, today } from "../support/games";
+import { linkOf } from "../support/links";
+import { written, wrote } from "../support/profiles";
 
 const names = (page: Page) => people(page).locator("b");
 const newLink = (page: Page) => page.getByRole("dialog").getByRole("button", { name: "Hacer un link nuevo" }).click();
@@ -18,10 +20,12 @@ async function edit(page: Page, id: string, title = "Navidad en familia") {
 test("[participants/remove-a-person#remove-someone]", async ({ page, context }) => {
   const { accountId } = await signedInDevice(context);
   const id = await gameOf(accountId, { people: ["Juan", "Vale"] });
+  const juan = await linkOf(id, "Juan");
+  await wrote(juan.member, { about: "Me gusta leer", wishes: [{ title: "Un libro", detail: "Usado" }] });
   await open(page, `/games/${id}?added=2`, "Navidad en familia");
   await expect(page.getByRole("status")).toHaveText("Agregamos a 2 personas.");
   await options(page, "Juan");
-  await expect(page.getByRole("dialog")).toContainText("Se borra su nombre y su link deja de funcionar.");
+  await expect(page.getByRole("dialog")).toContainText("Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar.");
   await page.getByRole("dialog").getByRole("button", { name: "Quitar del juego" }).click();
   // The new notice takes the place of the old one.
   await expect(page.getByRole("status")).toHaveText("Quitamos a Juan.");
@@ -29,6 +33,7 @@ test("[participants/remove-a-person#remove-someone]", async ({ page, context }) 
   await expect(page.getByRole("heading", { level: 2 })).toHaveText("Juegan 2 personas");
   await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
   expect(await db()`select 1 from app.members where game_id = ${id}::uuid and name = 'Juan'`).toHaveLength(0);
+  expect(await written(juan.member)).toEqual({ about: null, wishes: [] });
   await remove(page, "Vale");
   await expect(page.getByRole("status")).toHaveText("Quitamos a Vale.");
   await expect(names(page)).toHaveText(["Ana (vos)"]);

@@ -6,6 +6,7 @@ import { answerOr } from "@/components/answerOr";
 import { CopyField } from "@/components/CopyField";
 import { copyText } from "@/components/copyText";
 import { Notice } from "@/components/Notice";
+import { PersonName } from "@/components/PersonName";
 import type { Person as StoredPerson } from "@/server/games";
 import { markSent, newLink, remove } from "../actions";
 import { PersonOptions } from "./PersonOptions";
@@ -30,7 +31,7 @@ type News = {
 type Props = {
   game: { id: string; name: string };
   people: Person[];
-  /** What adding people just did, until something else is the news. */
+  /** What another page just did, until something else is the news. */
   notice: string | null;
   /** The game's details, shown between the notice and the people. */
   children: ReactNode;
@@ -150,11 +151,10 @@ export function People({ game, people, notice, children }: Props) {
       <ul className="people">
         {people.map((person) => (
           <li key={person.id}>
-            <span className="av" aria-hidden="true">{[...person.name][0]}</span>
-            <span className="grow">
-              <b>{person.organizer ? t("you", { name: person.name }) : person.name}</b>
-              <span className="muted">{standing(person)}</span>
-            </span>
+            <PersonName name={person.organizer ? t("you", { name: person.name }) : person.name}
+              href={!person.plays ? null : person.organizer ? `/games/${game.id}/profile` : `/games/${game.id}/people/${person.id}`}>
+              {standing(person)}
+            </PersonName>
             {person.link?.path ? (
               <form onSubmit={(event) => send(event, person)}>
                 <PersonFields game={game.id} person={person} />

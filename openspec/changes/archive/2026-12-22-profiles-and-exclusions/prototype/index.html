@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C4: perfiles y exclusiones</title>
+<!--
+  Throwaway prototype for the profiles-and-exclusions change. Not app code: no server, nothing is sent or
+  saved. Every screen and state is listed on the left; the phone can also be used directly.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+
+  /* From create-game */
+  .hdr .title { overflow-wrap: anywhere; line-height: 1.2; }
+  .field textarea { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 140px; width: 100%; font-size: 17px; background: #fff; resize: vertical; }
+  .field textarea[aria-invalid=true] { border-color: var(--error); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two .field label { font-weight: 400; color: var(--muted); }
+  fieldset .err { margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+  .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
+  .card { display: grid; gap: 4px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card b { overflow-wrap: anywhere; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .people { list-style: none; margin: 0; padding: 0; }
+  .people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .people .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 4px; }
+  .hdr .link { padding: 0 8px; }
+
+  /* From join-by-link */
+  .people .grow { display: grid; }
+  .people .link { white-space: nowrap; flex: none; }
+  .next { background: var(--accent-soft); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+  .choice { display: grid; gap: 4px; }
+
+  /* New in this change */
+  .people button.name { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; padding: 0; text-align: left; }
+  .people button.name b { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .written { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .written a, .wish a { color: var(--accent); }
+  .wishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .wish { display: flex; gap: 12px; align-items: start; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .wish .grow { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+  .wish .link { min-width: 44px; margin: -10px 0; flex: none; }
+  .ways { display: grid; border-top: 1px solid var(--soft); }
+  .way { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border: 0; border-bottom: 1px solid var(--soft); background: none; padding: 6px 0; text-align: left; font-weight: 600; }
+  .check span { min-width: 0; overflow-wrap: anywhere; }
+  .check { padding: 6px 0; }
+  .check small { display: block; font-weight: 400; }
+  .field select { font: inherit; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; color: inherit; }
+  .field select[aria-invalid=true] { border-color: var(--error); }
+  .pairs { list-style: none; margin: 0; padding: 0; }
+  .pairs li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--soft); }
+  .pairs span { min-width: 0; overflow-wrap: anywhere; }
+  .pairs .link { min-width: 44px; flex: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C4 · Perfiles y exclusiones</h1>
+    <p>Prototipo descartable. Elegí una pantalla, o empezá por «Al volver» (Juan) o «El juego» (Ana) y usá el teléfono directamente.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.";
+const LONG = "Maximiliano Bartolomé Fernández Etchever", WORD = "M".repeat(80);
+const DATE = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.now() + 30 * 864e5));
+const ABOUT = "Me gusta la jardinería.\nRemera talle M.";
+const BOOK = { title: "Un libro de cocina", detail: "Hasta $ 20.000" }, LINK = { title: "Este libro", detail: "Este: https://ejemplo.com/libro?id=1. Gracias" };
+const VALE = { name: "Vale", about: "Leo mucho y tomo mate todo el día.\nYa tengo termo.", wishes: [LINK, { title: "Medias divertidas" }] };
+const base = (o = {}) => ({ who: "Juan", people: ["Juan", "Vale", "Pedro"], plays: true, about: "", wishes: [], marked: null, pairs: [], ...o });
+const ana = (o = {}) => base({ who: "Ana", ...o });
+const S = { size: "phone" };
+
+const STATES = [
+  ["La página de quien participa (Juan)", [
+    ["p", "Al volver, sin perfil", { screen: "play", d: base() }],
+    ["p-with", "Con perfil", { screen: "play", d: base({ about: ABOUT }) }],
+    ["p-chose", "Elección guardada", { screen: "play", d: base({ marked: ["Pedro"] }), ok: "Guardamos tu elección." }],
+    ["p-noplay", "Quien organiza no juega", { screen: "play", d: base({ plays: false }) }],
+    ["p-long", "Nombres largos", { screen: "play", d: base({ people: ["Juan", LONG, "M".repeat(40)] }) }],
+  ]],
+  ["Tu perfil", [
+    ["m", "Vacío", { screen: "me", d: base() }],
+    ["m-full", "Con texto y deseos", { screen: "me", d: base({ about: ABOUT, wishes: [BOOK, LINK] }) }],
+    ["m-saved", "Texto guardado", { screen: "me", d: base({ about: ABOUT }), ok: "Guardamos tu perfil." }],
+    ["m-wish", "Deseo guardado", { screen: "me", d: base({ about: ABOUT, wishes: [BOOK] }), ok: "Guardamos tu deseo." }],
+    ["m-deleted", "Deseo borrado", { screen: "me", d: base({ about: ABOUT }), ok: "Borramos el deseo." }],
+    ["m-max", "Con 20 deseos", { screen: "me", d: base({ about: ABOUT, wishes: Array.from({ length: 20 }, (_, i) => ({ title: `Deseo ${i + 1}` })) }) }],
+    ["m-org", "El de quien organiza (Ana)", { screen: "me", d: ana({ about: "Junto imanes." }) }],
+  ]],
+  ["Escribir sobre vos", [
+    ["a", "Vacío", { screen: "about", d: base() }],
+    ["a-edit", "Con lo que ya había", { screen: "about", d: base({ about: ABOUT }) }],
+    ["a-long", "Texto demasiado largo", { screen: "about", d: base(), typed: "Me gusta leer. ".repeat(67).slice(0, 1001), err: "Escribí hasta 1.000 caracteres. Ahora hay 1.001." }],
+    ["a-busy", "Guardando (cargando)", { screen: "about", d: base(), typed: ABOUT, busy: "saveAbout" }],
+    ["a-oops", "No se pudo guardar", { screen: "about", d: base(), typed: ABOUT, notice: OOPS }],
+  ]],
+  ["Un deseo", [
+    ["w", "Nuevo", { screen: "wish", d: base() }],
+    ["w-edit", "Cambiar uno", { screen: "wish", d: base({ wishes: [BOOK] }), i: 0 }],
+    ["w-empty", "Sin título", { screen: "wish", d: base(), t: ["", "Hasta $ 20.000"], e: ["Escribí qué te gustaría.", ""] }],
+    ["w-long", "Demasiado largo", { screen: "wish", d: base(), t: ["M".repeat(81), "m".repeat(301)], e: ["Usá hasta 80 caracteres.", "Usá hasta 300 caracteres."] }],
+    ["w-max", "Ya hay 20", { screen: "wish", d: base(), t: [BOOK.title, BOOK.detail], notice: "Podés tener hasta 20 deseos. Borrá uno para agregar otro." }],
+    ["w-busy", "Guardando (cargando)", { screen: "wish", d: base(), t: [BOOK.title, BOOK.detail], busy: "saveWish" }],
+    ["w-busy2", "Borrando (cargando)", { screen: "wish", d: base({ wishes: [BOOK] }), i: 0, busy: "deleteWish" }],
+    ["w-oops", "No se pudo guardar", { screen: "wish", d: base(), t: [BOOK.title, BOOK.detail], notice: OOPS }],
+    ["w-oops2", "No se pudo borrar", { screen: "wish", d: base({ wishes: [BOOK] }), i: 0, notice: OOPS }],
+  ]],
+  ["El perfil de otra persona", [
+    ["o", "Con texto y deseos", { screen: "person", d: base(), person: VALE }],
+    ["o-text", "Solo texto", { screen: "person", d: base(), person: { ...VALE, wishes: [] } }],
+    ["o-wishes", "Solo deseos", { screen: "person", d: base(), person: { ...VALE, about: "" } }],
+    ["o-none", "No escribió nada", { screen: "person", d: base(), person: { name: "Pedro", about: "", wishes: [] } }],
+    ["o-markup", "Con código adentro", { screen: "person", d: base(), person: { name: "Vale", about: "<b>Hola</b> <script>alert(1)</scr" + "ipt>\njavascript:alert(1) www.ejemplo.com", wishes: [{ title: "<b>Hola</b>", detail: "<b>Hola</b>" }] } }],
+    ["o-long", "Palabras y nombre largos", { screen: "person", d: base(), person: { name: "M".repeat(40), about: `${WORD}\nhttps://ejemplo.com/${"m".repeat(80)}`, wishes: [{ title: WORD, detail: WORD }] } }],
+  ]],
+  ["Con quién no querés que te toque", [
+    ["x", "Sin marcar a nadie", { screen: "excl", d: base() }],
+    ["x-sug", "Con una sugerencia de Ana", { screen: "excl", d: base({ pairs: [["Juan", "Vale"]] }) }],
+    ["x-off", "Sugerencia quitada", { screen: "excl", d: base({ pairs: [["Juan", "Vale"]], marked: [] }) }],
+    ["x-on", "Con alguien marcado por Juan", { screen: "excl", d: base({ marked: ["Pedro"] }) }],
+    ["x-new", "Con un link nuevo", { screen: "excl", d: base(), renewed: true }],
+    ["x-org", "La de quien organiza (Ana)", { screen: "excl", d: ana({ pairs: [["Ana", "Inés"]], people: ["Juan", "Vale", "Inés"] }) }],
+    ["x-all", "Todas las personas marcadas", { screen: "excl", d: base({ marked: ["Ana", "Vale", "Pedro"] }), err: "Dejá al menos a una persona sin marcar." }],
+    ["x-nobody", "Todavía no hay nadie más", { screen: "excl", d: base({ people: ["Juan"], plays: false }) }],
+    ["x-busy", "Guardando (cargando)", { screen: "excl", d: base({ marked: ["Vale"] }), busy: "saveExcl" }],
+    ["x-oops", "No se pudo guardar", { screen: "excl", d: base({ marked: ["Vale"] }), notice: OOPS }],
+    ["x-long", "Nombres largos", { screen: "excl", d: base({ people: ["Juan", LONG, "M".repeat(40)], pairs: [["Juan", "M".repeat(40)]] }) }],
+  ]],
+  ["El juego (Ana, que organiza)", [
+    ["g", "El juego", { screen: "game", d: ana() }],
+    ["g-chose", "Elección guardada", { screen: "game", d: ana({ marked: ["Pedro"] }), ok: "Guardamos tu elección." }],
+    ["g-noplay", "Ana no juega", { screen: "game", d: ana({ plays: false }) }],
+    ["g-options", "Opciones de una persona", { screen: "game", d: ana(), options: "Juan" }],
+    ["g-long", "Nombres largos", { screen: "game", d: ana({ people: [LONG, "M".repeat(40), "Pedro"] }) }],
+  ]],
+  ["A quiénes separar (Ana)", [
+    ["s", "Sin sugerencias", { screen: "sep", d: ana() }],
+    ["s-done", "Pareja sugerida", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Listo, sugeriste separar a Juan y Vale." }],
+    ["s-me", "Ana e Inés", { screen: "sep", d: ana({ people: ["Juan", "Vale", "Inés"], pairs: [["Juan", "Vale"], ["Ana", "Inés"]] }) }],
+    ["s-undone", "Sugerencia quitada", { screen: "sep", d: ana(), ok: "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia." }],
+    ["s-same", "La misma persona dos veces", { screen: "sep", d: ana(), pick: ["Juan", "Juan"], err: "Elegí dos personas distintas." }],
+    ["s-one", "Falta elegir una", { screen: "sep", d: ana(), pick: ["Juan", ""], err: "Elegí a las dos personas." }],
+    ["s-already", "Ya estaba sugerida", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), ok: "Ya habías sugerido separar a Vale y Juan." }],
+    ["s-few", "Falta gente", { screen: "sep", d: ana({ people: [] }) }],
+    ["s-gone", "Alguien ya no juega", { screen: "sep", d: ana({ people: ["Vale", "Pedro"] }), pick: ["", "Vale"], notice: "Una de esas personas ya no juega." }],
+    ["s-busy", "Sugiriendo (cargando)", { screen: "sep", d: ana(), pick: ["Juan", "Vale"], busy: "separate" }],
+    ["s-busy2", "Quitando (cargando)", { screen: "sep", d: ana({ pairs: [["Juan", "Vale"]] }), busy: "undo" }],
+    ["s-oops", "No se pudo guardar", { screen: "sep", d: ana(), pick: ["Juan", "Vale"], notice: OOPS }],
+    ["s-long", "Nombres largos", { screen: "sep", d: ana({ people: [LONG, "M".repeat(40)], pairs: [[LONG, "M".repeat(40)]] }) }],
+  ]],
+  ["Cuando algo no se puede abrir", [
+    ["e-dead", "El link dejó de funcionar (Juan)", { screen: "dead", d: base() }],
+    ["e-oops", "Algo salió mal al abrir", { screen: "oops", d: base() }],
+  ]],
+];
+
+/* ---------- words ---------- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const trimmed = (url) => { for (;;) { const c = url.at(-1), o = { ")": "(", "]": "[", "}": "{" }[c];
+  if (o ? url.split(c).length <= url.split(o).length : !/[.,;:!?…"'”’»>*]/.test(c)) return url; url = url.slice(0, -1); } };
+const linked = (s) => String(s).split(/(https?:\/\/\S+)/i).map((part, i) => {
+  if (i % 2 === 0) return esc(part);
+  const url = trimmed(part);
+  return URL.canParse(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${esc(part.slice(url.length))}` : esc(part);
+}).join("");
+const isAna = () => S.d.who === "Ana";
+const players = () => [...(S.d.plays ? ["Ana"] : []), ...S.d.people];
+const you = (n) => (n === S.d.who ? `${n} (vos)` : n);
+const both = ([a, b]) => `${you(a)} ${/^h?[ií](?!e)|^ie/i.test(b) ? "e" : "y"} ${you(b)}`;
+const suggested = (n) => S.d.pairs.some((p) => p.includes(n) && p.includes(S.d.who));
+const persons = (n) => `${n === 1 ? "Juega" : "Juegan"} ${n} ${n === 1 ? "persona" : "personas"}`;
+
+/* ---------- pieces ---------- */
+const go = (act, i) => `data-act="${act}"${i === undefined ? "" : ` data-i="${esc(i)}"`}`;
+const busy = (k, label, idle) => (S.busy === k ? `aria-disabled="true" aria-busy="true">${label}` : `>${idle}`);
+const av = (name) => `<span class="av" aria-hidden="true">${esc([...name][0])}</span>`;
+const header = (title, { back, right = "", main = true } = {}) => `<header class="hdr">${back ? `<button class="ib" aria-label="Volver" ${go(back)}>←</button>` : ""}
+  ${main ? `<h1 class="title" tabindex="-1">${esc(title)}</h1>` : `<p class="title">${esc(title)}</p>`}${right}</header>`;
+const notes = () => `${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}${S.ok ? `<p class="note ok" role="status">${esc(S.ok)}</p>` : ""}`;
+const facts = () => `<div class="facts"><p>Entrega: ${DATE}</p><p>Presupuesto: de $ 15.000 a $ 25.000</p></div>`;
+const art = (what) => `<div class="art" aria-hidden="true" style="height:120px">Ilustración: ${what}</div>`;
+const way = (act, label) => `<button class="way" ${go(act)}><span>${label}</span><span aria-hidden="true">›</span></button>`;
+const err = (id, text) => (text ? `<p class="err" id="${id}">${text}</p>` : "");
+const bad = (id, text) => (text ? `aria-invalid="true" aria-describedby="${id}"` : "");
+const readers = `<p class="muted">Lo ven todas las personas del juego.</p>`;
+const wishes = (list, edit) => `<ul class="wishes">${list.map((w, i) => `<li class="wish"><span class="grow"><b>${esc(w.title)}</b>${w.detail ? `<span class="muted">${linked(w.detail)}</span>` : ""}</span>
+  ${edit ? `<button class="link" ${go("wish", i)} aria-label="Editar ${esc(w.title)}">Editar</button>` : ""}</li>`).join("")}</ul>`;
+const row = (n, sub, extra = "") => `<li>${n === "Ana" && !S.d.plays ? `${av(n)}<span class="grow"><b>${esc(you(n))}</b><span class="muted">${sub}</span></span>`
+  : `<button class="name" ${n === S.d.who ? go("me") : go("person", n)}>${av(n)}<span class="grow"><b>${esc(you(n))}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`}${extra}</li>`;
+const STAND = ["Ya entró", "Todavía no entró", "Falta mandarle el link"];
+
+const V = {
+  play: () => `${header("Navidad en familia")}<main>${notes()}
+    <div class="next"><b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p></div>${facts()}
+    <div><p class="muted">${S.d.about || S.d.wishes.length ? "Tu perfil ya está a la vista de todos." : "Si querés, contá algo de vos: ayuda a quien te toque."}</p>
+    <div class="ways" style="border-top:0">${way("me", "Tu perfil")}${way("excl", "Con quién no querés que te toque")}</div></div>
+    <h2 class="big">${persons(players().length)}</h2>
+    <ul class="people">${row("Ana", S.d.plays ? "Organiza" : "Organiza, no juega")}${S.d.people.map((n) => row(n, "")).join("")}</ul></main>`,
+
+  game: () => `${header("Navidad en familia", { back: "none", right: `<button class="link">Editar</button>` })}<main>${notes()}${facts()}
+    <div class="facts"><h2 class="big">${persons(players().length)}</h2><p class="muted">Ya entró 1 de ${S.d.people.length} personas.</p></div>
+    <ul class="people">${row("Ana", S.d.plays ? "Organizás y jugás" : "Organizás, no jugás")}${S.d.people.map((n, i) => row(n, STAND[i % 3],
+      `${i % 3 ? `<button class="link" aria-label="Mandar link a ${esc(n)}">Mandar link</button>` : ""}<button class="ib" ${go("options", n)} aria-label="Opciones de ${esc(n)}">⋯</button>`)).join("")}</ul>
+    <div class="ways">${S.d.plays ? way("me", "Tu perfil") + way("excl", "Con quién no querés que te toque") : ""}${way("sep", "A quiénes separar")}</div>
+    <div class="push"></div><button class="btn">Agregar personas</button></main>
+    ${S.options ? `<div class="dialog-back"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="who"><h2 class="big" id="who" tabindex="-1" style="overflow-wrap:anywhere">${esc(S.options)}</h2><p class="muted">Ya entró</p>
+      <div class="choice"><button class="btn ghost">Hacer un link nuevo</button><p class="muted">El link de antes deja de funcionar, y el dispositivo que lo usó se desconecta.</p></div>
+      <div class="choice"><button class="btn danger">Quitar del juego</button><p class="muted">Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar.</p></div>
+      <button class="btn ghost" ${go("home")}>Cancelar</button></div></div>` : ""}`,
+
+  me: () => { const { about, wishes: w } = S.d;
+    return `${header("Tu perfil", { back: "home" })}<main>${notes()}<p class="muted">Es opcional, y lo ven todas las personas del juego.</p>
+    <h2 class="big">Sobre vos</h2>${about ? `<p class="written">${linked(about)}</p>` : `<p class="muted">Gustos, hobbies, talles, lo que ya tenés: todo lo que ayude a elegir.</p>`}
+    <button class="btn ghost" ${go("about")}>${about ? "Cambiar el texto" : "Escribir sobre vos"}</button>
+    <h2 class="big">Deseos</h2>${w.length ? wishes(w, true) : `<p class="muted">Si hay algo puntual que te gustaría, sumalo acá.</p>`}
+    ${w.length < 20 ? `<button class="btn ghost" ${go("wish")}>Agregar deseo</button>` : `<p class="muted">Llegaste a los 20 deseos. Borrá uno para agregar otro.</p>`}</main>`; },
+
+  about: () => `${header("Sobre vos", { back: "me" })}<main>${notes()}${readers}
+    <div class="field"><label for="t">Contá algo de vos</label><p class="muted" id="hint">Gustos, hobbies, talles, lo que ya tenés. Hasta 1.000 caracteres.</p>
+      <textarea id="t" style="min-height:220px" ${S.err ? `aria-invalid="true" aria-describedby="hint e"` : `aria-describedby="hint"`}>${esc(S.typed ?? S.d.about)}</textarea>${err("e", S.err)}</div>
+    <div class="push"></div><button class="btn" ${go("saveAbout")} ${busy("saveAbout", "Guardando…", "Guardar")}</button></main>`,
+
+  wish: () => { const w = S.d.wishes[S.i], [t, d] = S.t ?? [w?.title ?? "", w?.detail ?? ""], [e1, e2] = S.e ?? [];
+    return `${header(w ? "Cambiar deseo" : "Un deseo nuevo", { back: "me" })}<main>${notes()}${readers}
+    <div class="field"><label for="t">¿Qué te gustaría?</label><input id="t" value="${esc(t)}" ${bad("e1", e1)}>${err("e1", e1)}</div>
+    <div class="field"><label for="d">Precio, link o detalle (opcional)</label><input id="d" value="${esc(d)}" ${bad("e2", e2)}>${err("e2", e2)}</div>
+    <div class="push"></div><button class="btn" ${go("saveWish", S.i)} ${busy("saveWish", "Guardando…", "Guardar")}</button>
+    ${w ? `<button class="btn danger" ${go("deleteWish", S.i)} ${busy("deleteWish", "Borrando…", "Borrar deseo")}</button>` : ""}</main>`; },
+
+  person: () => { const p = S.person, none = !p.about && !p.wishes.length;
+    return `${header(p.name, { back: "home" })}<main>${none ? `<div class="empty">${art("un regalo con signo de pregunta")}<p>${esc(p.name)} no escribió nada. Alguien cercano te puede dar ideas.</p></div>` : ""}
+    ${p.about ? `<p class="written">${linked(p.about)}</p>` : ""}${p.wishes.length ? `<h2 class="big">Deseos</h2>${wishes(p.wishes)}` : ""}</main>`; },
+
+  excl: () => { const others = players().filter((n) => n !== S.d.who), on = (n) => (S.d.marked ? S.d.marked.includes(n) : suggested(n));
+    return `${header("Con quién no querés que te toque", { back: "home" })}<main>${notes()}
+    ${others.length ? `<p>No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís${isAna() ? "" : ", tampoco Ana"}.</p>
+    <p class="muted">Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.</p>
+    ${S.renewed ? `<p class="note">Si alguien ya eligió con un link anterior tuyo, eso sigue valiendo hasta que guardes de nuevo.</p>` : ""}
+    <fieldset ${S.err ? `aria-describedby="e"` : ""}><legend>Marcá a quienes no</legend>${others.map((n, i) => `<label class="check"><input type="checkbox" value="${esc(n)}" ${on(n) ? "checked" : ""}><span><span id="n${i}">${esc(n)}</span>${suggested(n) ? `<small class="muted">${isAna() ? "Lo sugeriste vos" : "Lo sugirió Ana"}</small>` : ""}</span></label>`).join("")}${err("e", S.err)}</fieldset>
+    <div class="push"></div><button class="btn" ${go("saveExcl")} ${busy("saveExcl", "Guardando…", "Guardar")}</button>`
+    : `<div class="empty">${art("una silla vacía")}<p>Todavía no hay nadie más en el juego.</p></div>`}</main>`; },
+
+  sep: () => { const all = players(), [a, b] = S.pick ?? [], select = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><select id="${id}" ${bad("e", S.err)}><option value="">Elegí a alguien</option>${all.map((n) => `<option value="${esc(n)}" ${n === v ? "selected" : ""}>${esc(you(n))}</option>`).join("")}</select></div>`;
+    return `${header("A quiénes separar", { back: "home" })}<main>${notes()}
+    ${all.length < 2 ? `<div class="empty">${art("dos regalos")}<p>Primero agregá personas al juego.</p></div>` : `<p>Sirve, por ejemplo, para una pareja. Las dos personas ven tu sugerencia y la pueden quitar. Lo que elige cada una no lo ve nadie, tampoco vos.</p>
+    ${select("a", "Una persona", a)}${select("b", "La otra", b)}${err("e", S.err)}
+    <button class="btn" ${go("separate")} ${busy("separate", "Sugiriendo…", "Sugerir")}</button>
+    ${S.d.pairs.length ? `<h2 class="big" id="pairs" tabindex="-1">Tus sugerencias</h2><ul class="pairs">${S.d.pairs.map((p, i) => `<li><span>${esc(both(p))}</span><button class="link" ${go("undo", i)} aria-label="Quitar ${esc(both(p))}" ${busy("undo", "Quitando…", "Quitar")}</button></li>`).join("")}</ul>` : ""}`}</main>`; },
+
+  dead: () => `<main><span class="brand">Amigo invisible</span>${art("un moño desatado")}<h1 class="big" tabindex="-1">Este link no funciona</h1>
+    <p>Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.</p></main>`,
+  oops: () => `${header("Amigo invisible", { main: false })}<main><div class="empty">${art("un moño desatado")}<h1 class="big" tabindex="-1">Algo salió mal</h1><p class="muted">Probá de nuevo en unos minutos.</p></div>
+    <div class="push"></div><button class="btn" ${go("me")}>Reintentar</button></main>`,
+};
+
+function render(focus = true) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (focus) (dev.querySelector("[aria-invalid]") || dev.querySelector("[role=dialog] [tabindex='-1']") || dev.querySelector("h1"))?.focus();
+}
+const clear = () => { const { size, d } = S; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, { size, d }); };
+document.getElementById("states").innerHTML = STATES.map(([group, items]) => `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+const val = (id) => document.getElementById(id).value.trim();
+const show = (screen, o = {}) => { clear(); Object.assign(S, { screen }, o); };
+const home = (o) => show(isAna() ? "game" : "play", o);
+const ACTS = {
+  none: () => {}, home: () => home(), me: () => show("me"), about: () => show("about"), wish: (i) => show("wish", { i: i === undefined ? undefined : +i }), excl: () => show("excl"), sep: () => show("sep"),
+  options: (n) => show("game", { options: n }),
+  person: (n) => show("person", { person: n === "Vale" ? VALE : { name: n, about: "", wishes: [] } }),
+  saveAbout: () => { const t = val("t"); if (t.length > 1000) return show("about", { typed: t, err: `Escribí hasta 1.000 caracteres. Ahora hay ${t.length.toLocaleString("es-AR")}.` }); S.d.about = t; show("me", { ok: "Guardamos tu perfil." }); },
+  saveWish: (i) => { const t = val("t"), d = val("d"), e = [!t ? "Escribí qué te gustaría." : t.length > 80 ? "Usá hasta 80 caracteres." : "", d.length > 300 ? "Usá hasta 300 caracteres." : ""];
+    if (e[0] || e[1]) return show("wish", { i: i === undefined ? undefined : +i, t: [t, d], e });
+    if (i === undefined || i === "undefined") S.d.wishes.push({ title: t, detail: d }); else S.d.wishes[+i] = { title: t, detail: d };
+    show("me", { ok: "Guardamos tu deseo." }); },
+  deleteWish: (i) => { S.d.wishes.splice(+i, 1); show("me", { ok: "Borramos el deseo." }); },
+  saveExcl: () => { const all = [...document.querySelectorAll("#device .check input")], on = all.filter((x) => x.checked).map((x) => x.value); S.d.marked = on;
+    if (on.length === all.length) return show("excl", { err: "Dejá al menos a una persona sin marcar." }); home({ ok: "Guardamos tu elección." }); },
+  separate: () => { const a = val("a"), b = val("b"); if (!a || !b) return show("sep", { pick: [a, b], err: "Elegí a las dos personas." }); if (a === b) return show("sep", { pick: [a, b], err: "Elegí dos personas distintas." });
+    if (S.d.pairs.some((p) => p.includes(a) && p.includes(b))) return show("sep", { ok: `Ya habías sugerido separar a ${both([a, b])}.` });
+    S.d.pairs.push([a, b]); show("sep", { ok: `Listo, sugeriste separar a ${both([a, b])}.` }); },
+  undo: (i) => { S.d.pairs.splice(+i, 1); show("sep", { ok: "Quitamos la sugerencia. Si alguien ya guardó su elección, no cambia." }); },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    clear(); Object.assign(S, structuredClone(st), { current: b.dataset.state }); return render();
+  }
+  if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
+  ACTS[b.dataset.act](b.dataset.i === "undefined" ? undefined : b.dataset.i); render();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.options) { home(); render(); } });
+
+Object.assign(S, structuredClone(STATES[0][1][0][2]), { current: "p" }); render(false);
+</script>
+</body>
+</html>

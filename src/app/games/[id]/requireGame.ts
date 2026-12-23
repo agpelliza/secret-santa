@@ -1,11 +1,5 @@
-import { notFound } from "next/navigation";
-import { findGame, type Game } from "@/server/games";
-import { requireAccount } from "@/server/session";
+import { askerAtGame } from "@/app/_person/asker";
+import type { Game } from "@/server/games";
 
 /** The game a page under /games/[id] is about, for its organizer only: anyone else gets "not found". */
-export async function requireGame(params: Promise<{ id: string }>): Promise<Game> {
-  const accountId = await requireAccount();
-  const game = await findGame(accountId, (await params).id);
-  if (!game) notFound();
-  return game;
-}
+export const requireGame = async (params: Promise<{ id: string }>): Promise<Game> => (await askerAtGame(params)).game;

@@ -1,7 +1,7 @@
 // Reading names and lists (create-game, task 1.3). The rules are numbered in the
 // participants spec, "Add people".
 import { describe, expect, it } from "vitest";
-import { checkList, length, LIST_MAX, readNames, tidyName } from "@/domain/names";
+import { checkList, length, LIST_MAX, pairOf, readNames, tidyName } from "@/domain/names";
 
 describe("tidyName", () => {
   it.each([
@@ -98,5 +98,25 @@ describe("checkList", () => {
     expect(checkList(fits, [])).toMatchObject({ ok: true, names: ["Vale"] });
     expect(checkList(`${fits}\r\n`, [])).toEqual({ ok: false, error: "list_long" });
     expect(LIST_MAX).toBe(20_000);
+  });
+});
+
+// profiles-and-exclusions, task 1.2. The rule is in the exclusions spec, "Suggest who to separate".
+describe("pairOf", () => {
+  it.each([
+    ["Vale", "Juan y Vale"],
+    ["Inés", "Juan e Inés"],
+    ["INÉS", "Juan e INÉS"],
+    ["Íñigo", "Juan e Íñigo"],
+    ["I\u0301n\u0303igo", "Juan e I\u0301n\u0303igo"],
+    ["Hilda", "Juan e Hilda"],
+    ["Hípolito", "Juan e Hípolito"],
+    ["Hierro", "Juan y Hierro"],
+    ["hielo", "Juan y hielo"],
+    ["Ian", "Juan e Ian"],
+    ["Yolanda", "Juan y Yolanda"],
+    ["Hugo", "Juan y Hugo"],
+  ])("Juan and %j", (second, pair) => {
+    expect(pairOf("Juan", second)).toBe(pair);
   });
 });

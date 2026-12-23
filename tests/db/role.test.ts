@@ -42,12 +42,12 @@ describe("the app role", () => {
   it("has row-level security on every table of the app schema", async () => {
     const tables = await pg`select c.relname, c.relrowsecurity, c.relforcerowsecurity from pg_class c
       join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'app' and c.relkind = 'r' order by 1`;
-    expect(tables.map((t) => t.relname)).toEqual(["accounts", "code_events", "codes", "games", "links", "members", "sessions"]);
+    expect(tables.map((t) => t.relname)).toEqual(["accounts", "choices", "code_events", "codes", "games", "links", "members", "profiles", "sessions", "suggestions", "wishes"]);
     for (const t of tables) expect(t.relrowsecurity, t.relname).toBe(true);
   });
 
-  it("can't read codes, counters or Supabase's users directly", async () => {
-    for (const table of ["app.codes", "app.code_events", "auth.users"]) {
+  it("can't read codes, counters, profiles, wishes, choices or Supabase's users directly", async () => {
+    for (const table of ["app.codes", "app.code_events", "app.profiles", "app.wishes", "app.choices", "auth.users"]) {
       await expect(app.unsafe(`select 1 from ${table} limit 1`), table).rejects.toThrow(/permission denied/);
     }
   });
@@ -97,8 +97,8 @@ describe("reading an account's email", () => {
 describe("who may run the app's functions", () => {
   // Functions the server calls as `app`. Everything else in the schema runs only inside them.
   const forApp = [
-    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "end_auth_sessions", "give_back_try",
-    "has_account", "open_link", "participant_game", "record_auth_user", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code", "use_link",
+    "auth_user_id", "begin_code", "code_right", "code_used_up", "code_sent", "code_step", "delete_wish", "end_auth_sessions", "give_back_try",
+    "has_account", "open_link", "participant_game", "read_choice", "read_profile", "record_auth_user", "save_about", "save_choice", "save_wish", "session_account", "session_id", "sign_in", "start_session", "take_try", "undo_code", "use_link",
   ];
 
   it("lets nobody but `app` run them, and `app` only those it calls", async () => {
