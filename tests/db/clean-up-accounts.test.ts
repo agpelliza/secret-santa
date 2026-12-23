@@ -3,9 +3,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { inDays, today } from "../support/dates";
-import { admin, asAccount, asApp, freshLimits, unique } from "../support/db";
+import { admin, asAccount, asApp, authUser, freshLimits, unique } from "../support/db";
 import { devices, newGame } from "../support/db-game";
-import { dueOn, moment, slowed, tablesWith, unusedFor } from "../support/retention";
+import { moment, slowed, tablesWith, unusedFor } from "../support/retention";
 
 const pg = admin();
 const app = asApp();
@@ -15,14 +15,12 @@ type Account = { id: string; user: string; email: string; device: Buffer };
 /** An account as signing in leaves it: a user in Auth, and one signed-in device. */
 async function newAccount(): Promise<Account> {
   const [id, user, email, device] = [randomUUID(), randomUUID(), `retention-${unique()}@example.com`, randomBytes(32)];
-  await authUser(user, email, 0);
+  await authUser(pg, { id: user, email });
   await pg`insert into app.accounts (id, auth_user_id, email) values (${id}::uuid, ${user}::uuid, ${email})`;
   await pg`insert into app.sessions (account_id, secret_hash) values (${id}::uuid, ${device}::bytea)`;
   made.push(id);
   return { id, user, email, device };
 }
-const authUser = (id: string, email: string, hoursAgo: number) => pg`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
-  values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated', ${email}, now() - make_interval(hours => ${hoursAgo}::int), now())`;
 
 const cleanUp = async () => (await app`select app.clean_up_accounts() as accounts`)[0]!.accounts as number;
 const there = async ({ id }: Account) => (await pg`select 1 from app.accounts where id = ${id}::uuid`).length === 1;
@@ -100,14 +98,6 @@ describe("the cleanup of accounts", () => {
     expect(await pg`select 1 from app.games where id = ${game.id}::uuid`).toHaveLength(1);
   });
 
-  it("[data-retention/delete-unused-accounts#its-last-game-goes-the-same-day]", async () => {
-    const game = await newGame(pg, ana.id);
-    await dueOn(pg, game.id, today());
-    await unusedFor(pg, ana.id, 730);
-    expect((await app`select app.clean_up_games() as games`)[0]!.games).toBe(1);
-    expect(await cleanUp()).toBe(1);
-    expect(await there(ana)).toBe(false);
-  });
 });
 
 describe("when an account was last used", () => {
@@ -152,6 +142,16 @@ describe("at the same moment as the cleanup", () => {
     expect([came, deleted, await there(ana)]).toEqual(first === "visit" ? [ana.id, 0, true] : [null, 1, false]);
   });
 
+  it("signing in and the deletion of its account never block each other", async () => {
+    await unusedFor(pg, ana.id, 367);
+    // An old device, which signing in deletes.
+    await pg`insert into app.sessions (account_id, secret_hash, last_used_at) values (${ana.id}::uuid, ${randomBytes(32)}::bytea, now() - interval '401 days')`;
+    const device = randomBytes(32);
+    const [, deleted] = await slowed(pg, "before delete on app.sessions", () =>
+      Promise.all([app`select app.start_session(${ana.id}::uuid, ${device}::bytea)`, moment().then(cleanUp)]));
+    expect([deleted, await visit({ ...ana, device })]).toEqual([0, ana.id]);
+  });
+
   it("the app's role can't delete an account by itself", async () => {
     await expect(asAccount(app, ana.id, (tx) => tx`delete from app.accounts where id = ${ana.id}::uuid`)).rejects.toThrow(/permission denied/);
   });
@@ -159,9 +159,7 @@ describe("at the same moment as the cleanup", () => {
 
 describe("the cleanup of sign-in data", () => {
   it("[data-retention/the-daily-cleanup#old-sign-in-data]", async () => {
-    const [old, recent] = [randomUUID(), randomUUID()];
-    await authUser(old, `never-${unique()}@example.com`, 25);
-    await authUser(recent, `recent-${unique()}@example.com`, 0);
+    const [old, recent] = [await authUser(pg, { secondsAgo: 25 * 3600 }), await authUser(pg)];
     const key = { old: randomBytes(32), recent: randomBytes(32) };
     for (const [which, hours] of [["old", 25], ["recent", 1]] as const) {
       await pg`insert into app.code_events (kind, network_key, email_key, auth_user_id, had_account, created_at)

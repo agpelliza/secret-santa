@@ -6,17 +6,15 @@ import { cutOff, slowly, storedGames, submitTwice } from "../support/games";
 import { backAtMyGames, confirm, confirmButton, DELETED, NOT_THERE, openDelete, SURE } from "../support/deleting";
 import { drawn } from "../support/draw";
 import { anasGame, calling, OOPS, without } from "../support/links";
-import { idsOf, tablesWith } from "../support/retention";
+import { failing, idsOf, tablesWith } from "../support/retention";
 
 const oops = (page: Page) => expect(page.locator("main").getByRole("alert")).toHaveText(OOPS);
+type Broken = (run: () => Promise<void>) => Promise<void>;
 /** The last thing that goes with a drawn game can't be deleted, after everything before it was. */
-const halfway = {
-  take: `create function secret.delete_test_fail() returns trigger language plpgsql as $$ begin raise exception 'broken'; end $$;
-    create trigger delete_test_fail before delete on secret.pairs for each row execute function secret.delete_test_fail()`,
-  back: "drop function secret.delete_test_fail() cascade",
-};
+const halfway: Broken = (run) => failing(db(), "before delete on secret.pairs", run);
+const signedIn: Broken = (run) => without(calling("session_account(bytea)"), run);
 
-for (const [what, fault] of [["halfway", halfway], ["checking who is signed in", calling("session_account(bytea)")]] as const) {
+for (const [what, broken] of [["halfway", halfway], ["checking who is signed in", signedIn]] as const) {
   test(`[data-retention/failures-when-deleting-a-game#deleting-fails] ${what}`, async ({ page, context }) => {
     const { accountId } = await signedInDevice(context);
     const { id } = await anasGame(accountId);
@@ -24,7 +22,7 @@ for (const [what, fault] of [["halfway", halfway], ["checking who is signed in",
     const ids = await idsOf(db(), id);
     const where = await tablesWith(db(), ids);
     await openDelete(page, id);
-    await without(fault, async () => {
+    await broken(async () => {
       await confirm(page);
       await oops(page);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(SURE);

@@ -15,8 +15,13 @@ evidence:
     result: "The date moved on both people's pages. A time that had passed was refused. After deleting a drawn game no table had its ids, and Juan's open page, his link, Vale's page, Ana's other tab and the address all stopped working. The daily address refused calls without the secret, and with it deleted a game due yesterday and an unused account, in Auth too. Signing in again gave a new account. The app's log had only the two lines with counts"
   - what: "Compared 11 screens with the approved prototype, at 375 px and 1100 px wide"
     result: "Same texts and order in what this change adds. The rest of the game's page, the buttons in My account and the page not found are as they were before it"
+  - what: "First code review, 2026-12-23, on 90ecb4b: three reviewers, each in its own clone and database"
+    result: "Security found nothing: deleting someone else's game, by address or in the database, and calling the daily address without the secret were all refused. Correctness found no fault in the code, tried 150 rounds of deletions at the same time as everything else with no error, and found one gap in the tests. It also noted, without raising it, that no test held signing in to the lock order: with the other order, a direct try ended in a deadlock. Simplicity had five suggestions. All fixed, and signing in has its test"
+  - what: "Broke what the review's fixes protect: the order of the cleanup's steps, the order in which signing in touches the account, and the 24 hours of a code on its way"
+    result: "Each was caught by a test, the second as a real deadlock, and each was put back"
 learning:
   - "A spec for something that happens by date needs its examples relative to today. With fixed dates, one would have stopped being possible two days after it was written."
+  - "A test that calls the parts of a job itself, in the right order, doesn't prove that the job does. Test an order through whatever runs it for real."
 findings:
   - reviewer: spec
     category: spec
@@ -97,4 +102,52 @@ findings:
     summary: "The spec didn't say whether opening a participant's page through its link counts as using the account. With today's code it does"
     evidence: "The page of a link looks at the account before it opens the participant's page"
     fix: "Opening any personal link counts; opening the participant's page by its own address doesn't. The scenario says which"
+    status: fixed
+  - reviewer: correctness-tests
+    category: correctness
+    severity: blocking
+    location: tests/db/clean-up-accounts.test.ts:103
+    summary: "No test covered the order of the cleanup's steps, so \"Its last game goes the same day\" could break with every test passing"
+    evidence: "The scenario's only test called the two functions itself, in order. With the steps swapped in cleanUp(), nothing failed"
+    fix: "The scenario's test now makes one call to the daily address, and fails with the steps swapped"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: supabase/migrations/20261223000100_data_retention.sql:50
+    summary: "The rule for a code on its way was written in two functions that have to agree"
+    evidence: "clean_up_accounts repeated the condition of prune_unverified"
+    fix: "secret.code_on_its_way, used by both. The tests of the windows' edges cover it"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: src/server/clean-up.ts:12
+    summary: "The step that runs a deletion and reads its count was written twice"
+    evidence: "Two expressions that differed only in the name and the function"
+    fix: "A local helper, count"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/support/retention.ts:9
+    summary: "A comment in dueOn described something the code doesn't do"
+    evidence: "It spoke of the 28th of a month, which nothing uses"
+    fix: "The comment says what happens"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/db/daily.test.ts:74
+    summary: "The trigger that makes a deletion fail was written out three times in this change"
+    evidence: "Twice in daily.test.ts and once in delete-failures.spec.ts"
+    fix: "One helper, failing, used by the three. The four older copies stay until they are next touched"
+    status: fixed
+  - reviewer: simplicity-performance
+    category: simplicity
+    severity: suggestion
+    location: tests/db/clean-up-accounts.test.ts:24
+    summary: "The helper that adds a user to Auth already existed in another test"
+    evidence: "The same insert in prune.test.ts, and also in time-windows.test.ts and tests/support/db.ts"
+    fix: "One authUser in tests/support/db.ts, used by all four"
     status: fixed

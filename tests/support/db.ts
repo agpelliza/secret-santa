@@ -45,12 +45,17 @@ export function failingWhen(sql: Sql, when: RegExp): Sql {
   return wrap(sql);
 }
 
+/** A user in Supabase Auth, as Auth itself would store it, created some seconds ago. */
+export async function authUser(sql: Sql, { id = randomUUID() as string, email = `auth-${unique()}@example.com`, secondsAgo = 0 } = {}): Promise<string> {
+  await sql`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
+    values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated', ${email}, now() - make_interval(secs => ${secondsAgo}::int), now())`;
+  return id;
+}
+
 /** A Supabase Auth user with one live Auth session (and refresh token), as a code check leaves them. */
 export async function authUserWithSession(sql: Sql): Promise<string> {
-  const id = randomUUID();
+  const id = await authUser(sql);
   const sessionId = randomUUID();
-  await sql`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
-    values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated', ${`auth-${unique()}@example.com`}, now(), now())`;
   await sql`insert into auth.sessions (id, user_id, created_at, updated_at) values (${sessionId}::uuid, ${id}::uuid, now(), now())`;
   await sql`insert into auth.refresh_tokens (instance_id, token, user_id, session_id, revoked, created_at, updated_at)
     values ('00000000-0000-0000-0000-000000000000', ${`token-${unique()}`}, ${id}, ${sessionId}::uuid, false, now(), now())`;

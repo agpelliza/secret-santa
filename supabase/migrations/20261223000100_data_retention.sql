@@ -34,9 +34,33 @@ begin
 end;
 $$;
 
+-- Whether a code was sent to a user of Auth in the last 24 hours, or is being sent. Deleting
+-- the user then would have the right code refused.
+create function secret.code_on_its_way(p_user uuid, p_moment timestamptz) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from app.code_events e where e.auth_user_id = p_user and (
+        (e.kind = 'sent' and e.created_at > p_moment - interval '24 hours')
+     or (e.kind = 'pending' and e.created_at > p_moment - interval '2 minutes')));
+$$;
+
+-- The same as before, with that rule in one place.
+create or replace function app.prune_unverified(p_except_user uuid) returns void
+language sql volatile security definer set search_path = '' as $$
+  delete from auth.users u
+  where u.id in (
+    select c.id from auth.users c
+    where c.created_at < now() - interval '1 hour'
+      and c.id is distinct from p_except_user
+      and not exists (select 1 from app.accounts a where a.auth_user_id = c.id)
+      and not secret.code_on_its_way(c.id, now())
+    order by c.created_at
+    limit 20
+  );
+  delete from auth.audit_log_entries where created_at < now() - interval '24 hours';
+$$;
+
 -- Deletes the accounts with no games that nobody used for a year, and their users in Auth,
--- which also have the email. Keeps those with a code on its way, by prune_unverified's rule:
--- otherwise the right code would be refused. Skips those in use at this moment.
+-- which also have the email. Keeps those with a code on its way. Skips those in use at this moment.
 create function secret.clean_up_accounts(p_moment timestamptz) returns int
 language plpgsql volatile set search_path = '' as $$
 declare
@@ -47,9 +71,7 @@ begin
       select a.id from app.accounts a
       where a.last_used_on < (secret.today(p_moment) - interval '1 year')::date
         and not exists (select 1 from app.games g where g.organizer_id = a.id)
-        and not exists (select 1 from app.code_events e where e.auth_user_id = a.auth_user_id and (
-              (e.kind = 'sent' and e.created_at > p_moment - interval '24 hours')
-           or (e.kind = 'pending' and e.created_at > p_moment - interval '2 minutes')))
+        and not secret.code_on_its_way(a.auth_user_id, p_moment)
       for update of a skip locked
     ) returning auth_user_id
   )
@@ -153,7 +175,7 @@ language sql stable security definer set search_path = '' as $$
   where l.member_id = p_member and l.device_hash = p_device;
 $$;
 
-revoke execute on function secret.today(timestamptz), secret.clean_up_games(timestamptz), secret.clean_up_accounts(timestamptz),
+revoke execute on function secret.today(timestamptz), secret.code_on_its_way(uuid, timestamptz), secret.clean_up_games(timestamptz), secret.clean_up_accounts(timestamptz),
   app.deletion_date(date, int), app.clean_up_games(), app.clean_up_accounts(), app.clean_up_sign_ins(), app.note_use(uuid) from public;
 -- deletion_date too: writing a game works out its day with it.
 grant execute on function app.deletion_date(date, int), app.clean_up_games(), app.clean_up_accounts(), app.clean_up_sign_ins() to app;

@@ -6,7 +6,7 @@ import { devices, type Game } from "./db-game";
 
 /** Moves a game so that it is due on a date, by the shortest time to keep it. */
 export async function dueOn(pg: Sql, game: string, date: string) {
-  // The 28th of a month always has the same day a month later; days are then added to it.
+  // A month before, unless adding the month back gives another day.
   await pg`update app.games set keep_months = 1, delivery_date = (${date}::date - interval '1 month')::date where id = ${game}::uuid`;
   const [row] = await pg`select to_char(delete_on, 'YYYY-MM-DD') as due from app.games where id = ${game}::uuid`;
   if (row!.due === date) return;
@@ -63,6 +63,16 @@ export async function slowed<T>(pg: Sql, when: string, run: () => Promise<T>): P
     return await run();
   } finally {
     await pg.unsafe("drop function secret.slowed() cascade");
+  }
+}
+/** Makes the database refuse a change, such as "before delete on secret.pairs", with the row in its words, as real errors do. */
+export async function failing<T>(pg: Sql, when: string, run: () => Promise<T>): Promise<T> {
+  await pg.unsafe(`create function secret.failing() returns trigger language plpgsql as $$ begin raise exception 'broken' using detail = old::text; end $$;
+    create trigger failing ${when} for each row execute function secret.failing()`);
+  try {
+    return await run();
+  } finally {
+    await pg.unsafe("drop function secret.failing() cascade");
   }
 }
 export const moment = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { inDays, today } from "../support/dates";
 import { admin, freshLimits, unique } from "../support/db";
 import { newAccount, newGame, type Game } from "../support/db-game";
-import { dueOn, fill, idsOf, tablesWith, unusedFor } from "../support/retention";
+import { dueOn, failing, fill, idsOf, tablesWith, unusedFor } from "../support/retention";
 
 const session = randomBytes(32).toString("base64url");
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => (name === "__Host-session" ? { value: session } : undefined), has: () => true }) }));
@@ -47,7 +47,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  await pg`delete from app.games where organizer_id = ${ana}::uuid`;
+  await pg`delete from app.games where organizer_id in (${ana}::uuid, ${unused}::uuid)`;
   await pg`delete from app.accounts where id = ${unused}::uuid`;
 });
 afterAll(async () => {
@@ -66,19 +66,21 @@ it.each([
   expect(lines[0]).toMatch(/^daily: refused.*CRON_SECRET/);
 });
 
+it("[data-retention/delete-unused-accounts#its-last-game-goes-the-same-day] in one call", async () => {
+  const last = await newGame(pg, unused);
+  await dueOn(pg, last.id, today());
+  expect((await withSecret()).status).toBe(200);
+  expect([await there("games", last.id), await there("accounts", unused)]).toEqual([false, false]);
+  expect(lines).toEqual(["daily: games deleted: 2, accounts deleted: 1"]);
+});
+
 it("[data-retention/the-daily-cleanup#one-part-fails]", async () => {
   await fill(pg, mine);
   const ids = await idsOf(pg, mine.id);
   const where = await tablesWith(pg, ids);
   // The last thing that goes with a drawn game can't be deleted.
-  await pg.unsafe(`create function secret.daily_test_fail() returns trigger language plpgsql as $$ begin raise exception 'broken' using detail = old::text; end $$;
-    create trigger daily_test_fail before delete on secret.pairs for each row execute function secret.daily_test_fail()`);
-  try {
-    const answer = await withSecret();
-    expect([answer.status, await answer.text()]).toEqual([500, ""]);
-  } finally {
-    await pg.unsafe("drop function secret.daily_test_fail() cascade");
-  }
+  const answer = await failing(pg, "before delete on secret.pairs", withSecret);
+  expect([answer.status, await answer.text()]).toEqual([500, ""]);
   expect(await there("accounts", unused)).toBe(false);
   expect([await idsOf(pg, mine.id), await tablesWith(pg, ids)]).toEqual([ids, where]);
   expect(lines).toEqual(["daily: deleting games failed: P0001 broken", "daily: games deleted: failed, accounts deleted: 1"]);
@@ -115,13 +117,7 @@ it("[data-retention/nothing-remains-of-a-deleted-game#what-the-log-says]", async
   // Nor when deleting by hand fails, with the row in the database's own words.
   const [again] = await pg`insert into app.games (id, organizer_id, name, delivery_date) values (${randomUUID()}::uuid, ${ana}::uuid, 'Juego Secreto', current_date) returning id`;
   form.set("game", again!.id);
-  await pg.unsafe(`create function secret.daily_test_fail() returns trigger language plpgsql as $$ begin raise exception 'broken' using detail = old::text; end $$;
-    create trigger daily_test_fail before delete on app.games for each row execute function secret.daily_test_fail()`);
-  try {
-    expect(await deleteForGood({ failed: false }, form)).toEqual({ failed: true });
-  } finally {
-    await pg.unsafe("drop function secret.daily_test_fail() cascade");
-  }
+  expect(await failing(pg, "before delete on app.games", () => deleteForGood({ failed: false }, form))).toEqual({ failed: true });
   expect(lines.at(-1)).toBe("games: deleting a game failed: P0001 broken");
   for (const word of [...hidden, again!.id]) expect(lines.join("\n"), word).not.toContain(word);
 });

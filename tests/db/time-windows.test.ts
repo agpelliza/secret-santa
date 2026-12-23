@@ -2,7 +2,7 @@
 // seconds outside (organizer-sign-in, code review sweep).
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { admin, asApp, freshLimits, unique } from "../support/db";
+import { admin, asApp, authUser, freshLimits, unique } from "../support/db";
 
 const pg = admin();
 const app = asApp();
@@ -99,13 +99,6 @@ describe("rows kept 24 hours", () => {
 });
 
 describe("pruning's windows", () => {
-  async function authUser(secondsAgo: number) {
-    const id = randomUUID();
-    await pg`insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
-      values ('00000000-0000-0000-0000-000000000000', ${id}::uuid, 'authenticated', 'authenticated',
-              ${`prune-edge-${unique()}@example.com`}, ${await ago(secondsAgo)}, now())`;
-    return id;
-  }
   const request = async (authUserId: string, kind: "pending" | "sent", secondsAgo: number) =>
     pg`insert into app.code_events (kind, network_key, email_key, auth_user_id, had_account, created_at)
        values (${kind}, ${randomBytes(32)}::bytea, ${randomBytes(32)}::bytea, ${authUserId}::uuid, false, ${await ago(secondsAgo)})`;
@@ -114,14 +107,14 @@ describe("pruning's windows", () => {
 
   for (const [side, seconds, spared] of edges(HOUR)) {
     it(`a user created ${side} an hour ago is ${spared ? "spared" : "pruned"}`, async () => {
-      const id = await authUser(seconds);
+      const id = await authUser(pg, { secondsAgo: seconds });
       await prune();
       expect(await survives(id)).toBe(spared);
     });
   }
   for (const [side, seconds, spared] of edges(DAY)) {
     it(`a user sent a code ${side} 24 hours ago is ${spared ? "spared" : "pruned"}`, async () => {
-      const id = await authUser(2 * DAY);
+      const id = await authUser(pg, { secondsAgo: 2 * DAY });
       await request(id, "sent", seconds);
       await prune();
       expect(await survives(id)).toBe(spared);
@@ -129,7 +122,7 @@ describe("pruning's windows", () => {
   }
   for (const [side, seconds, spared] of edges(2 * MINUTE)) {
     it(`a user with a request in flight since ${side} 2 minutes is ${spared ? "spared" : "pruned"}`, async () => {
-      const id = await authUser(2 * HOUR);
+      const id = await authUser(pg, { secondsAgo: 2 * HOUR });
       await request(id, "pending", seconds);
       await prune();
       expect(await survives(id)).toBe(spared);
