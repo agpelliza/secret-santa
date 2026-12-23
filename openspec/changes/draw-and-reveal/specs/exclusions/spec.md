@@ -204,15 +204,15 @@ earlier choice, which SHALL stay.
 ### Requirement: Exclusions close with the draw
 Once a game is drawn (see the draw spec), nobody SHALL be able to change what they chose, nor the organizer
 to suggest or take back a pair. Opening "Con quién no querés que te toque" or "A quiénes separar", or
-saving from a page that was already open, SHALL change nothing and SHALL open the page it came from, which SHALL say
-that the draw was already done. What was saved and suggested SHALL stay stored with the game, shown to nobody.
+saving from a page that was already open, SHALL change nothing and SHALL open the participant's page or, for the organizer, the game's page, also when "A quiénes separar" was
+opened from drawing with their own list. That page SHALL say that the draw was already done. What was saved and suggested SHALL stay stored with the game, shown to nobody.
 
 #### Scenario: Choosing after the draw
 - **WHEN** Juan has "Con quién no querés que te toque" open, Ana draws, and he then marks Pedro and saves; and he opens that page's address again
 - **THEN** each time his page opens with "El sorteo ya se hizo, así que eso ya no se puede cambiar.", and what he had saved is unchanged
 
 #### Scenario: The organizer chooses or suggests after the draw
-- **WHEN** Ana has her own choice and "A quiénes separar" open, draws in another tab, and then saves the first, suggests a pair in the second and takes one back
+- **WHEN** Ana has her own choice and "A quiénes separar" open, draws in another tab, and then saves the first, suggests a pair in the second and takes one back; and the same with "A quiénes separar" opened from "Cambiar la lista"
 - **THEN** each time the game's page opens with "El sorteo ya se hizo, así que eso ya no se puede cambiar.", and nothing changed
 
 #### Scenario: Choosing while the draw runs

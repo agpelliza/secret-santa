@@ -223,3 +223,19 @@ findings:
     evidence: "Two tabs"
     fix: "The list as it is at that moment, with a scenario"
     status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:190
+    summary: "It wasn't said whether names given when the organizer's own list can't be done count as the one time that names are given"
+    evidence: "Two builders could store them or not, and the next ordinary draw would then answer differently"
+    fix: "They are given each time and never stored. It is in the requirement, the design and the scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:207
+    summary: "Two rules disagreed on which page opens when the list is changed after the draw, from the page to draw with it"
+    evidence: "Followed literally, the page that opens would redirect without the message"
+    fix: "The game's page always opens, with the message. The scenario covers that way in"
+    status: fixed

@@ -65,6 +65,7 @@ People are numbered in the list's order, and a square of yes and no says who may
    the organizer's part alone: first every suggestion, and then, if they aren't enough, with what the organizer marked. If one of these is already impossible, it
    names that group instead, and answers which it was. "Every suggestion" includes those that both people removed; leaving them out would say that they did.
    Otherwise the names are stored the first time, and later answers give the stored ones, without an organizer who no longer plays.
+   With the own list, only the list is looked at: the names are given each time, and never stored.
 3. **If it can,** it shuffles everyone up to 300 times and takes the first shuffle that breaks nothing. That makes every valid
    result equally likely.
 4. **If no shuffle works,** which happens with large games and many people kept apart, it uses the exact method with
@@ -129,7 +130,7 @@ lock. `draw` takes the same lock, so each of these comes wholly before or wholly
 As the second check, the policies refuse `app` to add or delete people and suggestions of a drawn game, and
 a trigger refuses to change `plays`.
 
-Each action then opens the page it came from with a fixed word, `?closed`, as `?saved` does. Opening the page to add people, a choice or
+Each action then opens the participant's page or the game's page with a fixed word, `?closed`, as `?saved` does, also from the suggestions opened with `?from=draw`. Opening the page to add people, a choice or
 the suggestions does the same. The draw's own two pages open the game's page with no word.
 
 ### Pages and actions

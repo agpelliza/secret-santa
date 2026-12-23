@@ -187,8 +187,8 @@ The page SHALL say that only the list counts, show the pairs or say that there a
 and back, and suggest trying the ordinary draw first if someone changed what they chose. It SHALL say
 that each person will see on their page that the organizer's list was used, that the organizer should tell them why, and that the draw can't be run again. The app SHALL NOT say
 there whether the ordinary draw can be done by then. If the list itself makes the draw impossible,
-the app SHALL draw nothing and name people by the same rule, going only by the list. Everything else
-SHALL be as in any draw.
+the app SHALL draw nothing and name people by the same rule, going only by the list. It SHALL do so each time, and this SHALL NOT count
+as the first time that names are said in the game. Everything else SHALL be as in any draw.
 
 Afterwards the game's page SHALL say to the organizer that they drew with their list, and the message for
 the group SHALL say it. Each participant's page SHALL say it too, before and after they see who they give to, each time it is opened, also to
@@ -225,8 +225,8 @@ it SHALL say nothing about it, nor about any try that failed.
 - **THEN** the page that asks says "La última vez no se pudo sortear.", names nobody, and leads to "Sortear con mi lista"
 
 #### Scenario: The list can't be done either
-- **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista"
-- **THEN** the page says "Con tu lista no se puede sortear." and "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale.", and nothing is drawn
+- **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista" twice
+- **THEN** both times the page says "Con tu lista no se puede sortear." and "Alguna de estas personas se queda sin nadie a quien regalarle: Juan y Vale.", and nothing is drawn
 
 #### Scenario: Everyone is told
 - **WHEN** Ana drew with her list, with Vale and Pedro in it, and she and Juan each open their page, and Pedro joins afterwards and opens his
