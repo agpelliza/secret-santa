@@ -168,8 +168,11 @@ never changes.
   only once the code is verified.
 - **Unverified Auth users are pruned:** an Auth user created for a code that was
   never verified is deleted after an hour, if it has no account, no code sent in
-  the last 24 hours and no request in flight. Pruning runs on code requests until
-  the daily job exists. Auth's audit log entries older than 24 hours go too.
+  the last 24 hours and no request in flight. Pruning runs on code requests and in
+  the daily cleanup. Auth's audit log entries older than 24 hours go too.
+- **Unused accounts are deleted** (C6): one with no games that nobody used for a year goes with its sessions and its
+  Supabase Auth user. The app keeps the date it was last used, with no time (`accounts.last_used_on`), because signing out deletes
+  the sessions. An account with a code on its way is kept, or the right code would be refused.
 - **Accepted risks** (maintainer, 2026-12-14): when the new emails' daily share is
   used up, the answer shows whether an email has an account; someone who knows an
   email can use up its codes for an hour, or, with several network addresses, the
@@ -191,7 +194,7 @@ and is deleted with it.
 
 | Table | Holds | Notes |
 |---|---|---|
-| `games` | The account that organizes it, name, delivery date, budget range; when it was drawn, whether with the organizer's own list, and whether an earlier try couldn't be done and named people; later language, retention and phase | Built in C2, the draw in C5. An account with games can't be deleted until C10 decides how |
+| `games` | The account that organizes it, name, delivery date, budget range; when it was drawn, whether with the organizer's own list, and whether an earlier try couldn't be done and named people; how many months to keep it (`keep_months`) and the day it is deleted (`delete_on`); later language | Built in C2, the draw in C5, deletion in C6. The database works out `delete_on` from the delivery date, so moving that moves both. An account with games can't be deleted until C10 decides how |
 | `members` | A person in a game: name, whether they organize it and whether they play, and the order they were added in; later email, co-organizers, guardian and account once linked | Built in C2. Names are unique in a game, in any letter case. Dependents are members with a guardian |
 | `links` | One row for each person but the organizer: a random id, whether it was sent, and the hash of the device that used it | Built in C3. A new link is a new row in place of the old one, and says so (`renewed`). The app's role can see whether a link was used, never by which device |
 | `sessions` | Device session hash, account, created, last used | Accounts only; a link holds its own device. Deleted on sign-out and with the account |
@@ -287,22 +290,39 @@ Built in C5.
   that everyone gives once, receives once, never to themselves, never across an
   exclusion, that results are spread evenly, and that those named match an exhaustive search.
 
+### Deleting
+
+Built in C6.
+
+- Everything about a game hangs from its row, so deleting the row deletes it all, the pairs included. No list of
+  deleted games is kept. A database test looks for the ids in every table there is, so a new table that keeps something
+  behind fails it.
+- The app's role may delete only the games of the account that asks. The cleanup's functions take no parameters, so
+  the app can start them but can't choose what they delete.
+- **Lock order:** whatever touches a game and what hangs from it locks the game first, and whatever touches an account and its
+  sessions updates the account first. Otherwise a deletion and a visit could block each other.
+
 ## Scheduled work
 
-A daily job on Vercel calls a protected route that:
+Vercel calls `GET /api/daily` once a day (`vercel.json`, 07:00 UTC, before dawn in Buenos Aires) with
+`CRON_SECRET`, a secret of at least 32 characters. Without it, or while none is set, the address does nothing. Built in C6, it:
 
-1. deletes games whose retention period has ended (D12);
-2. moves games past their delivery date to "delivered";
-3. sends queued emails and reminders before the delivery date;
-4. deletes leftover rehearsal games (see [Running unattended](#running-unattended));
-5. checks that GitHub's daily health check ran recently, and emails the
-   maintainer if it hasn't (see below);
-6. records that it ran.
+1. deletes games whose time to be kept has ended (D12);
+2. deletes unused accounts;
+3. deletes old sign-in data, which is otherwise deleted only when somebody signs in.
 
-Each step is safe to run twice, and the route works whatever triggers it.
+Each step runs by itself: one that fails is logged, the others still run, and the next day does what was left.
+The log says only how many games and accounts were deleted. Later it also:
+
+- sends queued emails and reminders before the delivery date (C15, C13);
+- deletes leftover rehearsal games (see [Running unattended](#running-unattended));
+- records that it ran, and checks that GitHub's daily health check ran recently (see below).
+  **Real use waits for this:** if the cleanup stopped, games would stay past the date their pages show, and nobody would know.
+
+Each step is safe to run twice, and the address works whatever calls it.
 Vercel calls its Cron Jobs a legacy feature being replaced by Schedules, so the
 trigger may change. Hobby runs it once a day, at some point within the chosen
-hour.
+hour; it can skip a day or call twice, and doesn't try again after a failure (checked 2026-12-23).
 
 Touching the database daily also keeps the Supabase project from being paused
 for inactivity, which happens after about a week on the free plan.
@@ -371,7 +391,7 @@ asymmetric signing keys from the start.
 | Health check | A scheduled GitHub workflow calls `/api/health` each day: the app answers, the database answers, the daily job ran in the last 26 hours. GitHub emails the maintainer when it fails |
 | The watchers stopping | In a public repository GitHub switches off scheduled workflows after 60 days without activity, with no warning. So the two watch each other: the daily job checks the health check's last run through GitHub's API and emails the maintainer if it is more than 3 days old. See T8 |
 | Rehearsal | Monthly, a scheduled workflow plays a whole game on production, then deletes it. See T9 |
-| Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November |
+| Backups | The free plan has none. A weekly dump, encrypted with `age` to a public key whose private half only the maintainer holds, kept 7 days as a workflow artifact. A restore is practised each November. A restored backup brings back what was deleted since: run the daily cleanup right after. Games that organizers deleted by hand since then come back too, and nothing records which, so ask them |
 | Idle months | The daily job keeps Supabase awake. Vercel can pause a Hobby project that goes over its limits and doesn't resume on its own, so public pages are static and bots get blocked early |
 | Abuse | The app's own limits on sign-in codes, per email and per network address, and a daily budget split between new and existing accounts (see [Identity](#identity)). Supabase's own limits are raised above the app's, since every call comes from the server's one address, and no public Supabase key is distributed, so Auth can't be asked for codes around the app; the outbox's daily budget; per-person and per-game limits |
 | Expiry | One list with renewal dates: the domain, the GitHub token the daily job uses, Supabase keys, and the Node.js version Vercel runs (Vercel retires old ones and Dependabot doesn't move them) |
