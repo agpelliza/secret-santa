@@ -29,8 +29,8 @@
 
 ## 5. Finish
 
-- [ ] 5.1 Update docs/product/brief.md (the organizer's own list, where it says that draws respect exclusions and are refused; and, in the success line about pairs and in D2, that they are never shown but can be worked out in small or arranged games), docs/product/capabilities.md (S2, the draw and its limits as decided), docs/product/ux.md (the draw's flow, S2, S3) and docs/technical-design.md (the draw in the database, the pairs' tables and functions, what closes), and set C5's status, stories and pull request in docs/product/story-map.html; update README.md (the Status paragraph, steps 5 and 6 of "How the game works", and "What the app promises" where the built draw differs from it); verify the links resolve
+- [x] 5.1 Update docs/product/brief.md (the organizer's own list, where it says that draws respect exclusions and are refused; and, in the success line about pairs and in D2, that they are never shown but can be worked out in small or arranged games), docs/product/capabilities.md (S2, the draw and its limits as decided), docs/product/ux.md (the draw's flow, S2, S3) and docs/technical-design.md (the draw in the database, the pairs' tables and functions, what closes), and set C5's status, stories and pull request in docs/product/story-map.html; update README.md (the Status paragraph, steps 5 and 6 of "How the game works", and "What the app promises" where the built draw differs from it); verify the links resolve
 - [ ] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/draw-and-reveal.yaml
-- [ ] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
-- [ ] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
+- [x] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
+- [x] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result
 - [ ] 5.5 Record what was learned, and archive the change with `openspec archive draw-and-reveal`
