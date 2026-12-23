@@ -16,13 +16,13 @@ can be drawn yet. The draw is what the app is for, and the last of the five chan
 - **When what people chose makes the draw impossible, the app names who could be left with nobody**
   (decided 2026-12-23), so the organizer can ask for it to be reviewed, with a message ready to send. It
   doesn't say who chose what. It names people only the first time in a game: later tries say only that it still can't be
-  done (decided 2026-12-23, after the spec review showed that names given each time could be used to find out who chose whom).
+  done (decided 2026-12-23, after the spec review showed that names given each time tell who chose whom at no cost).
 - **Or the organizer decides alone** (decided 2026-12-23): they draw with their own list, "A
   quiénes separar", and what each person chose doesn't count. It is offered only once the ordinary draw was tried and
   couldn't be done. Telling the others is up to the organizer, and the ready message says it.
 - **BREAKING: C4's promise to players changes.** Its page said that nobody sees what they choose.
-  That stays true, but now it also says that the organizer is told once who is left with nobody, and may draw
-  without counting what each person chose.
+  Nobody is shown it, but now the page also says that the organizer finds out if the draw can't be done, is told once who is left
+  with nobody, may work something out from that, and may draw without counting what each person chose.
 - **A new link made after the draw shows who the person gives to** (decided 2026-12-23), so a lost
   phone isn't a dead end. If it was already seen with earlier links, the page says so.
 - **The organizer tells everyone,** with a message ready for the group's chat. No emails (C15).
@@ -59,9 +59,13 @@ Not in this change:
   tap. The organizer isn't told who has looked.
 - **Accepted risk:** naming who could be left with nobody hints at what people chose. In a game of 3 or 4
   it can give it away: with 3 people, any two who are kept apart are the two named. Players are told, on the page
-  where they choose, that the organizer may see those names. An organizer who adds invented people and opens
-  their links can choose what that one answer is about, such as whether two people are kept apart. There is one such answer in a
-  game. Any other try says nothing about the others' choices, or draws for good.
+  where they choose, that the organizer may see those names.
+- **Accepted risk** (decided 2026-12-23)**:** an organizer who means to can find out whether two people are kept apart. They add two invented people,
+  open their links, and mark so that a draw is possible only if those two can be drawn for each other. If the try fails, they are kept apart,
+  and the organizer can go on to another two. If it doesn't, the game is drawn for good. The app can't both respect every choice and hide whether a
+  draw is possible, and limiting the tries would also stop an honest organizer who waits for people to review.
+- **Accepted risk:** the more people are kept apart, the fewer results are left, and whoever knows of them can work out more than their own. In a game of
+  3, who one person gives to settles the rest, and the page that asks says so. With 4, someone who marks two others knows all of it.
 - **Accepted risk:** when the organizer decides alone, someone can be drawn with a person they
   didn't want. An organizer who means to can make the ordinary draw impossible first. The app reminds the organizer to tell everyone, but doesn't tell them itself.
 - **Accepted risk:** the organizer has everyone's links, so they can open one in a private window and
@@ -74,7 +78,7 @@ Not in this change:
 - **Accessibility:** WCAG 2.2 AA. Who a person gives to is announced only after they tap. Every
   target is at least 44 × 44 px. Automated checks run on every page. The manual VoiceOver pass over the MVP's
   screens (T12) follows this change.
-- **Scale and speed:** a draw for 50 people, the most in a game, answers within a second.
+- **Scale and speed:** a draw for 50 people, the most in a game, answers within a second. A database test checks it.
 
 ## Cost
 

@@ -16,6 +16,7 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/run-the-draw#draw-a-game | ¿Sorteamos?: Falta que entren 2, "Sortear", then Recién sorteado |
 | draw/run-the-draw#what-the-page-says-first | Falta que entren 2 |
 | draw/run-the-draw#everyone-has-joined | ¿Sorteamos?: Ya entraron todas |
+| draw/run-the-draw#three-people-play | Al volver otro día |
 | draw/run-the-draw#one-person-hasn-t-joined | ¿Sorteamos?: Falta que entre 1 |
 | draw/run-the-draw#not-enough-people-yet | Falta gente |
 | draw/run-the-draw#someone-left-before-drawing | Falta gente |
@@ -31,11 +32,14 @@ personas" for a draw that can't be done, and decide with her list; or at "Sortea
 | draw/say-when-the-draw-can-t-be-done#several-people-could-be-left-with-nobody | Varias personas |
 | draw/say-when-the-draw-can-t-be-done#it-still-can-t-be-done | Todavía no se puede |
 | draw/say-when-the-draw-can-t-be-done#someone-named-was-removed | Not a screen: Todavía no se puede, without the names |
+| draw/say-when-the-draw-can-t-be-done#several-were-named | Al volver otro día; Todavía no se puede |
+| draw/say-when-the-draw-can-t-be-done#a-removed-suggestion | Not a screen: Alcanza con lo de Ana |
 | draw/say-when-the-draw-can-t-be-done#a-large-group-kept-apart | Not a screen: Varias personas, with 6 names |
 | draw/say-when-the-draw-can-t-be-done#the-organizer-is-one-of-them | Quien organiza es una |
 | draw/say-when-the-draw-can-t-be-done#the-organizer-made-it-impossible | Alcanza con lo de Ana |
 | draw/say-when-the-draw-can-t-be-done#made-impossible-on-purpose | Not a screen: Una persona queda sin nadie, with the cause of Alcanza con lo de Ana |
 | draw/say-when-the-draw-can-t-be-done#trying-again-to-find-out | Not a screen: Todavía no se puede |
+| draw/say-when-the-draw-can-t-be-done#a-game-arranged-to-ask-about-two-people | Not a screen: Todavía no se puede; Recién sorteado |
 | draw/say-when-the-draw-can-t-be-done#nothing-says-who-chose | Not a screen: Varias personas |
 | draw/say-when-the-draw-can-t-be-done#ask-them-to-review-it | Varias personas, "Mandar mensaje"; Mensaje copiado; Mensaje para copiar a mano |
 | draw/say-when-the-draw-can-t-be-done#draw-once-it-was-reviewed | Not a screen: Varias personas, "Probar de nuevo", then Recién sorteado |

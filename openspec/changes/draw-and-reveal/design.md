@@ -63,7 +63,8 @@ People are numbered in the list's order, and a square of yes and no says who may
    people as possible. The same method finds them: when a giver can't be placed, they are that giver and
    everyone reached while trying. This group doesn't depend on the order. Before naming them, it does the same with
    the organizer's part alone: every suggestion, and what the organizer marked. If that is already impossible, it
-   names that group instead. Otherwise the names are stored the first time, and later answers give the stored ones.
+   names that group instead. "Every suggestion" includes those that both people removed; leaving them out would say that they did.
+   Otherwise the names are stored the first time, and later answers give the stored ones, without an organizer who no longer plays.
 3. **If it can,** it shuffles everyone up to 300 times and takes the first shuffle that breaks nothing. That makes every valid
    result equally likely.
 4. **If no shuffle works,** which happens with large games and many people kept apart, it uses the exact method with
@@ -83,10 +84,14 @@ Tried on local Postgres on 2026-12-23, in transactions that were rolled back:
   chose. 1,600 of them had an invented person kept apart from everyone, with which, before that step, the spec review had
   read other people's choices without drawing;
 - with three invented people whose links the organizer opened, the way the second review read them, only the first answer depended on the others'
-  choices. In 2,000 more tries with random suggestions and choices, made after the first, none did.
+  choices. In 2,000 more tries with random suggestions and choices, made after the first, none did. These tries compared what the answers
+  contain. The third review showed that whether a try fails can itself be aimed at two people, in 24 of 24 cases, which no wording changes.
 
-*Alternative:* name people each time, or limit how often. Both let an organizer with invented people ask about one pair after another. Names
-that are given once and kept leave one answer in a game, and an honest organizer can still see them on another day.
+*Alternative:* name people each time. An organizer with invented people could then ask about one pair after another without ever risking a
+draw. With names given once, each question risks a draw that ends the game. Kept names are there for an honest organizer on another day.
+
+*Alternative:* allow only a few failed tries. It limits how many pairs can be asked about, but an honest organizer who waits for people
+to review runs out too (the maintainer's decision, 2026-12-23).
 
 *Alternative:* with the own list, check first whether the ordinary draw can be done and refuse if so. That
 answer would come without a draw, so the organizer could ask it as often as they liked.
@@ -157,6 +162,7 @@ dependencies.
 
 - **Database tests** draw thousands of random small games: everyone gives once and receives once, nobody to
   themselves nor across an exclusion, and the named people match an exhaustive search. They also cover grants on `secret`,
+  a game of 50 with many people kept apart, drawn and refused within a second,
   each function for each kind of device and account, 5 draws at once, a draw at the same moment as a removal, a suggestion,
   a choice and stopping playing, and the closed game with the app's checks taken away.
 - **Fairness** uses enough draws that a fair one fails less than once in a million runs.
@@ -191,9 +197,10 @@ its own piece of work, after this.
 
 - **Names hint at choices,** above all in small games: → decided by the maintainer. Players are told where they
   choose, and the page says that the cause may be someone else's choice.
-- **The organizer could try draws to learn about choices:** → a try that nobody's choice blocks draws, for good; a draw
-  the organizer blocked says nothing about the others; names are given once; and the pages never say beforehand whether it can be done.
-  What is left is that one answer, which an organizer with invented people can aim at two others.
+- **The organizer can try draws to learn about choices:** → accepted by the maintainer. A failed try, in a game arranged with invented
+  people, tells whether two others are kept apart, and they can go on to another two. What limits it: a wrong guess draws for good, names are given once, a draw blocked by the
+  organizer's own part says nothing, and the pages never say beforehand whether it can be done. Players are told where they choose.
+- **Few results can be worked out,** in small games or with many people kept apart: → the page that asks says it for 3 people.
 - **An honest organizer isn't told who is left out after people review:** → they can send the message to the whole group again, or decide
   alone. Trying again is free, and draws as soon as it can.
 - **An organizer can force their own list,** by making the ordinary draw impossible first: → the message for the group says that they

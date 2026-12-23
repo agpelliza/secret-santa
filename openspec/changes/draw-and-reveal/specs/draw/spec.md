@@ -9,7 +9,8 @@ someone they are kept apart from, and shows each person only who they give to.
 Once at least 3 people play, the game's page SHALL offer "Sortear", which opens a page that asks
 first. That page SHALL say how many people play, how many of them haven't joined yet, that each
 person sees only who they give to, and that afterwards nobody can be added or removed and the draw
-can't be run again. Nothing SHALL be drawn until the organizer taps "Sortear" there.
+can't be run again. When exactly 3 people play, it SHALL also say that each can work out the rest, since who one of them
+gives to settles the other two. Nothing SHALL be drawn until the organizer taps "Sortear" there.
 
 The draw SHALL give each person who plays at that moment, joined or not, exactly one other person to
 give to, and each SHALL receive from exactly one. No two people who are to be kept apart (see the
@@ -32,6 +33,10 @@ pages or sending their forms SHALL open the game's page, which shows how the gam
 #### Scenario: Everyone has joined
 - **WHEN** everyone but Ana has joined and Ana opens "Sortear"
 - **THEN** the page says nothing about people who haven't joined
+
+#### Scenario: Three people play
+- **WHEN** Ana, Juan and Vale play and she opens "Sortear", and then again once Pedro plays too
+- **THEN** the first time the page also says "Como son 3, al ver a quién le regala cada persona puede deducir el resto.", and the second it doesn't
 
 #### Scenario: One person hasn't joined
 - **WHEN** everyone but Ana and Pedro has joined and Ana opens "Sortear"
@@ -85,12 +90,14 @@ be what they chose, what someone else chose or the organizer's suggestions, and 
 chose or suggested, nor who chose.
 
 From then on, a draw that can't be done SHALL say only that it still can't, and show again the names said the first time, without
-those of people who were removed since. Neither those names nor anything else in the answer SHALL depend on what the others chose since. So trying again SHALL
-tell the organizer nothing about the others' choices, whatever they change in the game, except when it draws. The page that asks SHALL show the
+those of people who were removed since, nor the organizer if they no longer play. What that answer contains SHALL NOT depend on what the others chose since. That it
+can't be done is itself something the organizer learns, and an organizer can arrange a game so that it says whether two people are kept
+apart: this is accepted (see the proposal). The page that asks SHALL show the
 names said the first time too, each time it is opened.
 
-If the organizer's suggestions, with what the organizer chose if they play, are already enough to make it impossible,
-the app SHALL go by those alone: it SHALL say so, and name people as if nobody else had chosen
+When no valid result exists and the organizer's suggestions, with what the organizer chose if they play, are enough by themselves to make it impossible,
+the app SHALL go by those alone. Every suggestion counts here, also one that both people removed, so that the answer doesn't say that they did. When
+a valid result exists, the game SHALL be drawn, whatever was suggested. The app SHALL say that it is the organizer's part, and name people as if nobody else had chosen
 anything. This SHALL NOT count as the first time, and SHALL happen each time.
 
 Except in that last case, the page SHALL offer a message that asks to review the choice, for the people named or for the whole group. It names nobody, and the
@@ -115,6 +122,14 @@ the draw can be done only when the organizer tries to draw, never before.
 - **WHEN** the draw couldn't be done and the page named Pedro, Ana removes him, and the draw still can't be done
 - **THEN** the page says "Todavía no se puede sortear con lo que eligió cada persona." and names nobody
 
+#### Scenario: Several were named
+- **WHEN** Ana, Juan and Vale play, Juan marked Vale, the draw couldn't be done, and Ana taps "Probar de nuevo"; and then Ana, Juan and Vale play in another game, Juan marked Ana, the draw couldn't be done, Ana stops playing, Pedro is added, Juan, Vale and Pedro are all kept apart by their own choice, and she taps it
+- **THEN** the first page says "La primera vez, alguna de estas personas se quedaba sin nadie a quien regalarle: Juan y Vale.", and the second says "La primera vez, Juan se quedaba sin nadie a quien regalarle."
+
+#### Scenario: A removed suggestion
+- **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, both removed it, and she taps "Sortear"; and in another game the same happens and Juan also marked Ana
+- **THEN** the first game is drawn, and in the second the page says "No se puede sortear con tus sugerencias." and names "Juan y Vale"
+
 #### Scenario: A large group kept apart
 - **WHEN** 10 people play, 6 of them are all kept apart from each other, and Ana taps "Sortear"
 - **THEN** the page names those 6 and nobody else
@@ -134,6 +149,10 @@ the draw can be done only when the organizer tries to draw, never before.
 #### Scenario: Trying again to find out
 - **WHEN** Ana added Luz, Leo and Paz, opened their links herself and, as Luz and as Leo, marked everyone but Paz; she tries to draw, and then again after each of many changes to her suggestions
 - **THEN** no try draws and, after the first, what she is sent never depends on whom Juan, Vale and Pedro marked
+
+#### Scenario: A game arranged to ask about two people
+- **WHEN** Ana, Juan, Vale and Pedro play, Ana added Luz and Leo and, with their links, marked each other, Juan and Vale as each of them, and she taps "Sortear", in one game where Juan marked Vale and in another where nobody else chose anything
+- **THEN** the first can't be done, which tells her that they are kept apart, and the second is drawn for good
 
 #### Scenario: Nothing says who chose
 - **WHEN** Ana, Juan and Vale play, and in one game Juan marked Vale, in another Vale marked Juan, and in another both did

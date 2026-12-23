@@ -118,7 +118,7 @@ the last one saved SHALL stay.
 
 #### Scenario: What the page explains
 - **WHEN** Juan opens it in Ana's game
-- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana va a ver una vez quiénes se quedan sin nadie, y puede sortear sin tener en cuenta lo que eligió cada persona."
+- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona."
 
 #### Scenario: Everyone marked
 - **WHEN** Juan marks everyone and taps "Guardar"
@@ -147,9 +147,9 @@ the last one saved SHALL stay.
 ### Requirement: Choices are private
 What a person saved SHALL be shown and sent only to the device that saved it with their link or,
 for the organizer's own, to the account that organizes the game. The app SHALL give no sign to
-anybody else of what they saved, nor of whether they saved, the people concerned included, with one
-exception: the first time the organizer tries to draw and it can't be done, they are told who is left with nobody, and never who chose (see
-the draw spec). A
+anybody else of what they saved, nor of whether they saved, the people concerned included, with two
+exceptions, both when the organizer tries to draw: they learn whether it can be done and, the first time that it can't, who is left with nobody. They
+are never told who chose, though they may work something out (see the draw spec). A
 suggestion SHALL be shown and sent only to the organizer and to the two people it names.
 
 After a new link (see the personal-links spec), what the person saved SHALL keep counting, and
