@@ -2,7 +2,7 @@ evidence:
   - what: "Before approval, tried the draw on local Postgres, in transactions that were rolled back (2026-12-23)"
     result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
   - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
-    result: "48 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+    result: "49 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
 learning:
   - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
   - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. The second fix held for what the answers say, but the third review used whether a draw is possible as the answer. When a secret decides if something can be done, trying it tells about the secret: say so and have it accepted, instead of guarding one answer after another."
@@ -158,4 +158,28 @@ findings:
     summary: "In a game of 3, everyone who sees who they give to knows the rest, and nothing said it"
     evidence: "3 people have only two valid results"
     fix: "It is in the accepted risks, and the page that asks says it when 3 people play, with a scenario"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:149
+    summary: "The new line on every player's page tells them that an ordinary draw couldn't be done before, and the privacy requirement, the risks and the players' text didn't say so"
+    evidence: "Enumerated: with Juan, Vale and Pedro, a Juan who marked nobody learns from the line that Vale or Pedro did, or that Ana separated them"
+    fix: "It follows from telling the players, as the maintainer decided. It is now a third exception in the requirement, an accepted risk in the proposal and the design, and part of the text where players choose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:176
+    summary: "Nothing said what the page that asks shows on another day when no names were stored"
+    evidence: "A try blocked by the organizer's own part stores none, but opens the way to their list"
+    fix: "New scenario and prototype state: it says that the last try couldn't be done, and names nobody"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/tasks.md:36
+    summary: "The product brief would contradict the draw with the organizer's own list"
+    evidence: "It says that draws respect exclusions and are refused when impossible"
+    fix: "The brief is in the proposal's impact and in task 5.1"
     status: fixed

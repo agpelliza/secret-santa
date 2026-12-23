@@ -114,7 +114,8 @@ game of 3, there is no such person, and the organizer would have nobody to ask.
 - `reveal` uses C4's internal check of who the asker is. It is `volatile` and runs only from an action, never
   while a page loads.
 - `participant_game` also returns whether the game is drawn and with how many earlier links it was seen: the rows in
-  `seen` with another link. It returns whether the draw was made with the own list too, but not the list, nor whether a try failed before.
+  `seen` with another link. It returns whether the draw was made with the own list too, but not the list. That a try failed before can be told from it, and only from it:
+  after an ordinary draw nothing returned says so.
 - `findGame` reads the new columns. Names stored are of no use to anyone else, and `participant_game` doesn't return them.
 - Internal functions live in `secret`, which `app` can't use. Execute is revoked from `public` on all.
 
@@ -205,6 +206,8 @@ its own piece of work, after this.
   alone. Trying again is free, and draws as soon as it can.
 - **An organizer can force their own list,** by making the ordinary draw impossible first: → every player's page says that their
   list was used. It is their game, and they can already invent people in it.
+- **The line on every player's page says that an ordinary draw failed before,** so in a small game someone who marked nobody can work out that others did: →
+  accepted, as part of telling them. The page where they choose says that everyone will see it.
 - **A list can leave a single result,** so the organizer knows every pair: → accepted, and players are told that the list was used.
   *Alternative:* refuse a list that leaves too few results. An honest list in a small game does that too, and with 3 people any draw does.
 - **A draw by mistake can't be undone:** → the page says so before, in bold, and the tap is on a second page.

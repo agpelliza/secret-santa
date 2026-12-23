@@ -70,6 +70,8 @@ Not in this change:
   didn't want. An organizer who means to can make the ordinary draw impossible first. With enough pairs in the list only one result is possible (2 pairs
   are enough with 4 people), and then the organizer knows who gives to whom, though the app never shows it. It doesn't prevent this, but every player's page says that the
   organizer's list was used.
+- **Accepted risk:** that line also tells every player that an ordinary draw couldn't be done before. In a small game, someone who marked nobody can work out
+  that others did, or that the organizer separated them. They aren't told who. The page where players choose says beforehand that everyone will see it.
 - **Accepted risk:** the organizer has everyone's links, so they can open one in a private window and
   see who that person gives to. The app can't prevent it, but it leaves a sign: the person's link
   says it was used, their page stops working or, after a new link, the page says with how many earlier links it was seen. Someone who never
@@ -91,5 +93,5 @@ $0 a month. No new services, dependencies, secrets or emails.
 - **New pages:** the draw, and drawing with the organizer's own list. The game's page and the
   participant's page change once the draw is done.
 - **Database:** a place of its own for the pairs, deleted with the game; when a game was drawn, and with whose list.
-- **Docs:** `docs/product/capabilities.md` (S2 and the draw as decided), `docs/product/ux.md` (the draw's
+- **Docs:** `docs/product/brief.md` (the organizer's own list, as the exception to a draw that respects exclusions), `docs/product/capabilities.md` (S2 and the draw as decided), `docs/product/ux.md` (the draw's
   flow, S2, S3), `docs/technical-design.md` (the draw as built, the pairs' functions).

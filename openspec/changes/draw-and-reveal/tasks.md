@@ -29,7 +29,7 @@
 
 ## 5. Finish
 
-- [ ] 5.1 Update docs/product/capabilities.md (S2, the draw and its limits as decided), docs/product/ux.md (the draw's flow, S2, S3) and docs/technical-design.md (the draw in the database, the pairs' tables and functions, what closes); verify the links resolve
+- [ ] 5.1 Update docs/product/brief.md (the organizer's own list, where it says that draws respect exclusions and are refused), docs/product/capabilities.md (S2, the draw and its limits as decided), docs/product/ux.md (the draw's flow, S2, S3) and docs/technical-design.md (the draw in the database, the pairs' tables and functions, what closes); verify the links resolve
 - [ ] 5.2 Run `harness check` and `harness test`, then the code review with the security reviewer, at most two rounds; resolve blocking findings, or bring what is left after the second to the maintainer; record all findings in records/draw-and-reveal.yaml
 - [ ] 5.3 Run the app against local Supabase and walk the design's Verification list by hand; record evidence
 - [ ] 5.4 Compare the main screens with the approved prototype at phone and desktop sizes; record the result

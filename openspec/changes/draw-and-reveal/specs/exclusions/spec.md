@@ -68,7 +68,7 @@ Everyone who plays, the organizer included, SHALL be able to mark, from "Con qui
 te toque", the people they don't want to be drawn with. It works both ways: neither is to give to
 the other. Two people are to be kept apart while the mark counts for either of them, unless the organizer
 draws with their own list (see the draw spec). To everyone but the organizer, the page SHALL say that, if the draw
-can't be done, the organizer sees once who is left with nobody, and may draw without counting what each person chose.
+can't be done, the organizer sees once who is left with nobody, and may draw without counting what each person chose, which everyone's page then says.
 
 The page SHALL list everyone else who plays, in the order of the game's list, and SHALL say
 beside each person the organizer suggested, "Lo sugirió" and the organizer's name, or "Lo
@@ -118,7 +118,7 @@ the last one saved SHALL stay.
 
 #### Scenario: What the page explains
 - **WHEN** Juan opens it in Ana's game
-- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona."
+- **THEN** it says "No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.", "Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige." and "Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona, y en ese caso la página de cada una lo dice."
 
 #### Scenario: Everyone marked
 - **WHEN** Juan marks everyone and taps "Guardar"
@@ -147,9 +147,10 @@ the last one saved SHALL stay.
 ### Requirement: Choices are private
 What a person saved SHALL be shown and sent only to the device that saved it with their link or,
 for the organizer's own, to the account that organizes the game. The app SHALL give no sign to
-anybody else of what they saved, nor of whether they saved, the people concerned included, with two
-exceptions, both when the organizer tries to draw: they learn whether it can be done and, the first time that it can't, who is left with nobody. They
-are never told who chose, though they may work something out (see the draw spec). A
+anybody else of what they saved, nor of whether they saved, the people concerned included, with three
+exceptions (see the draw spec): when the organizer tries to draw, they learn whether it can be done; the first time that it can't, they learn who is left with nobody; and
+when they draw with their own list, everyone can tell that an ordinary draw couldn't be done before. Nobody
+is ever told who chose, though they may work something out. A
 suggestion SHALL be shown and sent only to the organizer and to the two people it names.
 
 After a new link (see the personal-links spec), what the person saved SHALL keep counting, and

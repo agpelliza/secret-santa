@@ -186,8 +186,9 @@ SHALL be as in any draw.
 
 Afterwards the game's page SHALL say to the organizer that they drew with their list, and the message for
 the group SHALL say it. Each participant's page SHALL say it too, before and after they see who they give to, each time it is opened, also to
-someone who joins later or uses a new link. It SHALL NOT show or send the list, nor who was named when the draw couldn't be done. After any other draw
-it SHALL say nothing about it.
+someone who joins later or uses a new link. It SHALL NOT show or send the list, nor who was named when the draw couldn't be done. That
+an ordinary draw couldn't be done before can be told from it, and is accepted (see the proposal). After any other draw
+it SHALL say nothing about it, nor about any try that failed.
 
 #### Scenario: Decide alone
 - **WHEN** Ana, Juan and Vale play, Juan marked Vale, the draw couldn't be done, and Ana opens "Sortear con mi lista" with no pairs in it
@@ -208,6 +209,10 @@ it SHALL say nothing about it.
 #### Scenario: Come back another day
 - **WHEN** the draw couldn't be done, and Ana leaves and opens "Sortear" from the game's page again, whether or not Juan has unmarked Vale since
 - **THEN** the page that asks is the same both times, says "La última vez no se pudo sortear.", shows the names said the first time, and leads to "Sortear con mi lista"
+
+#### Scenario: Come back with no names stored
+- **WHEN** the only draw Ana tried couldn't be done because of her own suggestions, and she opens "Sortear" from the game's page again
+- **THEN** the page that asks says "La última vez no se pudo sortear.", names nobody, and leads to "Sortear con mi lista"
 
 #### Scenario: The list can't be done either
 - **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, the draw couldn't be done, and she taps "Sortear con mi lista"

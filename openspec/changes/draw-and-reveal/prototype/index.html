@@ -187,6 +187,7 @@ const STATES = [
     ["n-copied", "Mensaje copiado", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "copied" }],
     ["n-shown", "Mensaje para copiar a mano", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "shown" }],
     ["n-still", "Todavía no se puede", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, still: true }],
+    ["n-again-none", "Al volver, sin nombres", { screen: "draw", d: base({ tried: true }) }],
     ["n-again", "Al volver otro día", { screen: "draw", d: base({ people: ["Juan", "Vale"], tried: true, short: ["Juan", "Vale"] }) }],
     ["n-long", "Nombres largos", { screen: "draw", d: base({ people: [LONG, WIDE], short: [LONG, WIDE] }), stuck: true }],
   ]],
@@ -286,7 +287,7 @@ const V = {
       <div class="stack"><h2 class="big">O decidí vos</h2><p>Podés sortear con tu lista de «A quiénes separar», sin tener en cuenta lo que eligió cada persona.</p><button class="btn ghost" ${go("own")}>Sortear con mi lista</button></div>`
     : `<p>${persons(players().length)}. El sorteo respeta lo que eligió cada una.</p>
       ${wait ? `<p class="note">${wait === 1 ? "Todavía no entró 1 persona. Participa igual, y va a ver a quién le regala cuando entre con su link." : `Todavía no entraron ${wait} personas. Participan igual, y van a ver a quién le regalan cuando entren con su link.`}</p>` : ""}
-      <p>Cada persona ve solo a quién le regala. Nadie ve el resto, tampoco vos.${players().length === 3 ? " Como son 3, al ver a quién le regala cada persona puede deducir el resto." : ""}</p>${S.d.tried ? `<p class="note">La última vez no se pudo sortear.</p>${lefts(true)}<div class="ways">${way("own", "Sortear con mi lista")}</div>` : ""}`}
+      <p>Cada persona ve solo a quién le regala. Nadie ve el resto, tampoco vos.${players().length === 3 ? " Como son 3, al ver a quién le regala cada persona puede deducir el resto." : ""}</p>${S.d.tried ? `<p class="note">La última vez no se pudo sortear.</p>${S.d.short ? lefts(true) : ""}<div class="ways">${way("own", "Sortear con mi lista")}</div>` : ""}`}
     ${LAST}<div class="push"></div><button class="btn" ${go("doDraw")} ${busy("draw", "Sorteando…", S.stuck ? "Probar de nuevo" : "Sortear")}</button></main>`; },
 
   own: () => `${header("Sortear con tu lista", { back: "draw" })}<main>${notes()}
@@ -316,7 +317,7 @@ const V = {
   excl: () => `${header("Con quién no querés que te toque", { back: "play" })}<main>
     <p>No les vas a regalar, ni te van a regalar a vos. Nadie ve lo que elegís, tampoco Ana.</p>
     <p class="muted">Si desmarcás a alguien, puede que igual no te toque: la otra persona también elige.</p>
-    <p class="muted">Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona.</p>
+    <p class="muted">Si con lo que eligen todos no se puede sortear, Ana se entera, ve una vez quiénes se quedan sin nadie y puede deducir algo de lo que eligieron. También puede sortear sin tener en cuenta lo que eligió cada persona, y en ese caso la página de cada una lo dice.</p>
     <fieldset><legend>Marcá a quienes no</legend>${players().filter((n) => n !== "Juan").map((n) => `<label class="check"><input type="checkbox"><span>${esc(n)}</span></label>`).join("")}</fieldset>
     <div class="push"></div><button class="btn" ${go("play")}>Guardar</button></main>`,
 
