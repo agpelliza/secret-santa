@@ -15,7 +15,7 @@ let vale: string;
 
 beforeAll(async () => {
   account = await newAccount(pg);
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', '2026-12-24') returning id`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', current_date + 30) returning id`;
   await pg`insert into app.members (game_id, name, organizer) values (${game!.id}::uuid, 'Ana Secreta', true)`;
   const person = async (name: string) => (await pg`insert into app.members (game_id, name) values (${game!.id}::uuid, ${name}) returning id`)[0]!.id as string;
   [juan, vale] = [await person("Juan Secreto"), await person("Vale Secreta")];

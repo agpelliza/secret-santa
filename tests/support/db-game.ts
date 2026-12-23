@@ -21,7 +21,7 @@ export async function newPerson(pg: Sql, game: string, name: string, device?: Bu
 
 /** held: whether the people's devices are the known ones. */
 export async function newGame(pg: Sql, account: string, held = true): Promise<Game> {
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', '2026-12-24') returning id`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Navidad', current_date + 30) returning id`;
   const id = game!.id as string;
   const [ana] = await pg`insert into app.members (game_id, name, organizer) values (${id}::uuid, 'Ana', true) returning id`;
   const person = (name: string, device: Buffer) => newPerson(pg, id, name, held ? device : randomBytes(32));

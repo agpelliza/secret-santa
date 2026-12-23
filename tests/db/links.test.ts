@@ -2,6 +2,7 @@
 // what each device may see. See the design: "The table" and "What a device may see".
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { inDays } from "../support/dates";
 import { admin, asAccount, asApp, unique } from "../support/db";
 
 const pg = admin();
@@ -10,12 +11,13 @@ const ana = randomUUID();
 const other = randomUUID();
 const device = randomBytes(32);
 const device2 = randomBytes(32);
+const date = inDays(30);
 type Ids = { game: string; organizer: string; juan: string; vale: string; juansLink: string };
 let mine: Ids;
 let theirs: Ids;
 
 async function gameOf(account: string, organizer: string): Promise<Ids> {
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date, budget_min) values (${account}::uuid, 'Navidad', '2026-12-24', 15000) returning id`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date, budget_min) values (${account}::uuid, 'Navidad', ${date}, 15000) returning id`;
   const add = async (name: string, isOrganizer = false) =>
     (await pg`insert into app.members (game_id, name, organizer) values (${game!.id}::uuid, ${name}, ${isOrganizer}) returning id`)[0]!.id as string;
   const [first, juan, vale] = [await add(organizer, true), await add("Juan"), await add("Vale")];
@@ -161,8 +163,9 @@ describe("using a link", () => {
 describe("a participant's page", () => {
   it("gives the person's device the game and its people, and nothing about anyone's link", async () => {
     await use(mine.juansLink, device);
+    const [{ deleteOn } = {}] = await pg`select to_char((delivery_date + interval '1 year')::date, 'YYYY-MM-DD') as "deleteOn" from app.games where id = ${mine.game}::uuid`;
     expect(await page(mine.juan, device)).toEqual({
-      name: "Navidad", date: "2026-12-24", budgetMin: 15000, budgetMax: null, wrote: false, drawn: false, ownList: false, seen: 0,
+      name: "Navidad", date, deleteOn, budgetMin: 15000, budgetMax: null, wrote: false, drawn: false, ownList: false, seen: 0,
       people: [
         { id: mine.organizer, name: "Ana", organizer: true, plays: true },
         { id: mine.juan, name: "Juan", organizer: false, plays: true },

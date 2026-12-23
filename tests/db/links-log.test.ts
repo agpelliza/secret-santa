@@ -18,7 +18,7 @@ afterAll(async () => {
 
 it("[personal-links/links-stay-private#a-failure-is-logged]", async () => {
   await pg`insert into app.accounts (id, auth_user_id, email) values (${account}::uuid, ${randomUUID()}::uuid, ${`links-log-${unique()}@example.com`})`;
-  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', '2026-12-24') returning id`;
+  const [game] = await pg`insert into app.games (organizer_id, name, delivery_date) values (${account}::uuid, 'Juego Secreto', current_date + 30) returning id`;
   const [person] = await pg`insert into app.members (game_id, name) values (${game!.id}::uuid, 'Nombre Secreto') returning id`;
   const link = (await pg`insert into app.links (member_id) values (${person!.id}::uuid) returning id`)[0]!.id as string;
   const { linkToken } = await import("@/server/link-token");

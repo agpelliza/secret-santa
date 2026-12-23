@@ -2,16 +2,10 @@
 // the end-to-end tests run on the real clock. Nothing here imports the change's own code,
 // so these tests also load on main's code, where they must fail.
 import { expect, type Page } from "@playwright/test";
+import { inDays, today } from "./dates";
 import { db } from "./e2e";
 
-export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
-
-/** The date some days from today, as YYYY-MM-DD. */
-export function inDays(days: number): string {
-  const date = new Date(`${today()}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
+export { inDays, today };
 
 /** The last date a game can have today: one year from today (28 February when that day is a 29th). */
 export const lastDay = () => `${Number(today().slice(0, 4)) + 1}${today().slice(4).replace("-02-29", "-02-28")}`;
