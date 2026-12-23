@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C6: cuánto se guardan los datos</title>
+<!--
+  Throwaway prototype for the data-retention change. Not app code: no server, nothing is sent or
+  saved. Every screen and state is listed on the left; the phone can also be used directly.
+  Its "today" is always 23 December 2026, so the dates match the scenarios.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1f1f; --muted: #5f5f5f; --line: #cfcfcf; --soft: #f0f0ee;
+    --accent: #bf3f2a; --accent-soft: #fbe9e5; --ok: #256b42; --ok-soft: #e2f1e8;
+    --error: #a3211a; --focus: #2b62d9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e3de; color: var(--ink);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+  .panel { background: #26282c; color: #eee; padding: 18px; font-size: 13px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+  .panel h1 { font-size: 16px; margin-bottom: 6px; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: #b5b8be; margin: 18px 0 6px; }
+  .panel p { color: #c9ccd1; }
+  .panel button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #eee;
+                  padding: 7px 9px; border-radius: 7px; min-height: 32px; }
+  .panel button:hover { background: #34373d; }
+  .panel button[aria-pressed=true] { background: #3d4149; font-weight: 700; }
+  .panel code { color: #f3c8bf; }
+  .sizes { display: flex; gap: 6px; }
+  .sizes button { border: 1px solid #555960; text-align: center; }
+
+  .stage { display: grid; place-items: center; padding: 20px; }
+  .device { background: #fff; border: 9px solid #222; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+            width: 375px; height: min(740px, calc(100vh - 40px)); position: relative; }
+  .device.desktop { width: min(1024px, 100%); border-radius: 12px; border-width: 6px; }
+  .hdr { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 10px; border-bottom: 1px solid var(--soft); flex: none; }
+  .hdr .title { flex: 1; font-size: 18px; font-weight: 700; padding: 0 6px; margin: 0; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; border: 0; background: none; }
+  .ib:hover { background: var(--soft); }
+  .av { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  main { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .desktop main { width: 100%; max-width: 440px; margin: 0 auto; }
+  main > .push { margin-top: auto; }
+
+  .brand { font-weight: 800; font-size: 17px; }
+  .art { border-radius: 18px; height: 170px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+  .huge { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { display: block; width: 100%; min-height: 48px; border-radius: 12px; padding: 12px; font-weight: 700; text-align: center;
+         background: var(--accent); color: #fff; border: 0; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+  .btn.danger { background: #fff; color: var(--error); border: 1.5px solid #dba9a4; }
+  .btn[aria-disabled=true], .link[aria-disabled=true] { opacity: .65; cursor: progress; }
+  .link { background: none; border: 0; color: var(--accent); font-weight: 600; min-height: 44px; padding: 0; text-align: left; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; }
+  .field input[aria-invalid=true] { border-color: var(--error); }
+  .code input { letter-spacing: .45em; font-size: 26px; text-align: center; font-weight: 700; }
+  .err { color: var(--error); font-size: 14px; font-weight: 600; }
+  .note { border-radius: 12px; padding: 12px 14px; background: var(--soft); font-size: 14px; }
+  .note.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .note.stop { background: var(--accent-soft); color: var(--error); font-weight: 600; }
+  .li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--soft); }
+  .empty { text-align: center; padding: 30px 10px; display: grid; gap: 8px; }
+
+  .dialog-back { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; align-items: end; }
+  .desktop .dialog-back { align-items: center; justify-items: center; }
+  .dialog { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px; display: grid; gap: 12px; }
+  .desktop .dialog { border-radius: 16px; max-width: 420px; }
+
+  .mail { background: #f4f4f2; }
+  .mail main { gap: 10px; }
+  .mail .meta { font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .mail .sheet { background: #fff; border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+  .mail .digits { font-size: 34px; letter-spacing: .3em; font-weight: 800; text-align: center; background: var(--soft); border-radius: 10px; padding: 10px; }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; }
+    .device { width: 100%; }
+  }
+
+  /* From create-game */
+  .hdr .title { overflow-wrap: anywhere; line-height: 1.2; }
+  .field textarea { border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 140px; width: 100%; font-size: 17px; background: #fff; resize: vertical; }
+  .field textarea[aria-invalid=true] { border-color: var(--error); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .two .field label { font-weight: 400; color: var(--muted); }
+  fieldset .err { margin-top: 6px; }
+  .check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; cursor: pointer; }
+  .check input { width: 24px; height: 24px; accent-color: var(--accent); margin: 0; flex: none; }
+  .card { display: grid; gap: 4px; width: 100%; text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card b { overflow-wrap: anywhere; }
+  .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .people { list-style: none; margin: 0; padding: 0; }
+  .people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--soft); }
+  .people .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .facts { display: grid; gap: 4px; }
+  .hdr .link { padding: 0 8px; }
+
+  /* From join-by-link */
+  .people .grow { display: grid; }
+  .people .link { white-space: nowrap; flex: none; }
+  .next { background: var(--accent-soft); border-radius: 12px; padding: 14px; display: grid; gap: 4px; }
+  .choice { display: grid; gap: 4px; }
+
+  /* From earlier changes */
+  .people button.name { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; padding: 0; text-align: left; }
+  .people button.name b { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  .written { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .written a, .wish a { color: var(--accent); }
+  .wishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .wish { display: flex; gap: 12px; align-items: start; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; }
+  .wish .grow { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; }
+  .wish .link { min-width: 44px; margin: -10px 0; flex: none; }
+  .ways { display: grid; border-top: 1px solid var(--soft); }
+  .way { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; border: 0; border-bottom: 1px solid var(--soft); background: none; padding: 6px 0; text-align: left; font-weight: 600; }
+  .check span { min-width: 0; overflow-wrap: anywhere; }
+  .check { padding: 6px 0; }
+  .check small { display: block; font-weight: 400; }
+  .field select { font: inherit; border: 1.5px solid #8d8d8d; border-radius: 10px; padding: 11px 12px; min-height: 48px; width: 100%; font-size: 17px; background: #fff; color: inherit; }
+  .field select[aria-invalid=true] { border-color: var(--error); }
+  .pairs { list-style: none; margin: 0; padding: 0; }
+  .pairs li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--soft); }
+  .pairs span { min-width: 0; overflow-wrap: anywhere; }
+  .pairs .link { min-width: 44px; flex: none; }
+
+  /* From earlier changes */
+  .reveal { background: var(--accent-soft); border-radius: 18px; padding: 18px; display: grid; gap: 12px; text-align: center; }
+  .reveal .btn.ghost { background: transparent; }
+  .reveal .who { font-size: 30px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .stack { display: grid; gap: 8px; }
+  a.btn { text-decoration: none; }
+
+  /* New in this change */
+  .away { border-top: 1px solid var(--soft); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="panel" aria-label="Pantallas del prototipo">
+    <h1>C6 · Cuánto se guardan los datos</h1>
+    <p>Prototipo descartable. Elegí una pantalla, o empezá por «Mis juegos» y usá el teléfono directamente. Para el prototipo, hoy es 23 de diciembre de 2026.</p>
+    <h2>Tamaño</h2>
+    <div class="sizes"><button data-size="phone" aria-pressed="true">Teléfono</button><button data-size="desktop" aria-pressed="false">Computadora</button></div>
+    <div id="states"></div>
+  </nav>
+  <div class="stage"><div class="device" id="device"></div></div>
+</div>
+<script>
+const OOPS = "Algo salió mal. Probá de nuevo en unos minutos.", TODAY = "2026-12-23";
+const KEEP = [[1, "1 mes"], [3, "3 meses"], [6, "6 meses"], [12, "1 año"], [24, "2 años"]];
+const base = (o = {}) => ({ name: "Navidad en familia", date: "2026-12-24", keep: 12, drawn: false, games: true, ...o });
+const S = { size: "phone" };
+
+const STATES = [
+  ["Mis juegos", [
+    ["games", "Mis juegos", { screen: "games", d: base() }],
+    ["deleted", "Recién borrado", { screen: "games", ok: "Borramos el juego.", d: base({ games: false }) }],
+    ["gone", "Ya estaba borrado", { screen: "games", notice: "Ese juego ya no está.", d: base({ games: false }) }],
+    ["account", "Mi cuenta", { screen: "account", d: base() }],
+  ]],
+  ["Cuánto guardarlo", [
+    ["new", "Crear un juego", { screen: "form", creating: true, d: base({ name: "", date: "" }) }],
+    ["edit", "Editar", { screen: "form", d: base() }],
+    ["edit-drawn", "Editar, ya sorteado", { screen: "form", d: base({ drawn: true }) }],
+    ["late", "Un tiempo que ya pasó", { screen: "form", err: "late", d: base({ date: "2026-10-23", keep: 1, drawn: true }) }],
+    ["unknown", "Sin un tiempo de la lista", { screen: "form", err: "unknown", creating: true, d: base({ name: "Navidad en familia" }) }],
+  ]],
+  ["Cuándo se borra", [
+    ["game", "El juego (Ana)", { screen: "game", d: base() }],
+    ["game-drawn", "El juego, ya sorteado (Ana)", { screen: "game", d: base({ drawn: true }) }],
+    ["play", "La página de Juan", { screen: "play", d: base() }],
+  ]],
+  ["Borrarlo ahora", [
+    ["ask", "¿Borrar el juego?", { screen: "ask", d: base() }],
+    ["ask-drawn", "Ya sorteado", { screen: "ask", d: base({ drawn: true }) }],
+    ["ask-long", "Con un nombre muy largo", { screen: "ask", d: base({ name: "M".repeat(60), drawn: true }) }],
+    ["busy", "Borrando", { screen: "ask", busy: true, d: base({ drawn: true }) }],
+    ["failed", "No se pudo borrar", { screen: "ask", notice: OOPS, d: base({ drawn: true }) }],
+  ]],
+  ["Después", [
+    ["dead", "El link de Juan", { screen: "dead", d: base() }],
+    ["missing", "La dirección del juego (Ana)", { screen: "missing", d: base() }],
+  ]],
+];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const inWords = (date) => new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+/** The same day some months later or, if that month doesn't have it, its last day. */
+function ends(date, months) {
+  const [y, m, d] = date.split("-").map(Number), last = new Date(Date.UTC(y, m + months, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+const go = (act) => `data-act="${act}"`;
+const header = (title, { back, right = "" } = {}) => `<header class="hdr">${back ? `<button class="ib" aria-label="Volver" ${go(back)}>‹</button>` : ""}<h1 class="title" tabindex="-1">${esc(title)}</h1>${right}</header>`;
+const notes = () => `${S.notice ? `<p class="note stop" role="alert">${S.notice}</p>` : ""}${S.ok ? `<p class="note ok" role="status">${S.ok}</p>` : ""}`;
+const deletion = () => `Se borra: ${inWords(ends(S.d.date, S.d.keep))}`;
+const facts = () => `<div class="facts"><p>Entrega: ${inWords(S.d.date)}</p><p>Presupuesto: de $ 15.000 a $ 25.000</p><p class="muted">${deletion()}</p></div>`;
+const person = (n, sub) => `<li><span class="av" aria-hidden="true">${n[0]}</span><span class="grow"><b>${n}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></li>`;
+const art = `<div class="art" aria-hidden="true" style="height:120px">Ilustración: un moño desatado</div>`;
+const field = (id, label, value, type = "text") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"></div>`;
+const ERR = { late: "Con ese tiempo ya tendría que estar borrado. Elegí más tiempo, o borralo ahora.", unknown: "Elegí cuánto guardarlo." };
+
+const V = {
+  games: () => `${header("Mis juegos", { right: `<button class="ib" aria-label="Mi cuenta" ${go("account")}><span class="av" aria-hidden="true">A</span></button>` })}<main>${notes()}
+    ${S.d.games ? `<ul class="games"><li><button class="card" ${go("game")}><b>${esc(S.d.name)}</b><span class="muted">Organizás</span><span class="muted">Entrega: ${inWords(S.d.date)}</span><span class="muted">${deletion()}</span></button></li></ul>`
+      : `<div class="empty">${art}<h2 class="big">Todavía no tenés juegos.</h2><p class="muted">Cuando organices o te sumes a un juego, va a aparecer acá.</p></div>`}
+    <div class="push"></div><button class="btn" ${go("create")}>Crear un juego</button></main>`,
+
+  account: () => `${header("Mi cuenta", { back: "games" })}<main><div class="li"><span>Email</span><span class="muted">ana@example.com</span></div>
+    <p class="muted">Si no tenés juegos y no entrás durante un año, borramos tu cuenta y tu email.</p>
+    <button class="btn ghost">Cerrar sesión</button><button class="btn ghost">Cerrar sesión en todos los dispositivos</button></main>`,
+
+  form: () => `${header(S.creating ? "Nuevo juego" : "Editar el juego", { back: S.creating ? "games" : "game" })}<main>
+    ${field("n", "Nombre del juego", S.d.name)}${field("y", "Tu nombre", S.creating && !S.err ? "" : "Ana")}
+    ${field("f", "Fecha de entrega de los regalos", S.d.date, "date")}
+    <fieldset><legend>Presupuesto sugerido en pesos (opcional)</legend><div class="two">${field("m1", "Desde", S.creating ? "" : "15.000")}${field("m2", "Hasta", S.creating ? "" : "25.000")}</div></fieldset>
+    <div class="field"><label for="k">Cuánto guardarlo después de la entrega</label>
+      <select id="k" aria-describedby="k-help${S.err ? " k-err" : ""}" ${S.err ? `aria-invalid="true"` : ""}>${S.err === "unknown" ? `<option value="" selected></option>` : ""}${KEEP.map(([n, label]) => `<option value="${n}" ${n === S.d.keep && S.err !== "unknown" ? "selected" : ""}>${label}</option>`).join("")}</select>
+      ${S.err ? `<p class="err" id="k-err" role="alert">${ERR[S.err]}</p>` : ""}<p class="muted" id="k-help">Después se borra solo, con todo lo que tiene.</p></div>
+    ${S.d.drawn ? `<p class="muted">El sorteo ya se hizo, así que no se puede cambiar quién juega.</p>` : `<label class="check"><input type="checkbox" checked><span>Yo también participo</span></label>`}
+    <div class="push"></div><button class="btn" ${go("save")}>${S.creating ? "Crear juego" : "Guardar"}</button>
+    ${S.creating ? "" : `<div class="away"><button class="btn danger" ${go("ask")}>Borrar el juego</button></div>`}</main>`,
+
+  game: () => `${header(S.d.name, { back: "games", right: `<button class="link" ${go("edit")}>Editar</button>` })}<main>${notes()}
+    ${S.d.drawn ? `<div class="next"><b>El sorteo ya está hecho.</b><p>Cada persona lo ve cuando abre su link.</p></div>` : ""}${facts()}
+    <h2 class="big">Juegan 3 personas</h2><ul class="people">${person("Ana", "Organizás y jugás")}${person("Juan", "Ya entró")}${person("Vale", "Ya entró")}</ul>
+    ${S.d.drawn ? "" : `<div class="push"></div><button class="btn">Sortear</button><button class="btn ghost">Agregar personas</button>`}</main>`,
+
+  play: () => `${header(S.d.name)}<main><div class="next"><b>Falta que se haga el sorteo.</b><p>Lo hace Ana. Volvé a abrir tu link para ver si ya está.</p></div>${facts()}
+    <h2 class="big">Juegan 3 personas</h2><ul class="people">${person("Ana", "Organiza")}${person("Juan (vos)")}${person("Vale")}</ul></main>`,
+
+  ask: () => `${header("¿Borrar el juego?", { back: "edit" })}<main>${notes()}
+    <p class="big" style="overflow-wrap:anywhere">${esc(S.d.name)}</p>
+    <p>Se borran las personas, lo que escribió cada una y todo lo demás del juego.</p>
+    ${S.d.drawn ? `<p>También se borra el sorteo: nadie va a poder ver a quién le regala.</p>` : ""}
+    <p>Los links dejan de funcionar. No le avisamos a nadie, así que contales vos.</p>
+    <p><b>No se puede deshacer.</b></p>
+    <div class="push"></div><button class="btn danger" ${go("confirm")} ${S.busy ? `aria-disabled="true" aria-busy="true">Borrando…` : ">Borrar el juego"}</button>
+    <button class="btn ghost" ${go("edit")}>Cancelar</button></main>`,
+
+  dead: () => `<main><span class="brand">Amigo invisible</span>${art}<h1 class="big" tabindex="-1">Este link no funciona</h1>
+    <p>Puede que esté incompleto, que haya uno más nuevo o que el juego se haya borrado. Fijate en tus mensajes, o preguntale a quien organiza el juego.</p></main>`,
+  missing: () => `<main><span class="brand">Amigo invisible</span>${art}<h1 class="big" tabindex="-1">No encontramos esta página</h1>
+    <div class="push"></div><button class="btn" ${go("home")}>Ir al inicio</button></main>`,
+};
+
+function render(focus) {
+  const dev = document.getElementById("device");
+  dev.className = `device ${S.size === "desktop" ? "desktop" : ""}`;
+  dev.innerHTML = V[S.screen]();
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === S.current)));
+  document.querySelectorAll("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === S.size)));
+  if (focus !== false) (dev.querySelector(focus || "h1"))?.focus();
+}
+const clear = () => { const { size, d } = S; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, { size, d }); };
+const show = (screen, o = {}) => { clear(); Object.assign(S, { screen }, o); };
+const value = (id) => document.getElementById(id)?.value ?? "";
+document.getElementById("states").innerHTML = STATES.map(([group, items]) => `<h2>${group}</h2>` + items.map(([id, label]) => `<button data-state="${id}" aria-pressed="false">${label}</button>`).join("")).join("");
+
+const ACTS = {
+  games: () => show("games"), home: () => show("games"), account: () => show("account"), game: () => show("game"), edit: () => show("form"), ask: () => show("ask"),
+  create: () => { show("form", { creating: true }); S.d = base({ name: "", date: "" }); },
+  save: () => {
+    const { creating } = S, was = S.d;
+    S.d = { ...was, name: value("n") || "Navidad en familia", date: value("f") || "2026-12-24", keep: Number(value("k")), games: true };
+    if (!S.d.keep) { show("form", { creating, err: "unknown" }); S.d.keep = 12; return "#k"; }
+    if (!creating && ends(S.d.date, S.d.keep) <= TODAY) { show("form", { err: "late" }); return "#k"; }
+    show("game");
+  },
+  confirm: () => { S.d.games = false; show("games", { ok: "Borramos el juego." }); },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.size) { S.size = b.dataset.size; return render(false); }
+  if (b.dataset.state) {
+    const [, , st] = STATES.flatMap(([, i]) => i).find(([id]) => id === b.dataset.state);
+    clear(); Object.assign(S, structuredClone(st), { current: b.dataset.state }); return render();
+  }
+  if (!b.dataset.act || b.getAttribute("aria-disabled")) return;
+  render(ACTS[b.dataset.act]() || undefined);
+});
+
+Object.assign(S, structuredClone(STATES[0][1][0][2]), { current: "games" }); render(false);
+</script>
+</body>
+</html>
