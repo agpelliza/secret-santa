@@ -96,4 +96,5 @@ $0 a month. No new services, dependencies, secrets or emails.
   participant's page change once the draw is done.
 - **Database:** a place of its own for the pairs, deleted with the game; when a game was drawn, and with whose list.
 - **Docs:** `docs/product/brief.md` (the organizer's own list, as the exception to a draw that respects exclusions; and that pairs are never shown, but can be worked out in small or arranged games), `docs/product/capabilities.md` (S2 and the draw as decided), `docs/product/ux.md` (the draw's
-  flow, S2, S3), `docs/technical-design.md` (the draw as built, the pairs' functions), `docs/product/story-map.html` (C5's status).
+  flow, S2, S3), `docs/technical-design.md` (the draw as built, the pairs' functions), `docs/product/story-map.html` (C5's status),
+  `README.md` (the status, and the draw and reveal steps).
