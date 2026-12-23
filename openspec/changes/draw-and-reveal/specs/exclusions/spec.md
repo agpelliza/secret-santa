@@ -146,10 +146,11 @@ the last one saved SHALL stay.
 
 ### Requirement: Choices are private
 What a person saved SHALL be shown and sent only to the device that saved it with their link or,
-for the organizer's own, to the account that organizes the game. The app SHALL give no sign to
-anybody else of what they saved, nor of whether they saved, the people concerned included, with three
-exceptions (see the draw spec): when the organizer tries to draw, they learn whether it can be done; the first time that it can't, they learn who is left with nobody; and
-when they draw with their own list, everyone can tell that an ordinary draw couldn't be done before. Nobody
+for the organizer's own, to the account that organizes the game. The app SHALL NOT show or send to
+anybody else what they saved, nor whether they saved, the people concerned included. What the draw does (see the draw spec) SHALL be
+the only sign of it: when the organizer tries to draw, they learn whether it can be done; the first time that it can't, they learn who is left with nobody; and
+when they draw with their own list, everyone can tell that an ordinary draw couldn't be done before; and
+after an ordinary draw, whoever knows a pair can tell that those two weren't kept apart. Nobody
 is ever told who chose, though they may work something out. A
 suggestion SHALL be shown and sent only to the organizer and to the two people it names.
 

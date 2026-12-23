@@ -180,13 +180,15 @@ const STATES = [
   ]],
   ["No se puede sortear (Ana)", [
     ["n", "Una persona queda sin nadie", { screen: "draw", d: base({ people: ["Juan", "Vale", "Pedro", "Luz"], short: ["Pedro"] }), stuck: true }],
-    ["n-yours", "Alcanza con lo de Ana", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true, yours: true }],
+    ["n-yours", "Alcanza con lo de Ana", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true, yours: "both" }],
+    ["n-sug", "Alcanza con sus sugerencias", { screen: "draw", d: base({ short: ["Juan"], pairs: [["Ana", "Juan"], ["Juan", "Vale"], ["Juan", "Pedro"]] }), stuck: true, yours: "suggestions" }],
     ["n-two", "Varias personas", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Juan", "Vale"] }), stuck: true }],
     ["n-me", "Quien organiza es una", { screen: "draw", d: base({ people: ["Juan", "Vale"], short: ["Ana", "Juan"] }), stuck: true }],
     ["n-noplay", "Ana no juega", { screen: "draw", d: base({ plays: false, short: ["Juan", "Vale"] }), stuck: true }],
     ["n-copied", "Mensaje copiado", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "copied" }],
     ["n-shown", "Mensaje para copiar a mano", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, sent: "shown" }],
     ["n-still", "Todavía no se puede", { screen: "draw", d: base({ short: ["Pedro"] }), stuck: true, still: true }],
+    ["n-still-one", "Queda uno de los nombrados", { screen: "draw", d: base({ short: ["Juan"], named: 2 }), stuck: true, still: true }],
     ["n-again-none", "Al volver, sin nombres", { screen: "draw", d: base({ tried: true }) }],
     ["n-again", "Al volver otro día", { screen: "draw", d: base({ people: ["Juan", "Vale"], tried: true, short: ["Juan", "Vale"] }) }],
     ["n-long", "Nombres largos", { screen: "draw", d: base({ people: [LONG, WIDE], short: [LONG, WIDE] }), stuck: true }],
@@ -255,7 +257,7 @@ const row = (n, sub, extra = "") => `<li>${n === "Ana" && !S.d.plays ? `${av(n)}
   : `<button class="name" ${go("none")}>${av(n)}<span class="grow"><b>${esc(you(n))}</b>${sub ? `<span class="muted">${sub}</span>` : ""}</span></button>`}${extra}</li>`;
 const handed = (text) => (S.sent === "copied" ? `<p class="note ok" role="status">Copiamos el mensaje. Pegalo donde quieras mandarlo.</p>`
   : S.sent === "shown" ? `<div class="field"><label for="msg">Copiá este mensaje y mandalo:</label><textarea id="msg" readonly>${esc(text)}</textarea></div>` : "");
-const lefts = (first) => first ? `<p style="overflow-wrap:anywhere">La primera vez, ${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se quedaba` : `alguna de estas personas se quedaba`} sin nadie a quien regalarle${S.d.short.length === 1 ? "" : `: <b>${esc(list(S.d.short))}</b>`}.</p>` : `<p style="overflow-wrap:anywhere">${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se queda sin nadie a quien regalarle.` : `Alguna de estas personas se queda sin nadie a quien regalarle: <b>${esc(list(S.d.short))}</b>.`}</p>`;
+const lefts = (first) => first && S.d.short.length === 1 && S.d.named > 1 ? `<p style="overflow-wrap:anywhere">La primera vez, <b>${esc(you(S.d.short[0]))}</b> era una de las personas que podían quedarse sin nadie a quien regalarle.</p>` : first ? `<p style="overflow-wrap:anywhere">La primera vez, ${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se quedaba` : `alguna de estas personas se quedaba`} sin nadie a quien regalarle${S.d.short.length === 1 ? "" : `: <b>${esc(list(S.d.short))}</b>`}.</p>` : `<p style="overflow-wrap:anywhere">${S.d.short.length === 1 ? `<b>${esc(you(S.d.short[0]))}</b> se queda sin nadie a quien regalarle.` : `Alguna de estas personas se queda sin nadie a quien regalarle: <b>${esc(list(S.d.short))}</b>.`}</p>`;
 const LAST = `<p><b>Después no vas a poder agregar ni quitar personas, ni sortear de nuevo.</b></p>`;
 const reveal = () => `<section class="reveal" aria-label="A quién le regalás">${S.failed ? `<p class="err" role="alert">${OOPS}</p>` : ""}
   ${S.open ? `<div><p>Le regalás a</p><h2 class="who" id="who" tabindex="-1">${esc(S.d.to)}</h2></div>` : `<p>Cuidá que nadie más mire tu pantalla.</p>`}
@@ -280,7 +282,7 @@ const V = {
 
   draw: () => { const wait = S.d.people.length - S.d.joined.length;
     return `${header("¿Sorteamos?", { back: "game" })}<main>${notes()}
-    ${S.stuck ? `<p class="note stop" role="alert">${S.yours ? `No se puede sortear con tus sugerencias${S.d.plays ? " y lo que elegiste vos" : ""}.` : `${S.still ? "Todavía no" : "No"} se puede sortear con lo que eligió cada persona.`}</p>${lefts(S.still)}
+    ${S.stuck ? `<p class="note stop" role="alert">${S.yours ? `No se puede sortear con tus sugerencias${S.yours === "both" ? " y lo que elegiste vos" : ""}.` : `${S.still ? "Todavía no" : "No"} se puede sortear con lo que eligió cada persona.`}</p>${lefts(S.still)}
       ${S.yours || S.still ? "" : `<p class="muted">Puede ser por lo que ${S.d.short.length === 1 ? "eligió" : "eligieron"}, por lo que eligió otra persona o por tus sugerencias. En este juego no te vamos a decir otros nombres, para cuidar lo que eligió cada persona.</p>`}
       ${S.yours ? "" : `<div class="stack"><h2 class="big">Pedí que lo revisen</h2><p>Mandales un mensaje para que miren «Con quién no querés que te toque». Puede depender de cualquiera, así que también sirve para todo el grupo.</p><button class="btn ghost" ${go("ask")}>Mandar mensaje</button>${handed(ASK)}</div>`}
       <div class="ways">${S.d.plays ? way("none", "Con quién no querés que te toque") : ""}${way("sep", "A quiénes separar")}</div>

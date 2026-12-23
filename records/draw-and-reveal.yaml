@@ -2,7 +2,7 @@ evidence:
   - what: "Before approval, tried the draw on local Postgres, in transactions that were rolled back (2026-12-23)"
     result: "The people named matched an exhaustive search in 600 random groups. In 9,000 draws of 4 people each of the 9 results came up between 935 and 1,053 times. 50 people took 5 to 18 ms, with no exclusion broken"
   - what: "Opened every state of the prototype at 375 and 320 px wide, with an axe check, and walked an ordinary draw and one with the organizer's list"
-    result: "49 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
+    result: "51 states, nothing overflows, every button and field is at least 44 px, and axe found nothing"
 learning:
   - "The design said that trying to draw was too costly to be used for spying, because a draw is final. The spec review found that whoever asks can set things up so that no try succeeds. When a cost is what protects a secret, check that the one who asks can't avoid paying it."
   - "The first fix for that closed the way the reviewer had used, not the cause, and the second review went around it. The second fix held for what the answers say, but the third review used whether a draw is possible as the answer. When a secret decides if something can be done, trying it tells about the secret: say so and have it accepted, instead of guarding one answer after another."
@@ -182,4 +182,44 @@ findings:
     summary: "The product brief would contradict the draw with the organizer's own list"
     evidence: "It says that draws respect exclusions and are refused when impossible"
     fix: "The brief is in the proposal's impact and in task 5.1"
+    status: fixed
+  - reviewer: spec
+    category: security
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/proposal.md:78
+    summary: "The organizer can also leave a single possible result in an ordinary draw, where the players aren't told"
+    evidence: "Enumerated by the reviewer, and again here: with 4 people, marking 2 leaves one result; with 6, marking 4 and suggesting 2 pairs does"
+    fix: "The maintainer accepted it (2026-12-23). The proposal and the design now say it as one limit for every way: pairs are never shown, but can be worked out in small or arranged games. The brief is corrected in task 5.1"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: blocking
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:131
+    summary: "The spec and the prototype disagreed on when the page blames the suggestions alone and when also what the organizer chose"
+    evidence: "Three rules fit the scenarios"
+    fix: "The suggestions are checked first, and the organizer's own marks only if they aren't enough. It is in the requirement, the function's answer and the prototype, with a scenario. Tried on local Postgres: none of 3,600 answers changed with what the others chose"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:127
+    summary: "With only one of several stored names left, the page said for certain that it was that person"
+    evidence: "Two people were named, and one of them stopped playing"
+    fix: "The page says that they were one of those who could be left with nobody, and the game keeps how many were named"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/exclusions/spec.md:151
+    summary: "The privacy requirement counted its exceptions and left out that seeing a pair tells that those two weren't kept apart"
+    evidence: "After an ordinary draw Juan sees Vale, so she didn't mark him"
+    fix: "The requirement forbids showing or sending choices, and lists what the draw itself lets people tell, this included"
+    status: fixed
+  - reviewer: spec
+    category: spec
+    severity: suggestion
+    location: openspec/changes/draw-and-reveal/specs/draw/spec.md:180
+    summary: "Nothing said which list counts if it changed after the page was opened"
+    evidence: "Two tabs"
+    fix: "The list as it is at that moment, with a scenario"
     status: fixed

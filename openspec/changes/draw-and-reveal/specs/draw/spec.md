@@ -90,15 +90,17 @@ be what they chose, what someone else chose or the organizer's suggestions, and 
 chose or suggested, nor who chose.
 
 From then on, a draw that can't be done SHALL say only that it still can't, and show again the names said the first time, without
-those of people who were removed since, nor the organizer if they no longer play. What that answer contains SHALL NOT depend on what the others chose since. That it
+those of people who were removed since, nor the organizer if they no longer play. If several were named then and only one is left, it SHALL say
+that this one was among those who could be left with nobody, not that they were. What that answer contains SHALL NOT depend on what the others chose since. That it
 can't be done is itself something the organizer learns, and an organizer can arrange a game so that it says whether two people are kept
 apart: this is accepted (see the proposal). The page that asks SHALL show the
 names said the first time too, each time it is opened.
 
 When no valid result exists and the organizer's suggestions, with what the organizer chose if they play, are enough by themselves to make it impossible,
 the app SHALL go by those alone. Every suggestion counts here, also one that both people removed, so that the answer doesn't say that they did. When
-a valid result exists, the game SHALL be drawn, whatever was suggested. The app SHALL say that it is the organizer's part, and name people as if nobody else had chosen
-anything. This SHALL NOT count as the first time, and SHALL happen each time.
+a valid result exists, the game SHALL be drawn, whatever was suggested. It SHALL go by the suggestions
+alone if they are enough, and say "No se puede sortear con tus sugerencias."; and otherwise by both, and say "No se puede sortear con tus sugerencias y lo que elegiste vos." It SHALL name
+people as if nothing else had been chosen. This SHALL NOT count as the first time, and SHALL happen each time.
 
 Except in that last case, the page SHALL offer a message that asks to review the choice, for the people named or for the whole group. It names nobody, and the
 app SHALL hand it over like a link's: by the device's share menu; or else copied, saying so; or else shown to
@@ -124,11 +126,15 @@ the draw can be done only when the organizer tries to draw, never before.
 
 #### Scenario: Several were named
 - **WHEN** Ana, Juan and Vale play, Juan marked Vale, the draw couldn't be done, and Ana taps "Probar de nuevo"; and then Ana, Juan and Vale play in another game, Juan marked Ana, the draw couldn't be done, Ana stops playing, Pedro is added, Juan, Vale and Pedro are all kept apart by their own choice, and she taps it
-- **THEN** the first page says "La primera vez, alguna de estas personas se quedaba sin nadie a quien regalarle: Juan y Vale.", and the second says "La primera vez, Juan se quedaba sin nadie a quien regalarle."
+- **THEN** the first page says "La primera vez, alguna de estas personas se quedaba sin nadie a quien regalarle: Juan y Vale.", and the second says "La primera vez, Juan era una de las personas que podían quedarse sin nadie a quien regalarle."
 
 #### Scenario: A removed suggestion
 - **WHEN** Ana, Juan and Vale play, Ana suggested Juan and Vale, both removed it, and she taps "Sortear"; and in another game the same happens and Juan also marked Ana
 - **THEN** the first game is drawn, and in the second the page says "No se puede sortear con tus sugerencias." and names "Juan y Vale"
+
+#### Scenario: The suggestions are enough without the organizer's own choice
+- **WHEN** Ana, Juan, Vale and Pedro play, Ana suggested separating Juan from everyone, she also marked Vale, and she taps "Sortear"
+- **THEN** the page says "No se puede sortear con tus sugerencias.", without "lo que elegiste vos", and names only Juan
 
 #### Scenario: A large group kept apart
 - **WHEN** 10 people play, 6 of them are all kept apart from each other, and Ana taps "Sortear"
@@ -152,7 +158,7 @@ the draw can be done only when the organizer tries to draw, never before.
 
 #### Scenario: A game arranged to ask about two people
 - **WHEN** Ana, Juan, Vale and Pedro play, Ana added Luz and Leo and, with their links, marked each other, Juan and Vale as each of them, and she taps "Sortear", in one game where Juan marked Vale and in another where nobody else chose anything
-- **THEN** the first can't be done, which tells her that they are kept apart, and the second is drawn for good
+- **THEN** the first can't be done, which tells her that they are kept apart, and the second is drawn for good, with Juan and Vale giving to each other, which she can work out
 
 #### Scenario: Nothing says who chose
 - **WHEN** Ana, Juan and Vale play, and in one game Juan marked Vale, in another Vale marked Juan, and in another both did
@@ -172,7 +178,7 @@ the draw can be done only when the organizer tries to draw, never before.
 
 ### Requirement: Draw with the organizer's own list
 When the draw can't be done with what each person chose, the organizer SHALL be able to draw with their
-own list instead: only the pairs in "A quiénes separar" are kept apart, and what each person saved,
+own list instead: only the pairs in "A quiénes separar" at that moment are kept apart, and what each person saved,
 the organizer included, doesn't count. This SHALL be possible once an ordinary draw of the game was tried and
 couldn't be done, from then on and whatever changes later; the page that asks SHALL then lead to it each time it is opened. Before that, its
 address SHALL open the page that asks, and a request to draw with the list SHALL draw nothing.
@@ -201,6 +207,10 @@ it SHALL say nothing about it, nor about any try that failed.
 #### Scenario: Change the list on the way
 - **WHEN** Ana opens "Cambiar la lista" from there, suggests Ana and Pedro, and goes back
 - **THEN** the page to draw with her list opens, and shows "Ana (vos) y Pedro"
+
+#### Scenario: The list changed in another tab
+- **WHEN** Ana has the page to draw with her list open, takes back Juan and Vale in another tab, and taps "Sortear con mi lista" in the first, many times over
+- **THEN** each time the game is drawn, and Juan and Vale are sometimes drawn for each other
 
 #### Scenario: Before an ordinary draw was tried
 - **WHEN** Juan marked Vale in a game of 3, Ana hasn't tried to draw, and she opens the address to draw with her list and sends the request to

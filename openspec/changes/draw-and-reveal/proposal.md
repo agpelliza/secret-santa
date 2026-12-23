@@ -64,8 +64,10 @@ Not in this change:
   open their links, and mark so that a draw is possible only if those two can be drawn for each other. If the try fails, they are kept apart,
   and the organizer can go on to another two. If it doesn't, the game is drawn for good. The app can't both respect every choice and hide whether a
   draw is possible, and limiting the tries would also stop an honest organizer who waits for people to review.
-- **Accepted risk:** the more people are kept apart, the fewer results are left, and whoever knows of them can work out more than their own. In a game of
-  3, who one person gives to settles the rest, and the page that asks says so. With 4, someone who marks two others knows all of it.
+- **Accepted limit** (decided 2026-12-23)**:** the app never shows a pair to anyone but the giver, but it can't stop pairs from being worked out. The more people are kept
+  apart, the fewer results are left, and whoever knows who they are can work out more than their own. In a game of 3, who one person gives to settles the
+  rest, and the page that asks says so. With 4, anyone who marks two others knows every pair. An organizer can arrange it in any game, with
+  suggestions, their own marks or invented people, in an ordinary draw too, and the players aren't told. It can't be prevented while the app respects what people choose.
 - **Accepted risk:** when the organizer decides alone, someone can be drawn with a person they
   didn't want. An organizer who means to can make the ordinary draw impossible first. With enough pairs in the list only one result is possible (2 pairs
   are enough with 4 people), and then the organizer knows who gives to whom, though the app never shows it. It doesn't prevent this, but every player's page says that the
@@ -93,5 +95,5 @@ $0 a month. No new services, dependencies, secrets or emails.
 - **New pages:** the draw, and drawing with the organizer's own list. The game's page and the
   participant's page change once the draw is done.
 - **Database:** a place of its own for the pairs, deleted with the game; when a game was drawn, and with whose list.
-- **Docs:** `docs/product/brief.md` (the organizer's own list, as the exception to a draw that respects exclusions), `docs/product/capabilities.md` (S2 and the draw as decided), `docs/product/ux.md` (the draw's
+- **Docs:** `docs/product/brief.md` (the organizer's own list, as the exception to a draw that respects exclusions; and that pairs are never shown, but can be worked out in small or arranged games), `docs/product/capabilities.md` (S2 and the draw as decided), `docs/product/ux.md` (the draw's
   flow, S2, S3), `docs/technical-design.md` (the draw as built, the pairs' functions).

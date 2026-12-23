@@ -42,7 +42,7 @@ choices and write the pairs, which C4 closed to it, and a mistake or a log could
 
 | Where | What | `app` may |
 |---|---|---|
-| `app.games` gains `drawn_at`, `own_list`, `stuck` and `named` | When it was drawn, whether with the organizer's own list, whether an ordinary draw was tried and couldn't be done, and whether names were already given | read |
+| `app.games` gains `drawn_at`, `own_list`, `stuck` and `named` | When it was drawn, whether with the organizer's own list, whether an ordinary draw was tried and couldn't be done, and how many people were named the one time that names were given, if they were | read |
 | `app.members` gains `left_out` | Whether the person was among those named, that one time | read |
 | `secret.pairs` | `game_id`, `giver_id` (key), `recipient_id` (unique) | nothing, nor use the schema |
 | `secret.seen` | `member_id` and `link_id` (key): that who the person gives to was seen with that link | nothing |
@@ -62,8 +62,8 @@ People are numbered in the list's order, and a square of yes and no says who may
 2. **If it can't,** the people named are those that some best attempt leaves out, where a best attempt is one that gives someone to as many
    people as possible. The same method finds them: when a giver can't be placed, they are that giver and
    everyone reached while trying. This group doesn't depend on the order. Before naming them, it does the same with
-   the organizer's part alone: every suggestion, and what the organizer marked. If that is already impossible, it
-   names that group instead. "Every suggestion" includes those that both people removed; leaving them out would say that they did.
+   the organizer's part alone: first every suggestion, and then, if they aren't enough, with what the organizer marked. If one of these is already impossible, it
+   names that group instead, and answers which it was. "Every suggestion" includes those that both people removed; leaving them out would say that they did.
    Otherwise the names are stored the first time, and later answers give the stored ones, without an organizer who no longer plays.
 3. **If it can,** it shuffles everyone up to 300 times and takes the first shuffle that breaks nothing. That makes every valid
    result equally likely.
@@ -80,7 +80,7 @@ Tried on local Postgres on 2026-12-23, in transactions that were rolled back:
 - a draw for 50 people took 5 to 18 ms, the exact method included, and broke no exclusion. Naming 30 of 50
   took 5 ms;
 - a second draw changes nothing, and another account gets nothing;
-- in 3,600 tries over random games, an answer given by the organizer's part alone never changed with what the others
+- in 3,600 tries over random games, repeated with the suggestions checked first, an answer given by the organizer's part alone never changed with what the others
   chose. 1,600 of them had an invented person kept apart from everyone, with which, before that step, the spec review had
   read other people's choices without drawing;
 - with three invented people whose links the organizer opened, the way the second review read them, only the first answer depended on the others'
@@ -106,7 +106,7 @@ game of 3, there is no such person, and the organizer would have nobody to ask.
 
 | Function | Answers |
 |---|---|
-| `app.draw(game, account, own)` | `drawn`, `already`, `few`, `untried` (only with the own list), `short` with the ids to name and whether the organizer's part is enough, or `still` with the ids named the first time; null if the account doesn't organize the game |
+| `app.draw(game, account, own)` | `drawn`, `already`, `few`, `untried` (only with the own list), `short` with the ids to name and whether the suggestions, or they and the organizer's own marks, are enough, or `still` with the ids named the first time and how many they were; null if the account doesn't organize the game |
 | `app.reveal(member, device, account)` | The recipient's id and name, and records that this link saw it; or null |
 
 - `draw` with the own list needs `stuck`, and otherwise answers `untried`. It never looks at what each person chose, so its
@@ -201,7 +201,8 @@ its own piece of work, after this.
 - **The organizer can try draws to learn about choices:** → accepted by the maintainer. A failed try, in a game arranged with invented
   people, tells whether two others are kept apart, and they can go on to another two. What limits it: a wrong guess draws for good, names are given once, a draw blocked by the
   organizer's own part says nothing, and the pages never say beforehand whether it can be done. Players are told where they choose.
-- **Few results can be worked out,** in small games or with many people kept apart: → the page that asks says it for 3 people.
+- **Pairs can be worked out,** in small games, with many people kept apart, or in any game that the organizer arranges for it: → accepted by the maintainer. No page shows
+  a pair to anyone but the giver, and the page that asks says it for 3 people. *Alternative:* a higher minimum. It leaves out small families, and invented people get around it.
 - **An honest organizer isn't told who is left out after people review:** → they can send the message to the whole group again, or decide
   alone. Trying again is free, and draws as soon as it can.
 - **An organizer can force their own list,** by making the ordinary draw impossible first: → every player's page says that their
