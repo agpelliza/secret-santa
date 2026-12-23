@@ -47,7 +47,10 @@
     "emptyLede": "Cuando organices o te sumes a un juego, va a aparecer acá.",
     "create": "Crear un juego",
     "organizing": "Organizás",
-    "delivery": "Entrega: {date}"
+    "delivery": "Entrega: {date}",
+    "deletion": "Se borra: {date}",
+    "deleted": "Borramos el juego.",
+    "gone": "Ese juego ya no está."
   },
   "gameForm": {
     "newTitle": "Nuevo juego",
@@ -75,7 +78,25 @@
     "editTitle": "Editar el juego",
     "save": "Guardar",
     "saving": "Guardando…",
-    "unsure": "No sabemos si el juego se creó. Fijate en Mis juegos antes de probar de nuevo."
+    "unsure": "No sabemos si el juego se creó. Fijate en Mis juegos antes de probar de nuevo.",
+    "keep": "Cuánto guardarlo después de la entrega",
+    "keepTime": "{months, select, 1 {1 mes} 12 {1 año} 24 {2 años} other {{months} meses}}",
+    "keepHelp": "Después se borra solo, con todo lo que tiene.",
+    "keepUnknown": "Elegí cuánto guardarlo.",
+    "keepSoon": "Con ese tiempo se borraría enseguida. Elegí más tiempo, o borralo ahora.",
+    "delete": "Borrar el juego"
+  },
+  "deleteGame": {
+    "title": "¿Borrar el juego?",
+    "back": "Volver",
+    "what": "Se borran las personas, lo que escribió cada una y todo lo demás del juego.",
+    "draw": "También se borra el sorteo: nadie va a poder ver a quién le regala.",
+    "links": "Los links dejan de funcionar. No le avisamos a nadie, así que contales vos.",
+    "final": "No se puede deshacer.",
+    "delete": "Borrar el juego",
+    "deleting": "Borrando…",
+    "cancel": "Cancelar",
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
   },
   "game": {
     "back": "Volver",
@@ -128,7 +149,8 @@
     "removing": "Quitando…",
     "removeHelp": "Se borran su nombre, su perfil y sus deseos, y su link deja de funcionar.",
     "removed": "Quitamos a {name}.",
-    "failed": "Algo salió mal. Probá de nuevo en unos minutos."
+    "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
+    "deletion": "Se borra: {date}"
   },
   "people": {
     "title": "Agregar personas",
@@ -166,7 +188,7 @@
     "usedTitle": "Este link ya se usó en otro dispositivo",
     "used": "Cada link funciona en un solo dispositivo, para cuidar el secreto. Si querés entrar desde este, o si no fuiste vos, pedile a {organizer} un link nuevo.",
     "deadTitle": "Este link no funciona",
-    "dead": "Puede que esté incompleto o que haya uno más nuevo. Fijate en tus mensajes, o pedile uno a quien organiza el juego.",
+    "dead": "Puede que esté incompleto, que haya uno más nuevo o que el juego se haya borrado. Fijate en tus mensajes, o preguntale a quien organiza el juego.",
     "inApp": "Abriste el link adentro de otra app. Para que el juego te quede guardado, abrilo en Chrome o Safari.",
     "copyLink": "Copiar link",
     "copied": "Copiamos el link. Pegalo en Chrome o Safari.",
@@ -324,7 +346,8 @@
     "confirm": "Cerrar en todos",
     "cancel": "Cancelar",
     "failed": "Algo salió mal. Probá de nuevo en unos minutos.",
-    "signingOut": "Cerrando sesión…"
+    "signingOut": "Cerrando sesión…",
+    "unused": "Si no organizás ningún juego y no entrás a tu cuenta durante un año, la borramos con tu email."
   },
   "error": {
     "heading": "Algo salió mal",

@@ -9,7 +9,8 @@ import { isId } from "./ids";
 
 export const GAMES_MAX = 20;
 
-export type GameSummary = { id: string; name: string; date: string };
+/** deleteOn: the day it is deleted, with everything in it. */
+export type GameSummary = { id: string; name: string; date: string; deleteOn: string };
 /** Where a person's link stands. */
 export type Link = { id: string; sent: boolean; used: boolean };
 export type Person = { id: string; name: string; organizer: boolean; plays: boolean; link: Link | null };
@@ -18,14 +19,14 @@ export type Game = GameSummary & { budgetMin: number | null; budgetMax: number |
 /**
  * What the organizer is told again about the draw: whether one was tried and couldn't be made
  * (stuck), how many people were named the only time that names were given, or null, and the
- * ids of those who still play.
+ * ids of those who still play. And how many months after its delivery the game is kept.
  */
-export type OrganizersGame = Game & { stuck: boolean; named: number | null; leftOut: string[] };
+export type OrganizersGame = Game & { keepMonths: number; stuck: boolean; named: number | null; leftOut: string[] };
 
 /** The games an account organizes: from today on, the nearest first; then the past ones, the latest first. */
 export function listGames(accountId: string, today: string): Promise<GameSummary[]> {
   return withAccount(accountId, (tx) => tx<GameSummary[]>`
-    select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date from app.games
+    select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, to_char(delete_on, 'YYYY-MM-DD') as "deleteOn" from app.games
     order by delivery_date < ${today}::date,
              case when delivery_date >= ${today}::date then delivery_date end,
              delivery_date desc, created_at desc`);
@@ -36,7 +37,7 @@ export async function findGame(accountId: string, id: string): Promise<Organizer
   if (!isId(id)) return null;
   return withAccount(accountId, async (tx) => {
     const [game] = await tx<Omit<OrganizersGame, "people">[]>`
-      select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, budget_min as "budgetMin", budget_max as "budgetMax",
+      select id, name, to_char(delivery_date, 'YYYY-MM-DD') as date, to_char(delete_on, 'YYYY-MM-DD') as "deleteOn", keep_months as "keepMonths", budget_min as "budgetMin", budget_max as "budgetMax",
              drawn_at is not null as drawn, own_list as "ownList", stuck, named,
              array(select m.id from app.members m where m.game_id = g.id and m.left_out and m.plays) as "leftOut"
       from app.games g where id = ${id}::uuid`;
@@ -58,22 +59,30 @@ export function createGame(accountId: string, values: GameValues): Promise<strin
     const [mine] = await tx`select count(*)::int as games from app.games`;
     if (mine!.games >= GAMES_MAX) return null;
     const [game] = await tx`
-      insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max)
-      values (${accountId}::uuid, ${values.name}, ${values.date}::text::date, ${values.budgetMin}::int, ${values.budgetMax}::int) returning id`;
+      insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max, keep_months)
+      values (${accountId}::uuid, ${values.name}, ${values.date}::text::date, ${values.budgetMin}::int, ${values.budgetMax}::int, ${values.keepMonths}::int) returning id`;
     await tx`insert into app.members (game_id, name, organizer, plays) values (${game!.id}::uuid, ${values.you}, true, ${values.plays ?? true})`;
     return game!.id as string;
   });
 }
 
+/** Deletes a game with everything in it, and answers whether this account had it. */
+export async function deleteGame(accountId: string, id: string): Promise<boolean> {
+  if (!isId(id)) return false;
+  return withAccount(accountId, async (tx) => (await tx`delete from app.games where id = ${id}::uuid returning id`).length === 1);
+}
+
+type Saved = { date: string; drawn: boolean; keepMonths: number };
+
 /**
  * Runs a change to a game, or answers null if this account has no such game. The game stays
  * locked until the transaction ends, so changes to it happen one at a time.
  */
-async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, saved: { date: string; drawn: boolean }) => Promise<T>): Promise<T | null> {
+async function changing<T>(accountId: string, id: string, change: (tx: TransactionSql, saved: Saved) => Promise<T>): Promise<T | null> {
   if (!isId(id)) return null;
   return withAccount(accountId, async (tx) => {
-    const [game] = await tx<{ date: string; drawn: boolean }[]>`
-      select to_char(delivery_date, 'YYYY-MM-DD') as date, drawn_at is not null as drawn from app.games where id = ${id}::uuid for update`;
+    const [game] = await tx<Saved[]>`
+      select to_char(delivery_date, 'YYYY-MM-DD') as date, drawn_at is not null as drawn, keep_months as "keepMonths" from app.games where id = ${id}::uuid for update`;
     return game ? change(tx, game) : null;
   });
 }
@@ -82,24 +91,36 @@ async function changing<T>(accountId: string, id: string, change: (tx: Transacti
 export const changingOpen = <T>(accountId: string, id: string, change: (tx: TransactionSql) => Promise<T>) =>
   changing<T | "drawn">(accountId, id, async (tx, { drawn }) => (drawn ? "drawn" : change(tx)));
 
+/** What is wrong with a game's new details that the form alone can't tell. The game is locked. */
+async function clashes(tx: TransactionSql, id: string, typed: Typed, saved: Saved, today: string, found: FieldErrors): Promise<FieldErrors> {
+  const errors: FieldErrors = {};
+  if (!found.you) {
+    const [used] = await tx`select 1 from app.members
+      where game_id = ${id}::uuid and not organizer and lower(name) = lower(${tidyName(typed.you)})`;
+    if (used) errors.you = "repeated";
+  }
+  if (saved.drawn && typed.plays !== null) {
+    const [same] = await tx`select 1 from app.members where game_id = ${id}::uuid and organizer and plays = ${typed.plays}`;
+    if (!same) errors.plays = "drawn";
+  }
+  // The cleanup runs before dawn, so a game due tomorrow would go this same night.
+  if (!found.keep && !found.date && typed.keep !== String(saved.keepMonths)) {
+    const [soon] = await tx`select 1 where app.deletion_date(${typed.date}::text::date, ${typed.keep}::text::int) <= ${today}::text::date + 1`;
+    if (soon) errors.keep = "soon";
+  }
+  return errors;
+}
+
 /** Saves a game's details as typed, or answers what is wrong with them. */
 export const editGame = (accountId: string, id: string, typed: Typed, today: string) =>
   changing(accountId, id, async (tx, saved): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> => {
     const form = readGameForm(typed, today, saved.date);
-    const errors: FieldErrors = form.ok ? {} : form.errors;
-    if (!errors.you) {
-      const [used] = await tx`select 1 from app.members
-        where game_id = ${id}::uuid and not organizer and lower(name) = lower(${tidyName(typed.you)})`;
-      if (used) errors.you = "repeated";
-    }
-    if (saved.drawn && typed.plays !== null) {
-      const [same] = await tx`select 1 from app.members where game_id = ${id}::uuid and organizer and plays = ${typed.plays}`;
-      if (!same) errors.plays = "drawn";
-    }
-    if (!form.ok || errors.you || errors.plays) return { ok: false, errors };
-    const { name, you, date, budgetMin, budgetMax, plays } = form.values;
-    await tx`update app.games set name = ${name}, delivery_date = ${date}::text::date, budget_min = ${budgetMin}::int, budget_max = ${budgetMax}::int
-      where id = ${id}::uuid`;
+    const found = form.ok ? {} : form.errors;
+    const errors = { ...found, ...(await clashes(tx, id, typed, saved, today, found)) };
+    if (!form.ok || Object.keys(errors).length) return { ok: false, errors };
+    const { name, you, date, budgetMin, budgetMax, keepMonths, plays } = form.values;
+    await tx`update app.games set name = ${name}, delivery_date = ${date}::text::date, budget_min = ${budgetMin}::int, budget_max = ${budgetMax}::int,
+      keep_months = ${keepMonths}::int where id = ${id}::uuid`;
     await tx`update app.members set name = ${you}, plays = coalesce(${plays}::boolean, plays) where game_id = ${id}::uuid and organizer`;
     return { ok: true };
   });

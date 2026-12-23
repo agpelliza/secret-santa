@@ -5,7 +5,7 @@ import { readAmount, readGameForm, typedIn } from "@/domain/game-form";
 const TODAY = "2026-12-22";
 const form = (changes: Record<string, string | null> = {}) => {
   const data = new FormData();
-  const fields = { name: "Navidad en familia", you: "Ana", date: "2026-12-24", from: "15.000", to: "25.000", "asks-plays": "yes", plays: "on", ...changes };
+  const fields = { name: "Navidad en familia", you: "Ana", date: "2026-12-24", from: "15.000", to: "25.000", keep: "12", "asks-plays": "yes", plays: "on", ...changes };
   for (const [key, value] of Object.entries(fields)) if (value !== null) data.set(key, value);
   return data;
 };
@@ -19,13 +19,13 @@ describe("readGameForm", () => {
   it("reads the values, tidied", () => {
     expect(read(form({ name: "  Navidad \t en  familia\u200b ", you: " Ana " }), TODAY)).toMatchObject({
       ok: true,
-      values: { name: "Navidad en familia", you: "Ana", date: "2026-12-24", budgetMin: 15_000, budgetMax: 25_000, plays: true },
+      values: { name: "Navidad en familia", you: "Ana", date: "2026-12-24", budgetMin: 15_000, budgetMax: 25_000, keepMonths: 12, plays: true },
     });
     expect(read(form({ from: "", to: " ", plays: null }), TODAY)).toMatchObject({ ok: true, values: { budgetMin: null, budgetMax: null, plays: false } });
   });
 
   it("gives back what was typed, as it was", () => {
-    expect(typedIn(form({ name: "  x ", from: "20 lucas", plays: null }))).toEqual({ name: "  x ", you: "Ana", date: "2026-12-24", from: "20 lucas", to: "25.000", plays: false });
+    expect(typedIn(form({ name: "  x ", from: "20 lucas", plays: null }))).toEqual({ name: "  x ", you: "Ana", date: "2026-12-24", from: "20 lucas", to: "25.000", keep: "12", plays: false });
   });
 
   it("doesn't take a box that the form didn't show for one that was unticked", () => {
@@ -64,6 +64,11 @@ describe("readGameForm", () => {
   it("allows a date that has passed only if it is the one the game had", () => {
     expect(errorsOf({ date: "2026-12-01" }, "2026-12-01")).toEqual({});
     expect(errorsOf({ date: "2026-12-02" }, "2026-12-01")).toEqual({ date: "range" });
+  });
+
+  it("takes only the times that are offered", () => {
+    for (const months of [1, 3, 6, 12, 24]) expect(read(form({ keep: String(months) }), TODAY)).toMatchObject({ ok: true, values: { keepMonths: months } });
+    for (const keep of [null, "", "0", "60", "-1", "1.0", " 12", "12 ", "1e0", "0x1", "2 años", "1".repeat(100_000)]) expect(errorsOf({ keep }), String(keep).slice(0, 20)).toEqual({ keep: "unknown" });
   });
 
   it("checks the budget's order, with either end alone allowed", () => {

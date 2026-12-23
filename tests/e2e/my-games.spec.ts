@@ -1,6 +1,6 @@
 import { expect, test } from "../support/test";
 import { signedInDevice } from "../support/e2e";
-import { fillNewGame, gameOf, heading, inDays, inWords, open } from "../support/games";
+import { deletion, fillNewGame, gameOf, heading, inDays, inWords, open } from "../support/games";
 
 test("[accounts/my-games#no-games]", async ({ page, context, baseURL }) => {
   const { email } = await signedInDevice(context, undefined, baseURL);
@@ -24,7 +24,7 @@ test("[accounts/my-games#games-in-order]", async ({ page, context }) => {
   await gameOf(accountId, { name: "Mañana", date: inDays(1) });
   const today = await gameOf(accountId, { name: "Hoy", date: inDays(0) });
   await page.goto("/games");
-  const line = (name: string, days: number) => `${name}OrganizásEntrega: ${inWords(inDays(days))}`;
+  const line = (name: string, days: number) => `${name}OrganizásEntrega: ${inWords(inDays(days))}${deletion(inDays(days), 12)}`;
   await expect(page.getByRole("listitem")).toHaveText([
     line("Hoy", 0), line("Mañana", 1), line("El mes que viene", 30), line("La semana pasada", -7), line("Hace un mes", -30),
   ]);

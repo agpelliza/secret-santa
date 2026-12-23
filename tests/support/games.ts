@@ -2,10 +2,10 @@
 // the end-to-end tests run on the real clock. Nothing here imports the change's own code,
 // so these tests also load on main's code, where they must fail.
 import { expect, type Page } from "@playwright/test";
-import { inDays, today } from "./dates";
+import { inDays, monthsAfter, today } from "./dates";
 import { db } from "./e2e";
 
-export { inDays, today };
+export { inDays, monthsAfter, today };
 
 /** The last date a game can have today: one year from today (28 February when that day is a 29th). */
 export const lastDay = () => `${Number(today().slice(0, 4)) + 1}${today().slice(4).replace("-02-29", "-02-28")}`;
@@ -17,17 +17,26 @@ export const slowly = (page: Page) =>
     await route.continue();
   });
 
+/** Cuts the connection for the page's own requests that change something, before or after the server has them. */
+export const cutOff = (page: Page, when: "before" | "after" = "before") =>
+  page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    if (when === "after") await route.fetch({ maxRedirects: 0 });
+    return route.abort();
+  });
+
 /** A date as the app writes it, such as "jueves, 24 de diciembre de 2026". */
 export const inWords = (date: string) =>
   new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
-type Details = { name?: string; date?: string; organizer?: string; plays?: boolean; min?: number | null; max?: number | null; people?: string[] };
+type Details = { name?: string; date?: string; organizer?: string; plays?: boolean; min?: number | null; max?: number | null; people?: string[]; /** Months to keep it, if not a year. */ keep?: number };
 
 /** Puts a game straight into the database, and returns its id. */
-export async function gameOf(accountId: string, { name = "Navidad en familia", date = inDays(30), organizer = "Ana", plays = true, min = null, max = null, people = [] }: Details = {}) {
+export async function gameOf(accountId: string, { name = "Navidad en familia", date = inDays(30), organizer = "Ana", plays = true, min = null, max = null, people = [], keep }: Details = {}) {
   const [game] = await db()`insert into app.games (organizer_id, name, delivery_date, budget_min, budget_max)
     values (${accountId}::uuid, ${name}, ${date}, ${min}::int, ${max}::int) returning id`;
   const id = game!.id as string;
+  if (keep) await db()`update app.games set keep_months = ${keep} where id = ${id}::uuid`;
   await db()`insert into app.members (game_id, name, organizer, plays) values (${id}::uuid, ${organizer}, true, ${plays})`;
   if (people.length) {
     await db()`insert into app.members (game_id, name) select ${id}::uuid, name from unnest(${people}::text[]) with ordinality as p (name, n) order by n`;
@@ -51,6 +60,10 @@ export const storedNames = async (gameId: string): Promise<string[]> =>
 
 /** Signs the account out everywhere, as another of its devices would. */
 export const signOutElsewhere = (accountId: string) => db()`delete from app.sessions where account_id = ${accountId}::uuid`;
+
+/** What a page says about when a game is deleted, kept some months after a date. */
+export const deletion = (date: string, months: number) => `Se borra: ${inWords(monthsAfter(date, months))}`;
+export const KEEP = "Cuánto guardarlo después de la entrega";
 
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const people = (page: Page) => page.getByRole("listitem");

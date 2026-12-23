@@ -6,7 +6,7 @@ import { todayInBuenosAires } from "@/domain/dates";
 import { readGameForm, textIn, typedIn, type FieldErrors, type Typed } from "@/domain/game-form";
 import type { ListProblem } from "@/domain/names";
 import { suggest, takeBack } from "@/server/exclusions";
-import { addPeople, createGame, editGame, markSent as recordSent, removePerson, replaceLink, type OldLink } from "@/server/games";
+import { addPeople, createGame, deleteGame, editGame, markSent as recordSent, removePerson, replaceLink, type OldLink } from "@/server/games";
 import { orFailed } from "@/server/or-failed";
 import { requireAccount } from "@/server/session";
 
@@ -45,6 +45,14 @@ export async function edit(_previous: GameFormState, form: FormData): Promise<Ga
     // Once the game is drawn, the form stops asking who plays.
     return { typed: result.errors.plays ? { ...typed, plays: null } : typed, errors: result.errors, notice: null };
   });
+}
+
+export type DeleteState = { failed: boolean };
+
+/** Deletes a game. One that this account doesn't have, for whatever reason, is simply not there any more. */
+export async function deleteForGood(_previous: DeleteState, form: FormData): Promise<DeleteState> {
+  return changeAs<DeleteState>("deleting a game", { failed: true }, async (accountId) =>
+    goTo((await deleteGame(accountId, textIn(form, "game"))) ? "/games?deleted" : "/games?gone"));
 }
 
 export type AddState = { list: string; error: ListProblem | null; left?: number; failed?: boolean };

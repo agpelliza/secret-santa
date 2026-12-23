@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { ButtonLink } from "@/components/Button";
 import { Header } from "@/components/Header";
 import { oneYearAfter, todayInBuenosAires } from "@/domain/dates";
 import { edit } from "../../actions";
@@ -19,10 +20,13 @@ export default async function EditGame({ params }: { params: Promise<{ id: strin
         <GameForm
           game={game.id}
           action={edit}
-          typed={{ name: game.name, you: organizer.name, date: game.date, from: amount(game.budgetMin), to: amount(game.budgetMax), plays: game.drawn ? null : organizer.plays }}
+          typed={{ name: game.name, you: organizer.name, date: game.date, from: amount(game.budgetMin), to: amount(game.budgetMax), keep: String(game.keepMonths), plays: game.drawn ? null : organizer.plays }}
           dates={{ min: game.date < today ? game.date : today, max: oneYearAfter(today) }}
           submit={{ label: t("save"), pending: t("saving") }}
         />
+        <div className="away">
+          <ButtonLink variant="danger" href={`/games/${game.id}/delete`}>{t("delete")}</ButtonLink>
+        </div>
       </main>
     </div>
   );
